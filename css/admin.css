@@ -893,6 +893,99 @@
   box-shadow: 0 12px 32px rgba(30, 30, 30, 0.12);
 }
 
+/* Didactic status bar, 1-click templates & inline preview */
+.didactic-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.85rem;
+  margin: -0.75rem 0 1.25rem 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.didactic-badge-ok {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.didactic-badge-warn {
+  color: #8C5A2D;
+}
+
+.template-starter {
+  padding: 1.5rem;
+  background-color: var(--bg-page);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.template-starter-title {
+  margin: 0 0 0.35rem 0;
+  font-size: 0.925rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.template-starter-sub {
+  margin: 0 0 1rem 0;
+  font-size: 0.825rem;
+  color: var(--text-secondary);
+}
+
+.template-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+}
+
+.template-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.8rem 0.9rem;
+  text-align: left;
+  font-family: var(--font-ui);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.template-btn:hover {
+  border-color: var(--accent);
+}
+
+.template-btn strong {
+  font-size: 0.875rem;
+  color: var(--text-primary);
+}
+
+.template-btn span {
+  font-size: 0.775rem;
+  color: var(--text-muted);
+}
+
+.editor-preview-pane {
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 720px) {
+  .template-btn-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 900px) {
   .admin-shell,
   .editor-workspace,

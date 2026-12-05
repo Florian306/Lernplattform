@@ -126,6 +126,7 @@
                 </div>
                 <div class="wp-doc-actions">
                   <span id="wp-autosave-badge" class="wp-meta-unit">Automatisch gespeichert</span>
+                  <button type="button" id="ed-preview-toggle" class="sidebar-toggle">Vorschau</button>
                   <button type="button" id="delete-lesson-btn" class="btn-danger">Löschen</button>
                   <button type="button" id="save-lesson-btn" class="btn-primary">Speichern</button>
                 </div>
@@ -146,7 +147,11 @@
                   </button>
                 </div>
 
+                <div class="didactic-status-bar" id="ed-didactic-bar"></div>
+
                 <input type="text" id="ed-summary" class="wp-summary-input" placeholder="Kurze Zusammenfassung dieser Niveaustufe hinzufügen …">
+
+                <div id="editor-preview-pane" class="editor-preview-pane" hidden></div>
 
                 <div class="wp-blocks-canvas" id="blocks-container"></div>
 
@@ -169,6 +174,9 @@
                       </button>
                       <button type="button" class="wp-inserter-tile" data-add-block="callout" data-label="Merksatz Hinweis">
                         <strong>!</strong><span>Merksatz</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile" data-add-block="objectives" data-label="Lernziele Kapitel Ziele">
+                        <strong>✓</strong><span>Lernziele</span>
                       </button>
                       <button type="button" class="wp-inserter-tile" data-add-block="definition" data-label="Definition Begriff Glossar">
                         <strong>Df</strong><span>Definition</span>
@@ -246,6 +254,7 @@
   </div>
 
   <script src="assets/katex/katex.min.js" defer></script>
+  <script src="assets/katex/contrib/auto-render.min.js" defer></script>
   <script src="js/admin.js" defer></script>
 </body>
 </html>

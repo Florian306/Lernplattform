@@ -604,6 +604,51 @@ body {
   color: var(--text-primary);
 }
 
+.objectives-block {
+  margin: 1.75rem 0;
+  padding: 1.25rem 1.4rem;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+}
+
+.objectives-title {
+  margin: 0 0 0.75rem 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.objectives-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.objectives-list li {
+  position: relative;
+  padding-left: 1.35rem;
+  font-family: var(--font-reading);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.objectives-list li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+  font-family: var(--font-ui);
+  font-weight: 600;
+}
+
 .inline-h5p-block {
   margin: 2.25rem 0;
   background-color: var(--bg-surface);

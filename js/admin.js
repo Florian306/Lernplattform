@@ -65,6 +65,9 @@
     edTitle: document.getElementById('ed-title'),
     edLevelTabs: document.getElementById('ed-level-tabs'),
     edSummary: document.getElementById('ed-summary'),
+    edDidacticBar: document.getElementById('ed-didactic-bar'),
+    edPreviewToggle: document.getElementById('ed-preview-toggle'),
+    edPreviewPane: document.getElementById('editor-preview-pane'),
     blocksContainer: document.getElementById('blocks-container'),
     inserterToggle: document.getElementById('wp-inserter-toggle'),
     inserterPopover: document.getElementById('wp-inserter-popover'),
@@ -477,12 +480,76 @@
 
   function renderBlocks(blocks) {
     dom.blocksContainer.innerHTML = '';
+    updateDidacticBar(blocks);
 
     if (blocks.length === 0) {
-      const hint = document.createElement('p');
-      hint.className = 'admin-storage-note';
-      hint.textContent = 'Noch keine Blöcke in dieser Niveaustufe. Füge unten den ersten Block hinzu.';
-      dom.blocksContainer.appendChild(hint);
+      const starter = document.createElement('div');
+      starter.className = 'template-starter';
+
+      const title = document.createElement('p');
+      title.className = 'template-starter-title';
+      title.textContent = 'Starte mit einer didaktischen Vorlage oder einem einzelnen Block';
+
+      const sub = document.createElement('p');
+      sub.className = 'template-starter-sub';
+      sub.textContent = 'Jede Vorlage lässt sich danach frei anpassen, umsortieren oder erweitern.';
+
+      const grid = document.createElement('div');
+      grid.className = 'template-btn-grid';
+
+      const templates = [
+        {
+          name: 'Konzept-Einstieg',
+          desc: 'Lernziele · Erklärung · Definition · Merksatz · Check',
+          blocks: () => [
+            { type: 'objectives', title: 'Das lernst du in diesem Kapitel', itemsText: 'Grundbegriff verstehen\nAlltagsbeispiel zuordnen\nKernaussage prüfen' },
+            { type: 'heading', text: 'Grundidee' },
+            { type: 'paragraph', text: '' },
+            { type: 'definition', term: 'Schlüsselbegriff', text: '' },
+            { type: 'callout', text: '' },
+            { type: 'h5p', moduleId: 'H5P.TrueFalse', title: 'Schnellcheck', data: { statement: '', answer: true } }
+          ]
+        },
+        {
+          name: 'Rechen- & Praxisbeispiel',
+          desc: 'Überschrift · LaTeX-Formel · Beispiel · Lückentext',
+          blocks: () => [
+            { type: 'heading', text: 'Anwendung Schritt für Schritt' },
+            { type: 'formula', latex: 'f(x) = m \\cdot x + b', caption: '' },
+            { type: 'example', title: 'Rechenbeispiel', text: '' },
+            { type: 'h5p', moduleId: 'H5P.Blanks', title: 'Übung', data: { text: 'Setze die *Lösung* ein.' } }
+          ]
+        },
+        {
+          name: 'Vertiefung & Transfer',
+          desc: 'Überschrift · 2-Spalten-Vergleich · Multiple Choice',
+          blocks: () => [
+            { type: 'heading', text: 'Zusammenhänge & Abgrenzung' },
+            { type: 'columns', left: 'Konzept A\n...', right: 'Konzept B\n...' },
+            { type: 'h5p', moduleId: 'H5P.MultiChoice', title: 'Transfer-Frage', data: { question: '', options: [{ text: '', correct: true }, { text: '', correct: false }] } }
+          ]
+        }
+      ];
+
+      templates.forEach((tpl) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'template-btn';
+        const strong = document.createElement('strong');
+        strong.textContent = tpl.name;
+        const span = document.createElement('span');
+        span.textContent = tpl.desc;
+        btn.append(strong, span);
+        btn.addEventListener('click', () => {
+          blocks.push(...tpl.blocks());
+          renderBlocks(blocks);
+          scheduleAutoSave();
+        });
+        grid.appendChild(btn);
+      });
+
+      starter.append(title, sub, grid);
+      dom.blocksContainer.appendChild(starter);
       return;
     }
 
@@ -491,6 +558,7 @@
       paragraph: 'Absatz (Inline-LaTeX mit $...$)',
       list: 'Liste',
       callout: 'Merksatz / Hinweis',
+      objectives: 'Lernziele (Das lernst du hier)',
       definition: 'Definition',
       example: 'Beispiel',
       quote: 'Zitat',
@@ -599,6 +667,21 @@
           scheduleAutoSave();
         });
         card.appendChild(ta);
+      } else if (block.type === 'objectives') {
+        card.appendChild(
+          createInputField(
+            'Überschrift',
+            block.title || 'Das lernst du in diesem Kapitel',
+            (v) => (block.title = v)
+          )
+        );
+        card.appendChild(
+          createTextareaField(
+            'Lernziele (eine Zeile pro Ziel)',
+            block.itemsText || '',
+            (v) => (block.itemsText = v)
+          )
+        );
       } else if (block.type === 'definition') {
         card.appendChild(createInputField('Begriff', block.term || '', (v) => (block.term = v), 'z. B. Steigung'));
         card.appendChild(createTextareaField('Definition', block.text || '', (v) => (block.text = v)));
@@ -1180,6 +1263,133 @@
     );
   }
 
+  function updateDidacticBar(blocks) {
+    if (!dom.edDidacticBar) return;
+    const count = blocks.length;
+    const hasExercise = blocks.some((b) => b.type === 'h5p');
+    const textAll = blocks
+      .map((b) => [b.text, b.itemsText, b.left, b.right, b.code].filter(Boolean).join(' '))
+      .join(' ');
+    const words = textAll.trim().split(/\s+/).filter(Boolean).length;
+    const mins = Math.max(1, Math.round(words / 200));
+
+    dom.edDidacticBar.innerHTML = '';
+    const left = document.createElement('span');
+    left.textContent = `${count} ${count === 1 ? 'Block' : 'Blöcke'} · ca. ${mins} Min. Lesezeit`;
+
+    const right = document.createElement('span');
+    right.className = hasExercise ? 'didactic-badge-ok' : 'didactic-badge-warn';
+    right.textContent = hasExercise ? '✓ Aktive Übung enthalten' : 'Tipp: Noch keine aktive Übung in dieser Stufe';
+
+    dom.edDidacticBar.append(left, right);
+  }
+
+  function renderInlinePreview() {
+    const lesson = state.cms.lessons[state.selectedLessonId];
+    if (!lesson || !dom.edPreviewPane) return;
+
+    const level = lesson.levels[state.activeLevel];
+    const blocks = (level && level.blocks) || [];
+    dom.edPreviewPane.innerHTML = '';
+
+    if (blocks.length === 0) {
+      dom.edPreviewPane.textContent = 'Keine Blöcke in dieser Niveaustufe vorhanden.';
+      return;
+    }
+
+    blocks.forEach((b) => {
+      if (b.type === 'heading' && b.text) {
+        const h2 = document.createElement('h2');
+        h2.textContent = b.text;
+        dom.edPreviewPane.appendChild(h2);
+      } else if (b.type === 'paragraph' && b.text) {
+        const p = document.createElement('p');
+        p.style.fontFamily = 'var(--font-reading)';
+        p.textContent = b.text;
+        dom.edPreviewPane.appendChild(p);
+      } else if (b.type === 'callout' && b.text) {
+        const d = document.createElement('div');
+        d.className = 'callout-block';
+        d.textContent = b.text;
+        dom.edPreviewPane.appendChild(d);
+      } else if (b.type === 'objectives' && b.itemsText) {
+        const box = document.createElement('div');
+        box.className = 'objectives-block';
+        const t = document.createElement('p');
+        t.className = 'objectives-title';
+        t.textContent = b.title || 'Das lernst du in diesem Kapitel';
+        const ul = document.createElement('ul');
+        ul.className = 'objectives-list';
+        b.itemsText.split('\n').map((s) => s.trim()).filter(Boolean).forEach((s) => {
+          const li = document.createElement('li');
+          li.textContent = s;
+          ul.appendChild(li);
+        });
+        box.append(t, ul);
+        dom.edPreviewPane.appendChild(box);
+      } else if (b.type === 'definition') {
+        const d = document.createElement('div');
+        d.className = 'definition-block';
+        d.innerHTML = '';
+        const t = document.createElement('p');
+        t.className = 'definition-term';
+        t.textContent = `Definition · ${b.term || ''}`;
+        const p = document.createElement('p');
+        p.className = 'definition-text';
+        p.textContent = b.text || '';
+        d.append(t, p);
+        dom.edPreviewPane.appendChild(d);
+      } else if (b.type === 'example') {
+        const d = document.createElement('div');
+        d.className = 'example-block';
+        const t = document.createElement('p');
+        t.className = 'example-label';
+        t.textContent = b.title || 'Beispiel';
+        const p = document.createElement('p');
+        p.className = 'example-text';
+        p.textContent = b.text || '';
+        d.append(t, p);
+        dom.edPreviewPane.appendChild(d);
+      } else if (b.type === 'formula' && b.latex) {
+        const fig = document.createElement('figure');
+        fig.className = 'formula-block';
+        const expr = document.createElement('p');
+        expr.className = 'formula-expression';
+        if (window.katex) {
+          window.katex.render(b.latex, expr, { displayMode: true, throwOnError: false });
+        } else {
+          expr.textContent = b.latex;
+        }
+        fig.appendChild(expr);
+        dom.edPreviewPane.appendChild(fig);
+      } else if (b.type === 'h5p') {
+        const box = document.createElement('div');
+        box.className = 'inline-h5p-block';
+        const head = document.createElement('div');
+        head.className = 'inline-h5p-header';
+        const h3 = document.createElement('h3');
+        h3.className = 'inline-h5p-title';
+        h3.textContent = b.title || 'Interaktive Übung';
+        const badge = document.createElement('span');
+        badge.className = 'inline-h5p-badge';
+        badge.textContent = b.moduleId || 'H5P';
+        head.append(h3, badge);
+        box.appendChild(head);
+        dom.edPreviewPane.appendChild(box);
+      }
+    });
+
+    if (window.renderMathInElement) {
+      window.renderMathInElement(dom.edPreviewPane, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false }
+        ],
+        throwOnError: false
+      });
+    }
+  }
+
   function createInputField(labelText, value, onChange, placeholder) {
     const wrap = document.createElement('div');
     wrap.className = 'form-field';
@@ -1450,6 +1660,7 @@
         if (type === 'paragraph') blocks.push({ type: 'paragraph', text: '' });
         if (type === 'list') blocks.push({ type: 'list', style: 'ul', itemsText: '' });
         if (type === 'callout') blocks.push({ type: 'callout', text: '' });
+        if (type === 'objectives') blocks.push({ type: 'objectives', title: 'Das lernst du in diesem Kapitel', itemsText: '' });
         if (type === 'definition') blocks.push({ type: 'definition', term: '', text: '' });
         if (type === 'example') blocks.push({ type: 'example', title: '', text: '' });
         if (type === 'quote') blocks.push({ type: 'quote', text: '', author: '' });
@@ -1484,6 +1695,18 @@
     dom.edSubject.addEventListener('change', scheduleAutoSave);
     dom.blocksContainer.addEventListener('input', scheduleAutoSave);
     dom.blocksContainer.addEventListener('change', scheduleAutoSave);
+
+    if (dom.edPreviewToggle) {
+      dom.edPreviewToggle.addEventListener('click', () => {
+        const isPreview = dom.edPreviewPane.hidden;
+        dom.edPreviewPane.hidden = !isPreview;
+        dom.blocksContainer.hidden = isPreview;
+        dom.inserterToggle.hidden = isPreview;
+        dom.inserterPopover.hidden = true;
+        dom.edPreviewToggle.textContent = isPreview ? 'Bearbeiten' : 'Vorschau';
+        if (isPreview) renderInlinePreview();
+      });
+    }
 
     dom.saveLessonBtn.addEventListener('click', () => saveCurrentLesson(false));
 

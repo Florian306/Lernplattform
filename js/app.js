@@ -602,6 +602,25 @@
         div.className = 'callout-block';
         div.textContent = block.text;
         wrapper.appendChild(div);
+      } else if (block.type === 'objectives' && block.itemsText) {
+        const box = document.createElement('div');
+        box.className = 'objectives-block';
+        const title = document.createElement('p');
+        title.className = 'objectives-title';
+        title.textContent = block.title || 'Das lernst du in diesem Kapitel';
+        const ul = document.createElement('ul');
+        ul.className = 'objectives-list';
+        block.itemsText
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .forEach((l) => {
+            const li = document.createElement('li');
+            li.textContent = l;
+            ul.appendChild(li);
+          });
+        box.append(title, ul);
+        wrapper.appendChild(box);
       } else if (block.type === 'definition') {
         const div = document.createElement('div');
         div.className = 'definition-block';
