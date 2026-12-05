@@ -464,7 +464,9 @@
         const mount = document.createElement('div');
         box.appendChild(mount);
 
-        if (block.h5pJsonPath && window.H5PStandalone && window.H5PStandalone.H5P) {
+        if (block.data && renderNativeH5PWidget(mount, block)) {
+          // Rendered natively from Admin Block Editor
+        } else if (block.h5pJsonPath && window.H5PStandalone && window.H5PStandalone.H5P) {
           new window.H5PStandalone.H5P(mount, {
             h5pJsonPath: block.h5pJsonPath,
             frameJs: 'assets/h5p/dist/frame.bundle.js',
@@ -478,9 +480,7 @@
         } else {
           const hint = document.createElement('p');
           hint.className = 'h5p-placeholder-text';
-          hint.textContent = block.h5pJsonPath
-            ? `H5P-Pfad konfiguriert: ${block.h5pJsonPath}`
-            : `H5P-Block (${block.moduleId || 'Modul'}) bereit — Pfad zum entpackten .h5p-Ordner im Admin-Bereich eintragen.`;
+          hint.textContent = `H5P-Block (${block.moduleId || 'Modul'}) noch ohne Inhalt.`;
           mount.appendChild(hint);
         }
 
@@ -489,6 +489,231 @@
     });
 
     dom.lessonBody.appendChild(wrapper);
+  }
+
+  function awardActiveLesson() {
+    if (state.activeLesson) {
+      completeLesson(state.activeLesson.id, state.activeLesson.points);
+    }
+  }
+
+  function renderNativeH5PWidget(mount, block) {
+    const id = block.moduleId;
+    const data = block.data;
+
+    if (id === 'H5P.MultiChoice' && Array.isArray(data.options)) {
+      const q = document.createElement('p');
+      q.className = 'ix-question';
+      q.textContent = data.question || '';
+      mount.appendChild(q);
+
+      const list = document.createElement('div');
+      list.className = 'ix-options';
+      const inputs = [];
+
+      data.options.forEach((opt) => {
+        const label = document.createElement('label');
+        label.className = 'ix-option';
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        inputs.push({ chk, correct: Boolean(opt.correct) });
+        label.append(chk, document.createTextNode(opt.text || ''));
+        list.appendChild(label);
+      });
+      mount.appendChild(list);
+
+      const actions = document.createElement('div');
+      actions.className = 'ix-actions';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-secondary';
+      btn.textContent = 'Überprüfen';
+      const fb = document.createElement('span');
+      fb.className = 'ix-feedback';
+
+      btn.addEventListener('click', () => {
+        const allRight = inputs.every((item) => item.chk.checked === item.correct);
+        fb.className = `ix-feedback ${allRight ? 'is-ok' : 'is-err'}`;
+        fb.textContent = allRight ? 'Richtig gelöst!' : 'Noch nicht ganz — prüfe deine Auswahl.';
+        if (allRight) awardActiveLesson();
+      });
+
+      actions.append(btn, fb);
+      mount.appendChild(actions);
+      return true;
+    }
+
+    if ((id === 'H5P.Blanks' || id === 'H5P.DragText') && typeof data.text === 'string') {
+      const parts = data.text.split(/(\*[^*]+\*)/g);
+      const inputs = [];
+      const solutions = [];
+
+      const p = document.createElement('p');
+      p.className = 'ix-blanks-text';
+
+      parts.forEach((part) => {
+        if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+          const answer = part.slice(1, -1).trim();
+          solutions.push(answer);
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'ix-blank-input';
+          inp.setAttribute('aria-label', 'Lücke ausfüllen');
+          inputs.push({ inp, answer });
+          p.appendChild(inp);
+        } else {
+          p.appendChild(document.createTextNode(part));
+        }
+      });
+
+      if (id === 'H5P.DragText' && solutions.length > 0) {
+        const bank = document.createElement('div');
+        bank.className = 'ix-word-bank';
+        const shuffled = [...solutions].sort(() => Math.random() - 0.5);
+        shuffled.forEach((word) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'ix-word-chip';
+          chip.textContent = word;
+          chip.addEventListener('click', () => {
+            const empty = inputs.find((item) => !item.inp.value.trim());
+            if (empty) empty.inp.value = word;
+          });
+          bank.appendChild(chip);
+        });
+        mount.appendChild(bank);
+      }
+
+      mount.appendChild(p);
+
+      const actions = document.createElement('div');
+      actions.className = 'ix-actions';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-secondary';
+      btn.textContent = 'Überprüfen';
+      const fb = document.createElement('span');
+      fb.className = 'ix-feedback';
+
+      btn.addEventListener('click', () => {
+        let correctCount = 0;
+        inputs.forEach(({ inp, answer }) => {
+          const ok = inp.value.trim().toLowerCase() === answer.toLowerCase();
+          inp.classList.toggle('is-correct', ok);
+          inp.classList.toggle('is-wrong', !ok);
+          if (ok) correctCount++;
+        });
+        const allRight = inputs.length > 0 && correctCount === inputs.length;
+        fb.className = `ix-feedback ${allRight ? 'is-ok' : 'is-err'}`;
+        fb.textContent = allRight
+          ? 'Alle Lücken richtig!'
+          : `${correctCount} von ${inputs.length} richtig.`;
+        if (allRight) awardActiveLesson();
+      });
+
+      actions.append(btn, fb);
+      mount.appendChild(actions);
+      return true;
+    }
+
+    if (id === 'H5P.TrueFalse') {
+      const q = document.createElement('p');
+      q.className = 'ix-question';
+      q.textContent = data.statement || '';
+      mount.appendChild(q);
+
+      const actions = document.createElement('div');
+      actions.className = 'ix-actions';
+      const fb = document.createElement('span');
+      fb.className = 'ix-feedback';
+
+      [
+        { label: 'Wahr', val: true },
+        { label: 'Falsch', val: false }
+      ].forEach(({ label, val }) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-secondary';
+        btn.textContent = label;
+        btn.addEventListener('click', () => {
+          const ok = val === Boolean(data.answer);
+          fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
+          fb.textContent = ok ? 'Richtig!' : 'Leider falsch.';
+          if (ok) awardActiveLesson();
+        });
+        actions.appendChild(btn);
+      });
+
+      actions.appendChild(fb);
+      mount.appendChild(actions);
+      return true;
+    }
+
+    if (id === 'H5P.Flashcards' && Array.isArray(data.cards) && data.cards.length > 0) {
+      let idx = 0;
+      let flipped = false;
+
+      const cardEl = document.createElement('div');
+      cardEl.className = 'ix-flashcard';
+
+      const counter = document.createElement('span');
+      counter.className = 'ix-feedback';
+
+      const renderCard = () => {
+        const c = data.cards[idx];
+        cardEl.textContent = flipped ? c.back || '—' : c.front || '—';
+        counter.textContent = `Karte ${idx + 1} / ${data.cards.length} (${flipped ? 'Antwort' : 'Frage — klicken zum Umdrehen'})`;
+      };
+
+      cardEl.addEventListener('click', () => {
+        flipped = !flipped;
+        renderCard();
+      });
+
+      const actions = document.createElement('div');
+      actions.className = 'ix-actions';
+
+      const prev = document.createElement('button');
+      prev.type = 'button';
+      prev.className = 'btn-secondary';
+      prev.textContent = '← Zurück';
+      prev.addEventListener('click', () => {
+        idx = (idx - 1 + data.cards.length) % data.cards.length;
+        flipped = false;
+        renderCard();
+      });
+
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'btn-secondary';
+      next.textContent = 'Weiter →';
+      next.addEventListener('click', () => {
+        idx = (idx + 1) % data.cards.length;
+        flipped = false;
+        renderCard();
+      });
+
+      actions.append(prev, next, counter);
+      mount.append(cardEl, actions);
+      renderCard();
+      return true;
+    }
+
+    if (id === 'H5P.Accordion' && Array.isArray(data.items)) {
+      data.items.forEach((item) => {
+        const det = document.createElement('details');
+        det.className = 'ix-accordion-item';
+        const sum = document.createElement('summary');
+        sum.textContent = item.title || 'Eintrag';
+        const p = document.createElement('p');
+        p.textContent = item.content || '';
+        det.append(sum, p);
+        mount.appendChild(det);
+      });
+      return true;
+    }
+
+    return false;
   }
 
   function renderExerciseState() {

@@ -612,6 +612,146 @@ body {
   font-weight: 500;
 }
 
+/* Native interactive exercise widgets */
+.ix-question {
+  margin: 0 0 1rem 0;
+  font-family: var(--font-reading);
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+.ix-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.ix-option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.85rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.ix-option input {
+  accent-color: var(--accent);
+}
+
+.ix-blanks-text {
+  margin: 0 0 1rem 0;
+  font-family: var(--font-reading);
+  font-size: 1.05rem;
+  line-height: 2;
+}
+
+.ix-blank-input {
+  width: 11ch;
+  min-width: 90px;
+  padding: 0.15rem 0.45rem;
+  margin: 0 0.2rem;
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 0;
+  border-bottom: 2px solid var(--text-muted);
+}
+
+.ix-blank-input:focus {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+
+.ix-blank-input.is-correct {
+  border-bottom-color: var(--accent);
+  background-color: var(--accent-subtle);
+}
+
+.ix-blank-input.is-wrong {
+  border-bottom-color: #8C2D2D;
+  background-color: #FAF0F0;
+}
+
+.ix-word-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.ix-word-chip {
+  padding: 0.35rem 0.7rem;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+}
+
+.ix-word-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ix-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.ix-feedback {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.ix-feedback.is-ok {
+  color: var(--accent);
+}
+
+.ix-feedback.is-err {
+  color: #8C2D2D;
+}
+
+.ix-flashcard {
+  padding: 2rem 1.5rem;
+  margin-bottom: 1rem;
+  text-align: center;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  font-family: var(--font-reading);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+
+.ix-accordion-item {
+  border-top: 1px solid var(--border-color);
+}
+
+.ix-accordion-item:last-child {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.ix-accordion-item summary {
+  padding: 0.75rem 0.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ix-accordion-item p {
+  margin: 0 0 0.85rem 0;
+  padding: 0 0.25rem;
+  font-family: var(--font-reading);
+  font-size: 0.975rem;
+  color: var(--text-secondary);
+}
+
 /* Exercise section */
 .exercise-section {
   margin-top: 3.5rem;

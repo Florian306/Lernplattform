@@ -410,24 +410,238 @@
 
         modSelect.addEventListener('change', (e) => {
           block.moduleId = e.target.value;
+          block.data = getDefaultModuleData(block.moduleId);
+          renderBlocks(blocks);
         });
 
         modField.append(modLabel, modSelect);
         card.appendChild(modField);
 
         card.appendChild(createInputField('Titel der Übung', block.title || '', (v) => (block.title = v), 'z. B. Schnelltest'));
-        card.appendChild(
-          createInputField(
-            'Pfad zum entpackten .h5p-Ordner',
-            block.h5pJsonPath || '',
-            (v) => (block.h5pJsonPath = v),
-            'assets/h5p/workspace/meine-uebung'
-          )
-        );
+
+        if (!block.data) {
+          block.data = getDefaultModuleData(block.moduleId);
+        }
+
+        renderH5PModuleEditor(card, block, blocks);
       }
 
       dom.blocksContainer.appendChild(card);
     });
+  }
+
+  function getDefaultModuleData(moduleId) {
+    if (moduleId === 'H5P.MultiChoice') {
+      return {
+        question: '',
+        options: [
+          { text: '', correct: true },
+          { text: '', correct: false }
+        ]
+      };
+    }
+    if (moduleId === 'H5P.Blanks' || moduleId === 'H5P.DragText') {
+      return {
+        text: 'Bei einer linearen Funktion f(x) = m·x + b ist m die *Steigung* und b der *y-Achsenabschnitt*.'
+      };
+    }
+    if (moduleId === 'H5P.TrueFalse') {
+      return { statement: '', answer: true };
+    }
+    if (moduleId === 'H5P.Flashcards') {
+      return { cards: [{ front: '', back: '' }] };
+    }
+    if (moduleId === 'H5P.Accordion') {
+      return { items: [{ title: '', content: '' }] };
+    }
+    return {};
+  }
+
+  function renderH5PModuleEditor(card, block, allBlocks) {
+    const id = block.moduleId;
+    const data = block.data;
+
+    if (id === 'H5P.MultiChoice') {
+      card.appendChild(createInputField('Frage', data.question || '', (v) => (data.question = v), 'Welche Aussage ist richtig?'));
+
+      const optWrap = document.createElement('div');
+      optWrap.className = 'form-field';
+      const optLabel = document.createElement('label');
+      optLabel.textContent = 'Antwortoptionen (Häkchen = richtige Antwort)';
+      optWrap.appendChild(optLabel);
+
+      (data.options || []).forEach((opt, i) => {
+        const row = document.createElement('div');
+        row.className = 'mc-editor-row';
+
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = Boolean(opt.correct);
+        chk.title = 'Richtige Antwort';
+        chk.addEventListener('change', (e) => (opt.correct = e.target.checked));
+
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = opt.text || '';
+        inp.placeholder = `Antwort ${i + 1}`;
+        inp.addEventListener('input', (e) => (opt.text = e.target.value));
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'block-ctrl-btn';
+        del.textContent = '×';
+        del.addEventListener('click', () => {
+          data.options.splice(i, 1);
+          renderBlocks(allBlocks);
+        });
+
+        row.append(chk, inp, del);
+        optWrap.appendChild(row);
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'inserter-btn';
+      addBtn.textContent = '+ Antwort hinzufügen';
+      addBtn.addEventListener('click', () => {
+        data.options.push({ text: '', correct: false });
+        renderBlocks(allBlocks);
+      });
+      optWrap.appendChild(addBtn);
+      card.appendChild(optWrap);
+      return;
+    }
+
+    if (id === 'H5P.Blanks' || id === 'H5P.DragText') {
+      const label =
+        id === 'H5P.Blanks'
+          ? 'Lückentext (Lösungen in *Sternchen* setzen, z. B. *Steigung*)'
+          : 'Text (Ziehwörter in *Sternchen* setzen, z. B. *Steigung*)';
+      card.appendChild(createTextareaField(label, data.text || '', (v) => (data.text = v)));
+      return;
+    }
+
+    if (id === 'H5P.TrueFalse') {
+      card.appendChild(createInputField('Aussage', data.statement || '', (v) => (data.statement = v), 'Eine Gerade mit m = 0 verläuft parallel zur x-Achse.'));
+      const selWrap = document.createElement('div');
+      selWrap.className = 'form-field';
+      const lbl = document.createElement('label');
+      lbl.textContent = 'Korrekte Antwort';
+      const sel = document.createElement('select');
+      sel.innerHTML = '<option value="true">Wahr</option><option value="false">Falsch</option>';
+      sel.value = String(data.answer !== false);
+      sel.addEventListener('change', (e) => (data.answer = e.target.value === 'true'));
+      selWrap.append(lbl, sel);
+      card.appendChild(selWrap);
+      return;
+    }
+
+    if (id === 'H5P.Flashcards') {
+      const wrap = document.createElement('div');
+      wrap.className = 'form-field';
+      const lbl = document.createElement('label');
+      lbl.textContent = 'Lernkarten (Vorderseite / Rückseite)';
+      wrap.appendChild(lbl);
+
+      (data.cards || []).forEach((c, i) => {
+        const row = document.createElement('div');
+        row.className = 'pair-editor-row';
+
+        const front = document.createElement('input');
+        front.type = 'text';
+        front.value = c.front || '';
+        front.placeholder = 'Vorderseite / Begriff';
+        front.addEventListener('input', (e) => (c.front = e.target.value));
+
+        const back = document.createElement('input');
+        back.type = 'text';
+        back.value = c.back || '';
+        back.placeholder = 'Rückseite / Erklärung';
+        back.addEventListener('input', (e) => (c.back = e.target.value));
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'block-ctrl-btn';
+        del.textContent = '×';
+        del.addEventListener('click', () => {
+          data.cards.splice(i, 1);
+          renderBlocks(allBlocks);
+        });
+
+        row.append(front, back, del);
+        wrap.appendChild(row);
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'inserter-btn';
+      addBtn.textContent = '+ Karte hinzufügen';
+      addBtn.addEventListener('click', () => {
+        data.cards.push({ front: '', back: '' });
+        renderBlocks(allBlocks);
+      });
+      wrap.appendChild(addBtn);
+      card.appendChild(wrap);
+      return;
+    }
+
+    if (id === 'H5P.Accordion') {
+      const wrap = document.createElement('div');
+      wrap.className = 'form-field';
+      const lbl = document.createElement('label');
+      lbl.textContent = 'Accordion-Einträge';
+      wrap.appendChild(lbl);
+
+      (data.items || []).forEach((item, i) => {
+        const row = document.createElement('div');
+        row.className = 'pair-editor-row';
+
+        const title = document.createElement('input');
+        title.type = 'text';
+        title.value = item.title || '';
+        title.placeholder = 'Überschrift';
+        title.addEventListener('input', (e) => (item.title = e.target.value));
+
+        const content = document.createElement('input');
+        content.type = 'text';
+        content.value = item.content || '';
+        content.placeholder = 'Aufklappbarer Text';
+        content.addEventListener('input', (e) => (item.content = e.target.value));
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'block-ctrl-btn';
+        del.textContent = '×';
+        del.addEventListener('click', () => {
+          data.items.splice(i, 1);
+          renderBlocks(allBlocks);
+        });
+
+        row.append(title, content, del);
+        wrap.appendChild(row);
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'inserter-btn';
+      addBtn.textContent = '+ Eintrag hinzufügen';
+      addBtn.addEventListener('click', () => {
+        data.items.push({ title: '', content: '' });
+        renderBlocks(allBlocks);
+      });
+      wrap.appendChild(addBtn);
+      card.appendChild(wrap);
+      return;
+    }
+
+    card.appendChild(
+      createInputField(
+        'Pfad zum entpackten .h5p-Ordner (für externe .h5p-Pakete)',
+        block.h5pJsonPath || '',
+        (v) => (block.h5pJsonPath = v),
+        'assets/h5p/workspace/meine-uebung'
+      )
+    );
   }
 
   function createInputField(labelText, value, onChange, placeholder) {
