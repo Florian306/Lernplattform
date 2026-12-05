@@ -296,6 +296,80 @@ body {
   border-bottom: 1px solid var(--border-color);
 }
 
+/* Subject tiles */
+.home-subjects {
+  margin-bottom: 3rem;
+}
+
+.subject-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+.subject-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.4rem 1.5rem;
+  text-align: left;
+  font-family: var(--font-ui);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.subject-tile:hover:not(:disabled) {
+  border-color: var(--accent);
+  background-color: var(--bg-surface);
+}
+
+.subject-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.subject-tile:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.subject-tile-title {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.subject-tile:hover:not(:disabled) .subject-tile-title {
+  color: var(--accent);
+}
+
+.subject-tile-desc {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.subject-tile-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.825rem;
+  color: var(--text-muted);
+}
+
+.subject-tile-action {
+  color: var(--accent);
+  font-weight: 500;
+}
+
 .toc-subject {
   margin-bottom: 2.25rem;
 }

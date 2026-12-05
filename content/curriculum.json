@@ -3,6 +3,7 @@
     {
       "id": "mathematik",
       "title": "Mathematik",
+      "description": "Funktionen, Algebra und Analysis Schritt für Schritt — von den Grundlagen bis zur formalen Vertiefung.",
       "chapters": [
         {
           "id": "lektion-1",
@@ -23,11 +24,40 @@
     {
       "id": "physik",
       "title": "Physik",
+      "description": "Mechanik, Bewegungen und physikalische Modelle anschaulich erklärt und rechnerisch eingeordnet.",
       "chapters": [
         {
           "id": "physik-1",
           "number": "2.1",
           "title": "Gleichförmige Bewegung",
+          "file": null,
+          "points": 10
+        }
+      ]
+    },
+    {
+      "id": "informatik",
+      "title": "Informatik",
+      "description": "Algorithmen, Datenstrukturen und Grundlagen der Softwareentwicklung klar strukturiert.",
+      "chapters": [
+        {
+          "id": "info-1",
+          "number": "3.1",
+          "title": "Binäre Darstellung und Zahlensysteme",
+          "file": null,
+          "points": 10
+        }
+      ]
+    },
+    {
+      "id": "biologie",
+      "title": "Biologie",
+      "description": "Zellbiologie, Genetik und ökologische Zusammenhänge kompakt und prüfungsrelevant aufbereitet.",
+      "chapters": [
+        {
+          "id": "bio-1",
+          "number": "4.1",
+          "title": "Aufbau der eukaryotischen Zelle",
           "file": null,
           "points": 10
         }

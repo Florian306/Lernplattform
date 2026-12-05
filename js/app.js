@@ -21,6 +21,7 @@
     homeView: document.getElementById('home-view'),
     homeStatusText: document.getElementById('home-status-text'),
     homeContinueBtn: document.getElementById('home-continue-btn'),
+    subjectGrid: document.getElementById('subject-grid'),
     homeTocList: document.getElementById('home-toc-list'),
     lessonView: document.getElementById('lesson-view'),
     backToHomeBtn: document.getElementById('back-to-home-btn'),
@@ -137,6 +138,61 @@
     } else {
       dom.homeContinueBtn.hidden = true;
     }
+
+    dom.subjectGrid.innerHTML = '';
+
+    state.curriculum.subjects.forEach((subject) => {
+      const availableInSubject = subject.chapters.filter((c) => Boolean(c.file));
+      const doneInSubject = availableInSubject.filter((c) => isLessonCompleted(c.id)).length;
+      const firstOpen = availableInSubject.find((c) => !isLessonCompleted(c.id)) || availableInSubject[0];
+
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'subject-tile';
+      tile.disabled = availableInSubject.length === 0;
+
+      const body = document.createElement('div');
+      const title = document.createElement('h3');
+      title.className = 'subject-tile-title';
+      title.textContent = subject.title;
+      body.appendChild(title);
+
+      if (subject.description) {
+        const desc = document.createElement('p');
+        desc.className = 'subject-tile-desc';
+        desc.textContent = subject.description;
+        body.appendChild(desc);
+      }
+
+      const footer = document.createElement('div');
+      footer.className = 'subject-tile-footer';
+
+      const countSpan = document.createElement('span');
+      const chapterCount = subject.chapters.length;
+      countSpan.textContent =
+        availableInSubject.length > 0
+          ? `${doneInSubject} / ${availableInSubject.length} erledigt`
+          : `${chapterCount} ${chapterCount === 1 ? 'Kapitel' : 'Kapitel'} geplant`;
+      footer.appendChild(countSpan);
+
+      const actionSpan = document.createElement('span');
+      actionSpan.className = 'subject-tile-action';
+      actionSpan.textContent = availableInSubject.length > 0 ? 'Öffnen →' : 'In Vorbereitung';
+      footer.appendChild(actionSpan);
+
+      tile.appendChild(body);
+      tile.appendChild(footer);
+
+      if (firstOpen) {
+        tile.addEventListener('click', () => {
+          state.activeSubjectId = subject.id;
+          renderSubjectSelect();
+          loadLesson(firstOpen.file);
+        });
+      }
+
+      dom.subjectGrid.appendChild(tile);
+    });
 
     dom.homeTocList.innerHTML = '';
 
