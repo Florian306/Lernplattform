@@ -91,13 +91,29 @@
 
         <div class="editor-workspace">
           <div class="lesson-picker">
-            <h2 class="admin-box-title">Alle Lerneinheiten</h2>
+            <div class="lesson-picker-head">
+              <h2 class="admin-box-title">Lerneinheiten</h2>
+              <span id="lesson-count-badge" class="picker-count-badge">0</span>
+            </div>
+            <input
+              type="search"
+              id="lesson-picker-search"
+              class="picker-search-input"
+              placeholder="Kapitel filtern …"
+              aria-label="Lerneinheiten filtern"
+            >
             <div id="admin-lesson-list" class="lesson-picker-list"></div>
           </div>
 
           <div class="block-editor-pane" id="block-editor-pane">
             <div id="editor-empty-state" class="editor-empty-state">
-              Wähle links eine Lerneinheit aus oder erstelle eine neue.
+              <p class="empty-state-title">Noch keine Lerneinheit ausgewählt</p>
+              <p class="empty-state-desc">
+                Wähle links ein bestehendes Kapitel aus oder starte direkt mit einer neuen Lerneinheit.
+              </p>
+              <button type="button" id="empty-new-lesson-btn" class="btn-primary">
+                + Neue Lerneinheit erstellen
+              </button>
             </div>
 
             <div id="editor-active-state" hidden>

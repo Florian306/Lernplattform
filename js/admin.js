@@ -53,6 +53,9 @@
     subjectDescInput: document.getElementById('subject-desc-input'),
     subjectList: document.getElementById('admin-subject-list'),
     newLessonBtn: document.getElementById('new-lesson-btn'),
+    emptyNewLessonBtn: document.getElementById('empty-new-lesson-btn'),
+    lessonCountBadge: document.getElementById('lesson-count-badge'),
+    lessonPickerSearch: document.getElementById('lesson-picker-search'),
     lessonList: document.getElementById('admin-lesson-list'),
     editorEmpty: document.getElementById('editor-empty-state'),
     editorActive: document.getElementById('editor-active-state'),
@@ -248,6 +251,16 @@
     Object.entries(dom.panels).forEach(([key, panel]) => {
       panel.hidden = key !== tabName;
     });
+
+    // Auto-select first lesson when opening the editor tab
+    if (tabName === 'lessons' && !state.selectedLessonId) {
+      for (const subject of state.cms.subjects) {
+        if (subject.chapters.length > 0) {
+          openLessonInEditor(subject.chapters[0].id);
+          break;
+        }
+      }
+    }
   }
 
   // --- Subjects CRUD ---
@@ -344,9 +357,26 @@
 
   function renderLessonPicker() {
     dom.lessonList.innerHTML = '';
+    const query = dom.lessonPickerSearch ? dom.lessonPickerSearch.value.trim().toLowerCase() : '';
+    let totalCount = 0;
 
     state.cms.subjects.forEach((subject) => {
-      subject.chapters.forEach((chapter) => {
+      const chapters = subject.chapters.filter(
+        (c) =>
+          !query ||
+          c.title.toLowerCase().includes(query) ||
+          (c.number || '').toLowerCase().includes(query) ||
+          subject.title.toLowerCase().includes(query)
+      );
+      totalCount += subject.chapters.length;
+      if (chapters.length === 0) return;
+
+      const groupLabel = document.createElement('p');
+      groupLabel.className = 'picker-group-label';
+      groupLabel.textContent = subject.title;
+      dom.lessonList.appendChild(groupLabel);
+
+      chapters.forEach((chapter) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'picker-item';
@@ -354,19 +384,22 @@
           btn.classList.add('is-selected');
         }
 
+        const num = document.createElement('span');
+        num.className = 'picker-item-num';
+        num.textContent = chapter.number;
+
         const title = document.createElement('span');
-        title.textContent = `${chapter.number} ${chapter.title}`;
-        btn.appendChild(title);
+        title.textContent = chapter.title;
 
-        const sub = document.createElement('span');
-        sub.className = 'picker-item-sub';
-        sub.textContent = subject.title;
-        btn.appendChild(sub);
-
+        btn.append(num, title);
         btn.addEventListener('click', () => openLessonInEditor(chapter.id));
         dom.lessonList.appendChild(btn);
       });
     });
+
+    if (dom.lessonCountBadge) {
+      dom.lessonCountBadge.textContent = String(totalCount);
+    }
   }
 
   function ensureLessonObject(lessonId) {
@@ -1337,6 +1370,14 @@
       renderSubjects();
       renderLessonPicker();
     });
+
+    if (dom.lessonPickerSearch) {
+      dom.lessonPickerSearch.addEventListener('input', renderLessonPicker);
+    }
+
+    if (dom.emptyNewLessonBtn) {
+      dom.emptyNewLessonBtn.addEventListener('click', () => dom.newLessonBtn.click());
+    }
 
     dom.newLessonBtn.addEventListener('click', async () => {
       const firstSubject = state.cms.subjects[0];

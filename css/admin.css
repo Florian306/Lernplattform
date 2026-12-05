@@ -93,7 +93,7 @@
 }
 
 .admin-panel {
-  max-width: 1080px;
+  max-width: 1240px;
 }
 
 .admin-panel-header {
@@ -227,15 +227,66 @@
 /* Block Editor Workspace */
 .editor-workspace {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: 280px minmax(0, 1fr);
   gap: 2rem;
   align-items: start;
 }
 
 .lesson-picker {
-  padding: 1.25rem;
+  padding: 1.15rem;
   background-color: var(--bg-page);
   border: 1px solid var(--border-color);
+}
+
+.lesson-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.lesson-picker-head .admin-box-title {
+  margin: 0;
+}
+
+.picker-count-badge {
+  padding: 0.1rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  background-color: var(--accent-subtle);
+  border-radius: 999px;
+}
+
+.picker-search-input {
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  margin-bottom: 0.85rem;
+  font-family: var(--font-ui);
+  font-size: 0.825rem;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.picker-search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.picker-group-label {
+  margin: 0.85rem 0 0.35rem 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.picker-group-label:first-child {
+  margin-top: 0;
 }
 
 .lesson-picker-list {
@@ -245,19 +296,24 @@
 }
 
 .picker-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
   width: 100%;
-  padding: 0.6rem 0.65rem;
+  padding: 0.55rem 0.65rem;
   text-align: left;
   font-family: var(--font-ui);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--text-secondary);
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .picker-item:hover {
   border-color: var(--accent);
+  color: var(--text-primary);
 }
 
 .picker-item.is-selected {
@@ -267,18 +323,35 @@
   background-color: var(--accent-subtle);
 }
 
-.picker-item-sub {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 400;
+.picker-item-num {
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
+  flex-shrink: 0;
 }
 
 .editor-empty-state {
-  padding: 3rem 1.5rem;
+  padding: 4rem 2rem;
   text-align: center;
-  color: var(--text-muted);
-  border: 1px dashed var(--border-color);
+  background-color: var(--bg-page);
+  background-image: radial-gradient(#DFE3DF 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.empty-state-title {
+  margin: 0 0 0.45rem 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.empty-state-desc {
+  margin: 0 auto 1.5rem auto;
+  max-width: 380px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
 }
 
 /* WordPress Gutenberg-style Document Canvas */
