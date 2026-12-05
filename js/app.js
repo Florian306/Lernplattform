@@ -13,10 +13,17 @@
 
   const dom = {
     layoutShell: document.getElementById('layout-shell'),
+    homeLink: document.getElementById('home-link'),
     sidebarToggle: document.getElementById('sidebar-toggle'),
     subjectSelect: document.getElementById('subject-select'),
     chapterNav: document.getElementById('chapter-nav'),
     progressDisplay: document.getElementById('progress-display'),
+    homeView: document.getElementById('home-view'),
+    homeStatusText: document.getElementById('home-status-text'),
+    homeContinueBtn: document.getElementById('home-continue-btn'),
+    homeTocList: document.getElementById('home-toc-list'),
+    lessonView: document.getElementById('lesson-view'),
+    backToHomeBtn: document.getElementById('back-to-home-btn'),
     lessonMeta: document.getElementById('lesson-meta'),
     lessonTitle: document.getElementById('lesson-title'),
     levelTabs: document.getElementById('level-tabs'),
@@ -65,10 +72,131 @@
 
     renderProgress();
     renderSidebar();
+    renderHome();
     renderExerciseState();
   }
 
+  // --- View switching ---
+
+  function showHome() {
+    state.activeLesson = null;
+    dom.homeView.hidden = false;
+    dom.lessonView.hidden = true;
+    renderSidebar();
+    renderHome();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function showLessonView() {
+    dom.homeView.hidden = true;
+    dom.lessonView.hidden = false;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function getAllAvailableChapters() {
+    if (!state.curriculum) return [];
+    const result = [];
+    state.curriculum.subjects.forEach((subject) => {
+      subject.chapters.forEach((chapter) => {
+        if (chapter.file) {
+          result.push({ subjectId: subject.id, ...chapter });
+        }
+      });
+    });
+    return result;
+  }
+
   // --- Rendering ---
+
+  function renderHome() {
+    if (!state.curriculum) return;
+
+    const available = getAllAvailableChapters();
+    const completedCount = available.filter((c) => isLessonCompleted(c.id)).length;
+    const nextChapter = available.find((c) => !isLessonCompleted(c.id)) || available[0];
+
+    dom.homeStatusText.innerHTML = '';
+    const strong = document.createElement('strong');
+    strong.textContent = `${completedCount} von ${available.length} verfügbaren Lektionen abgeschlossen`;
+    dom.homeStatusText.appendChild(strong);
+    dom.homeStatusText.appendChild(
+      document.createTextNode(` · ${state.progress.points} ${state.progress.points === 1 ? 'Punkt' : 'Punkte'}`)
+    );
+
+    if (nextChapter) {
+      dom.homeContinueBtn.hidden = false;
+      dom.homeContinueBtn.textContent =
+        completedCount > 0 && completedCount < available.length
+          ? `Weiter mit ${nextChapter.number}`
+          : `Mit ${nextChapter.number} starten`;
+      dom.homeContinueBtn.onclick = () => {
+        state.activeSubjectId = nextChapter.subjectId;
+        renderSubjectSelect();
+        loadLesson(nextChapter.file);
+      };
+    } else {
+      dom.homeContinueBtn.hidden = true;
+    }
+
+    dom.homeTocList.innerHTML = '';
+
+    state.curriculum.subjects.forEach((subject) => {
+      const section = document.createElement('div');
+      section.className = 'toc-subject';
+
+      const heading = document.createElement('h3');
+      heading.className = 'toc-subject-title';
+      heading.textContent = subject.title;
+      section.appendChild(heading);
+
+      const list = document.createElement('ul');
+      list.className = 'toc-chapter-list';
+
+      subject.chapters.forEach((chapter) => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'toc-chapter-row';
+
+        const left = document.createElement('span');
+        const num = document.createElement('span');
+        num.className = 'toc-chapter-num';
+        num.textContent = chapter.number;
+        left.appendChild(num);
+        left.appendChild(document.createTextNode(chapter.title));
+        btn.appendChild(left);
+
+        const meta = document.createElement('span');
+        meta.className = 'toc-chapter-meta';
+
+        if (!chapter.file) {
+          btn.disabled = true;
+          meta.textContent = 'In Vorbereitung';
+        } else if (isLessonCompleted(chapter.id)) {
+          meta.classList.add('is-done');
+          meta.textContent = `Erledigt (+${chapter.points})`;
+        } else {
+          meta.textContent = `${chapter.points} Punkte`;
+        }
+
+        btn.appendChild(meta);
+
+        if (chapter.file) {
+          btn.addEventListener('click', () => {
+            state.activeSubjectId = subject.id;
+            renderSubjectSelect();
+            loadLesson(chapter.file);
+          });
+        }
+
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+
+      section.appendChild(list);
+      dom.homeTocList.appendChild(section);
+    });
+  }
 
   function renderProgress() {
     const label = state.progress.points === 1 ? 'Punkt' : 'Punkte';
@@ -303,6 +431,7 @@
       state.activeLesson = await response.json();
       state.activeLevel = 'basis';
 
+      showLessonView();
       renderSidebar();
       renderLessonContent();
       renderExerciseState();
@@ -321,6 +450,15 @@
       dom.layoutShell.classList.add('sidebar-collapsed');
       dom.sidebarToggle.setAttribute('aria-expanded', 'false');
     }
+
+    dom.homeLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      showHome();
+    });
+
+    dom.backToHomeBtn.addEventListener('click', () => {
+      showHome();
+    });
 
     dom.sidebarToggle.addEventListener('click', () => {
       const collapsed = dom.layoutShell.classList.toggle('sidebar-collapsed');
@@ -364,12 +502,7 @@
 
       state.activeSubjectId = firstSubject.id;
       renderSubjectSelect();
-      renderSidebar();
-
-      const firstLesson = firstSubject.chapters.find((c) => Boolean(c.file));
-      if (firstLesson) {
-        await loadLesson(firstLesson.file);
-      }
+      showHome();
     } catch (err) {
       dom.lessonTitle.textContent = 'Inhaltsverzeichnis konnte nicht geladen werden';
       dom.lessonBody.textContent =

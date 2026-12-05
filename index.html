@@ -19,7 +19,7 @@
       >
         Inhalt
       </button>
-      <a href="#" class="site-title">Kompendium</a>
+      <a href="#start" id="home-link" class="site-title">Kompendium</a>
     </div>
 
     <div class="header-right">
@@ -38,41 +38,70 @@
 
     <main class="main-content" id="main-content">
       <div class="reading-column">
-        <header class="lesson-header">
-          <p class="lesson-meta" id="lesson-meta"></p>
-          <h1 class="lesson-title" id="lesson-title">Lerneinheit wird geladen …</h1>
-        </header>
-
-        <div class="level-tabs" role="tablist" aria-label="Erklärungstiefe wählen" id="level-tabs">
-          <button type="button" class="level-tab" role="tab" data-level="basis" aria-selected="true">
-            Basis / Einstieg
-          </button>
-          <button type="button" class="level-tab" role="tab" data-level="anwendung" aria-selected="false">
-            Anwendung
-          </button>
-          <button type="button" class="level-tab" role="tab" data-level="vertiefung" aria-selected="false">
-            Vertiefung
-          </button>
-        </div>
-
-        <article class="lesson-body" id="lesson-body" aria-live="polite"></article>
-
-        <section class="exercise-section" id="exercise-section" aria-labelledby="exercise-heading">
-          <header class="exercise-header">
-            <h2 id="exercise-heading" class="exercise-title">Übung</h2>
-            <span class="exercise-status" id="exercise-status"></span>
+        <section id="home-view" class="home-view" aria-labelledby="home-title">
+          <header class="home-header">
+            <p class="home-kicker">Modulare Lernplattform</p>
+            <h1 id="home-title" class="home-title">Ruhig verstehen. Gezielt anwenden.</h1>
+            <p class="home-lead">
+              Jede Lerneinheit ist in drei Erklärungstiefen gegliedert — vom kompakten Einstieg über
+              konkrete Anwendungsbeispiele bis zur fachlichen Vertiefung.
+            </p>
           </header>
-          <p class="exercise-description" id="exercise-description"></p>
 
-          <!-- H5P standalone mount point -->
-          <div id="h5p-container" class="h5p-container"></div>
-
-          <div class="exercise-actions" id="exercise-actions">
-            <button type="button" id="simulate-solve-btn" class="btn-secondary">
-              Übung als gelöst simulieren
+          <div class="home-status-bar" id="home-status-bar">
+            <div class="home-status-text" id="home-status-text"></div>
+            <button type="button" id="home-continue-btn" class="btn-primary">
+              Erste Lektion öffnen
             </button>
           </div>
+
+          <section class="home-toc" aria-labelledby="toc-heading">
+            <h2 id="toc-heading" class="home-section-heading">Inhaltsverzeichnis</h2>
+            <div id="home-toc-list" class="home-toc-list"></div>
+          </section>
         </section>
+
+        <div id="lesson-view" class="lesson-view" hidden>
+          <button type="button" id="back-to-home-btn" class="back-link">
+            ← Zur Übersicht
+          </button>
+
+          <header class="lesson-header">
+            <p class="lesson-meta" id="lesson-meta"></p>
+            <h1 class="lesson-title" id="lesson-title">Lerneinheit wird geladen …</h1>
+          </header>
+
+          <div class="level-tabs" role="tablist" aria-label="Erklärungstiefe wählen" id="level-tabs">
+            <button type="button" class="level-tab" role="tab" data-level="basis" aria-selected="true">
+              Basis / Einstieg
+            </button>
+            <button type="button" class="level-tab" role="tab" data-level="anwendung" aria-selected="false">
+              Anwendung
+            </button>
+            <button type="button" class="level-tab" role="tab" data-level="vertiefung" aria-selected="false">
+              Vertiefung
+            </button>
+          </div>
+
+          <article class="lesson-body" id="lesson-body" aria-live="polite"></article>
+
+          <section class="exercise-section" id="exercise-section" aria-labelledby="exercise-heading">
+            <header class="exercise-header">
+              <h2 id="exercise-heading" class="exercise-title">Übung</h2>
+              <span class="exercise-status" id="exercise-status"></span>
+            </header>
+            <p class="exercise-description" id="exercise-description"></p>
+
+            <!-- H5P standalone mount point -->
+            <div id="h5p-container" class="h5p-container"></div>
+
+            <div class="exercise-actions" id="exercise-actions">
+              <button type="button" id="simulate-solve-btn" class="btn-secondary">
+                Übung als gelöst simulieren
+              </button>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
   </div>
