@@ -601,9 +601,11 @@
 
     let draggedIndex = null;
 
+    const textBlockTypes = new Set(['heading', 'paragraph', 'callout', 'divider']);
+
     blocks.forEach((block, index) => {
       const card = document.createElement('div');
-      card.className = 'wp-block';
+      card.className = textBlockTypes.has(block.type) ? 'wp-block' : 'wp-block is-widget-block';
       card.draggable = true;
 
       card.addEventListener('dragstart', (e) => {
@@ -634,10 +636,20 @@
       const header = document.createElement('div');
       header.className = 'wp-block-toolbar';
 
+      const handle = document.createElement('span');
+      handle.className = 'wp-drag-handle';
+      handle.title = 'Block ziehen zum Umsortieren';
+
+      const dots = document.createElement('span');
+      dots.className = 'wp-drag-dots';
+      dots.textContent = '⋮⋮';
+
       const label = document.createElement('span');
       label.className = 'block-type-label';
       label.textContent = typeLabels[block.type] || block.type;
-      header.appendChild(label);
+
+      handle.append(dots, label);
+      header.appendChild(handle);
 
       const controls = document.createElement('div');
       controls.className = 'block-controls';
