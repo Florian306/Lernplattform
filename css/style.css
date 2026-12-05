@@ -14,9 +14,13 @@
   --font-reading: Georgia, "Charter", "Bitstream Charter", "Sitka Text", Cambria, serif;
   --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
 
-  --header-height: 56px;
+  --header-height: 58px;
   --sidebar-width: 268px;
   --reading-width: 720px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --shadow-subtle: 0 2px 8px rgba(30, 30, 30, 0.045);
+  --focus-ring: 0 0 0 3px rgba(45, 74, 62, 0.14);
 }
 
 *,
@@ -81,13 +85,16 @@ body {
 }
 
 .sidebar-toggle {
-  padding: 0.35rem 0.65rem;
+  padding: 0.35rem 0.7rem;
   font-family: var(--font-ui);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
+  font-weight: 500;
   color: var(--text-secondary);
-  background: transparent;
+  background: var(--bg-surface);
   border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
   cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
 .sidebar-toggle:hover,
@@ -95,35 +102,47 @@ body {
   color: var(--accent);
   border-color: var(--accent);
   outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .progress-indicator {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
+  padding: 0.28rem 0.75rem;
+  font-size: 0.825rem;
+  font-weight: 500;
+  color: var(--accent);
+  background-color: var(--accent-subtle);
+  border-radius: 999px;
   white-space: nowrap;
 }
 
 .subject-select {
-  padding: 0.35rem 0.6rem;
+  padding: 0.35rem 0.65rem;
   font-family: var(--font-ui);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--text-primary);
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
   cursor: pointer;
+  transition: border-color 0.15s ease;
 }
 
 .subject-select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
 }
 
 .admin-header-link {
   font-size: 0.85rem;
-  color: var(--text-muted);
+  font-weight: 500;
+  color: var(--text-secondary);
   text-decoration: none;
-  padding: 0.3rem 0.55rem;
+  padding: 0.32rem 0.7rem;
   border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 .admin-header-link:hover {
@@ -1150,6 +1169,75 @@ body.focus-mode .reading-progress-track {
   .home-method-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Modern calm polish (subtle radii, focus rings, tactile hover) */
+.home-status-bar,
+.home-last-read,
+.home-search-input,
+.subject-tile,
+.inline-h5p-block,
+.callout-block,
+.definition-block,
+.example-block,
+.code-block,
+.columns-col,
+.chart-block,
+.h5p-container,
+.ix-option,
+.ix-sort-row,
+.ix-flashcard,
+.ix-memory-card {
+  border-radius: var(--radius-md);
+}
+
+.btn-primary,
+.btn-secondary,
+.pager-btn,
+.lesson-tool-btn,
+.ix-word-chip,
+.nav-chapter-btn,
+.toc-chapter-row {
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.subject-tile {
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.subject-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-subtle);
+}
+
+.home-search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.subject-tile-progress,
+.subject-tile-progress-fill {
+  border-radius: 999px;
+}
+
+.toc-chapter-row {
+  padding-left: 0.65rem;
+  padding-right: 0.65rem;
+}
+
+.toc-chapter-row:hover:not(:disabled) {
+  background-color: var(--bg-page);
+}
+
+.inline-h5p-block {
+  overflow: hidden;
+  box-shadow: var(--shadow-subtle);
+}
+
+.inline-h5p-badge {
+  border-radius: 999px;
 }
 
 /* Clean print / PDF worksheet mode */

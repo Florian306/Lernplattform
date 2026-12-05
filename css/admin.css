@@ -789,6 +789,37 @@
   gap: 0.65rem;
 }
 
+/* Modern subtle polish for admin */
+.admin-form-box,
+.lesson-picker,
+.wp-doc-bar,
+.wp-block,
+.wp-inserter-popover,
+.h5p-module-card,
+.modal-dialog {
+  border-radius: var(--radius-md);
+}
+
+.admin-nav-btn,
+.picker-item,
+.wp-inserter-tile,
+.wp-plus-btn,
+.block-ctrl-btn,
+.inserter-btn,
+.btn-danger,
+.form-field input,
+.form-field select,
+.form-field textarea,
+.wp-doc-meta select,
+.wp-doc-meta input,
+.wp-inserter-search {
+  border-radius: var(--radius-sm);
+}
+
+.modal-dialog {
+  box-shadow: 0 12px 32px rgba(30, 30, 30, 0.12);
+}
+
 @media (max-width: 900px) {
   .admin-shell,
   .editor-workspace,
