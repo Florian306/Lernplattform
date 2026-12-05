@@ -8,6 +8,7 @@
     activeSubjectId: null,
     activeLesson: null,
     activeLevel: 'basis',
+    h5pListenerRegistered: false,
     progress: loadProgress()
   };
 
@@ -440,29 +441,51 @@
     }
   }
 
-  function mountH5P(lesson) {
+  async function mountH5P(lesson) {
     dom.h5pContainer.innerHTML = '';
 
     const h5pPath = lesson.exercise && lesson.exercise.h5pJsonPath;
 
     if (h5pPath && window.H5PStandalone && window.H5PStandalone.H5P) {
-      new window.H5PStandalone.H5P(dom.h5pContainer, {
+      const options = {
         h5pJsonPath: h5pPath,
-        frameJs: 'assets/h5p/frame.bundle.js',
-        frameCss: 'assets/h5p/styles/h5p.css'
-      });
+        frameJs: 'assets/h5p/dist/frame.bundle.js',
+        frameCss: 'assets/h5p/dist/styles/h5p.css',
+        frame: true,
+        copyright: false,
+        export: false,
+        icon: false,
+        embed: false
+      };
+
+      if (lesson.exercise.librariesPath) {
+        options.librariesPath = lesson.exercise.librariesPath;
+      }
+
+      try {
+        await new window.H5PStandalone.H5P(dom.h5pContainer, options);
+        registerH5PxAPIHook();
+      } catch (err) {
+        const errorEl = document.createElement('p');
+        errorEl.className = 'h5p-placeholder-text';
+        errorEl.textContent = `H5P-Übung konnte nicht geladen werden (${err.message}).`;
+        dom.h5pContainer.appendChild(errorEl);
+      }
       return;
     }
 
     const placeholder = document.createElement('p');
     placeholder.className = 'h5p-placeholder-text';
     placeholder.textContent =
-      'H5P-Container bereit. Sobald eine entpackte .h5p-Übung über "h5pJsonPath" verknüpft ist, wird sie hier geladen.';
+      'H5P-Player (v3.8.2) ist aktiv. Entpacke eine .h5p-Datei nach assets/h5p/workspace/<name>/ und trage den Pfad unter "h5pJsonPath" in der Lektions-JSON ein.';
     dom.h5pContainer.appendChild(placeholder);
   }
 
   function registerH5PxAPIHook() {
+    if (state.h5pListenerRegistered) return;
     if (!window.H5P || !window.H5P.externalDispatcher) return;
+
+    state.h5pListenerRegistered = true;
 
     window.H5P.externalDispatcher.on('xAPI', (event) => {
       const verb = event.getVerb();
