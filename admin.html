@@ -149,9 +149,15 @@
 
                 <div class="didactic-status-bar" id="ed-didactic-bar"></div>
 
-                <div class="form-field" style="margin-bottom:0.75rem;">
-                  <label for="ed-level-label">Name dieser Niveaustufe (Tab-Beschriftung)</label>
-                  <input type="text" id="ed-level-label" placeholder="z. B. Basis / Einstieg">
+                <div class="level-config-row" style="display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+                  <div class="form-field" style="flex:1;min-width:220px;margin-bottom:0;">
+                    <label for="ed-level-label">Name dieser Niveaustufe (Tab-Beschriftung)</label>
+                    <input type="text" id="ed-level-label" placeholder="z. B. Basis / Einstieg">
+                  </div>
+                  <label class="h5p-toggle-label" style="padding-bottom:0.45rem;">
+                    <input type="checkbox" id="ed-level-enabled" checked>
+                    <span>Niveaustufe anzeigen</span>
+                  </label>
                 </div>
 
                 <input type="text" id="ed-summary" class="wp-summary-input" placeholder="Kurze Zusammenfassung dieser Niveaustufe hinzufügen …">

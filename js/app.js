@@ -462,17 +462,33 @@
     });
   }
 
+  function getEnabledLevels(lesson) {
+    const keys = ['basis', 'anwendung', 'vertiefung'];
+    if (!lesson || !lesson.levels) return ['basis'];
+    const enabled = keys.filter((k) => !lesson.levels[k] || lesson.levels[k].enabled !== false);
+    return enabled.length > 0 ? enabled : ['basis'];
+  }
+
   function renderLevelTabs() {
     const defaultLabels = {
       basis: 'Basis / Einstieg',
       anwendung: 'Anwendung',
       vertiefung: 'Vertiefung'
     };
+    const enabledKeys = getEnabledLevels(state.activeLesson);
+    if (!enabledKeys.includes(state.activeLevel)) {
+      state.activeLevel = enabledKeys[0];
+    }
+
+    // Hide the tab bar completely if only 1 level is enabled
+    dom.levelTabs.hidden = enabledKeys.length <= 1;
+
     const buttons = dom.levelTabs.querySelectorAll('.level-tab');
     buttons.forEach((btn) => {
       const key = btn.dataset.level;
-      const isSelected = key === state.activeLevel;
-      btn.setAttribute('aria-selected', String(isSelected));
+      const isEnabled = enabledKeys.includes(key);
+      btn.hidden = !isEnabled;
+      btn.setAttribute('aria-selected', String(key === state.activeLevel));
       const lvl = state.activeLesson && state.activeLesson.levels && state.activeLesson.levels[key];
       btn.textContent = (lvl && lvl.label) || defaultLabels[key] || key;
     });

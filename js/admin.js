@@ -65,6 +65,7 @@
     edTitle: document.getElementById('ed-title'),
     edLevelTabs: document.getElementById('ed-level-tabs'),
     edLevelLabel: document.getElementById('ed-level-label'),
+    edLevelEnabled: document.getElementById('ed-level-enabled'),
     edSummary: document.getElementById('ed-summary'),
     edDidacticBar: document.getElementById('ed-didactic-bar'),
     edPreviewToggle: document.getElementById('ed-preview-toggle'),
@@ -472,12 +473,16 @@
       const key = btn.dataset.level;
       btn.setAttribute('aria-selected', String(key === state.activeLevel));
       const lvlObj = lesson.levels && lesson.levels[key];
-      btn.textContent = (lvlObj && lvlObj.label) || defaultLabels[key] || key;
+      const isEnabled = !lvlObj || lvlObj.enabled !== false;
+      const baseLabel = (lvlObj && lvlObj.label) || defaultLabels[key] || key;
+      btn.textContent = isEnabled ? baseLabel : `${baseLabel} (aus)`;
+      btn.style.opacity = isEnabled ? '1' : '0.45';
     });
 
     if (!lesson.levels[state.activeLevel]) {
       lesson.levels[state.activeLevel] = {
         label: defaultLabels[state.activeLevel] || state.activeLevel,
+        enabled: true,
         summary: '',
         blocks: []
       };
@@ -490,6 +495,9 @@
 
     if (dom.edLevelLabel) {
       dom.edLevelLabel.value = levelData.label || defaultLabels[state.activeLevel] || '';
+    }
+    if (dom.edLevelEnabled) {
+      dom.edLevelEnabled.checked = levelData.enabled !== false;
     }
     dom.edSummary.value = levelData.summary || '';
     renderBlocks(levelData.blocks);
@@ -1714,6 +1722,16 @@
         lesson.levels[state.activeLevel].label = val;
         const activeTab = dom.edLevelTabs.querySelector(`.level-tab[data-level="${state.activeLevel}"]`);
         if (activeTab) activeTab.textContent = val || state.activeLevel;
+        scheduleAutoSave();
+      });
+    }
+
+    if (dom.edLevelEnabled) {
+      dom.edLevelEnabled.addEventListener('change', (e) => {
+        const lesson = state.cms.lessons[state.selectedLessonId];
+        if (!lesson || !lesson.levels[state.activeLevel]) return;
+        lesson.levels[state.activeLevel].enabled = e.target.checked;
+        renderEditorLevel();
         scheduleAutoSave();
       });
     }
