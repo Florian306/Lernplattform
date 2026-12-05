@@ -463,10 +463,18 @@
   }
 
   function renderLevelTabs() {
+    const defaultLabels = {
+      basis: 'Basis / Einstieg',
+      anwendung: 'Anwendung',
+      vertiefung: 'Vertiefung'
+    };
     const buttons = dom.levelTabs.querySelectorAll('.level-tab');
     buttons.forEach((btn) => {
-      const isSelected = btn.dataset.level === state.activeLevel;
+      const key = btn.dataset.level;
+      const isSelected = key === state.activeLevel;
       btn.setAttribute('aria-selected', String(isSelected));
+      const lvl = state.activeLesson && state.activeLesson.levels && state.activeLesson.levels[key];
+      btn.textContent = (lvl && lvl.label) || defaultLabels[key] || key;
     });
   }
 

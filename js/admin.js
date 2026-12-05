@@ -64,6 +64,7 @@
     edPoints: document.getElementById('ed-points'),
     edTitle: document.getElementById('ed-title'),
     edLevelTabs: document.getElementById('ed-level-tabs'),
+    edLevelLabel: document.getElementById('ed-level-label'),
     edSummary: document.getElementById('ed-summary'),
     edDidacticBar: document.getElementById('ed-didactic-bar'),
     edPreviewToggle: document.getElementById('ed-preview-toggle'),
@@ -461,12 +462,25 @@
     const lesson = state.cms.lessons[state.selectedLessonId];
     if (!lesson) return;
 
+    const defaultLabels = {
+      basis: 'Basis / Einstieg',
+      anwendung: 'Anwendung',
+      vertiefung: 'Vertiefung'
+    };
+
     dom.edLevelTabs.querySelectorAll('.level-tab').forEach((btn) => {
-      btn.setAttribute('aria-selected', String(btn.dataset.level === state.activeLevel));
+      const key = btn.dataset.level;
+      btn.setAttribute('aria-selected', String(key === state.activeLevel));
+      const lvlObj = lesson.levels && lesson.levels[key];
+      btn.textContent = (lvlObj && lvlObj.label) || defaultLabels[key] || key;
     });
 
     if (!lesson.levels[state.activeLevel]) {
-      lesson.levels[state.activeLevel] = { label: state.activeLevel, summary: '', blocks: [] };
+      lesson.levels[state.activeLevel] = {
+        label: defaultLabels[state.activeLevel] || state.activeLevel,
+        summary: '',
+        blocks: []
+      };
     }
 
     const levelData = lesson.levels[state.activeLevel];
@@ -474,6 +488,9 @@
       levelData.blocks = convertSectionsToBlocks(levelData);
     }
 
+    if (dom.edLevelLabel) {
+      dom.edLevelLabel.value = levelData.label || defaultLabels[state.activeLevel] || '';
+    }
     dom.edSummary.value = levelData.summary || '';
     renderBlocks(levelData.blocks);
   }
@@ -1688,6 +1705,18 @@
         scheduleAutoSave();
       });
     });
+
+    if (dom.edLevelLabel) {
+      dom.edLevelLabel.addEventListener('input', (e) => {
+        const lesson = state.cms.lessons[state.selectedLessonId];
+        if (!lesson || !lesson.levels[state.activeLevel]) return;
+        const val = e.target.value;
+        lesson.levels[state.activeLevel].label = val;
+        const activeTab = dom.edLevelTabs.querySelector(`.level-tab[data-level="${state.activeLevel}"]`);
+        if (activeTab) activeTab.textContent = val || state.activeLevel;
+        scheduleAutoSave();
+      });
+    }
 
     [dom.edTitle, dom.edSummary, dom.edNumber, dom.edPoints].forEach((el) => {
       el.addEventListener('input', scheduleAutoSave);
