@@ -45,23 +45,29 @@
     <main class="main-content" id="main-content">
       <div class="reading-column">
         <section id="home-view" class="home-view" aria-labelledby="home-title">
-          <header class="home-header">
-            <p class="home-kicker">Willkommen im Kompendium</p>
-            <h1 id="home-title" class="home-title">Schön, dass du da bist.</h1>
-            <p class="home-lead">
-              Hier findest du klar strukturierte Lerneinheiten ohne Ablenkung. Wähle unten ein Fach
-              aus, wechsle in jeder Lektion flexibel zwischen Einstieg, Anwendung und Vertiefung und
-              festige dein Wissen direkt an der passenden Übung.
-            </p>
-          </header>
+          <div class="home-hero-grid">
+            <header class="home-header">
+              <p class="home-kicker">Kompendium · Lernplattform</p>
+              <h1 id="home-title" class="home-title">
+                Ruhig verstehen. <em>Sicher anwenden.</em>
+              </h1>
+              <p class="home-lead">
+                Klar strukturierte Lerneinheiten in drei Erklärungstiefen — vom kompakten Einstieg
+                bis zur fachlichen Vertiefung, direkt verbunden mit interaktiven Übungen.
+              </p>
+              <div class="home-hero-actions">
+                <button type="button" id="home-continue-btn" class="btn-primary">
+                  Erste Lektion öffnen
+                </button>
+                <a href="#subjects-heading" class="home-ghost-link">Fächer entdecken ↓</a>
+              </div>
+            </header>
 
-          <div class="home-facts" id="home-facts" aria-label="Plattform-Übersicht"></div>
-
-          <div class="home-status-bar" id="home-status-bar">
-            <div class="home-status-text" id="home-status-text"></div>
-            <button type="button" id="home-continue-btn" class="btn-primary">
-              Erste Lektion öffnen
-            </button>
+            <div class="home-progress-card" id="home-status-bar">
+              <span class="progress-card-label">Dein Lernstand</span>
+              <div class="home-status-text" id="home-status-text"></div>
+              <div class="home-facts" id="home-facts" aria-label="Plattform-Übersicht"></div>
+            </div>
           </div>
 
           <div class="home-last-read" id="home-last-read" hidden></div>

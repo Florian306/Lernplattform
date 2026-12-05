@@ -245,11 +245,30 @@
       tile.className = 'subject-tile';
       tile.disabled = availableInSubject.length === 0;
 
+      const subjectSymbols = {
+        mathematik: '∑',
+        physik: 'Φ',
+        informatik: '{}',
+        biologie: '✦',
+        geschichte: '§',
+        chemie: '⌬'
+      };
+
       const body = document.createElement('div');
+      const head = document.createElement('div');
+      head.className = 'subject-tile-head';
+
+      const symbol = document.createElement('span');
+      symbol.className = 'subject-tile-symbol';
+      symbol.setAttribute('aria-hidden', 'true');
+      symbol.textContent = subjectSymbols[subject.id] || subject.title.slice(0, 2).toUpperCase();
+
       const title = document.createElement('h3');
       title.className = 'subject-tile-title';
       title.textContent = subject.title;
-      body.appendChild(title);
+
+      head.append(symbol, title);
+      body.appendChild(head);
 
       if (subject.description) {
         const desc = document.createElement('p');
