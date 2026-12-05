@@ -24,10 +24,19 @@
     homeView: document.getElementById('home-view'),
     homeStatusText: document.getElementById('home-status-text'),
     homeContinueBtn: document.getElementById('home-continue-btn'),
+    homeSearch: document.getElementById('home-search'),
     subjectGrid: document.getElementById('subject-grid'),
     homeTocList: document.getElementById('home-toc-list'),
     lessonView: document.getElementById('lesson-view'),
     backToHomeBtn: document.getElementById('back-to-home-btn'),
+    fontDecBtn: document.getElementById('font-dec-btn'),
+    fontIncBtn: document.getElementById('font-inc-btn'),
+    focusModeBtn: document.getElementById('focus-mode-btn'),
+    printLessonBtn: document.getElementById('print-lesson-btn'),
+    progressTrack: document.getElementById('reading-progress-track'),
+    progressBar: document.getElementById('reading-progress-bar'),
+    prevChapterBtn: document.getElementById('prev-chapter-btn'),
+    nextChapterBtn: document.getElementById('next-chapter-btn'),
     lessonMeta: document.getElementById('lesson-meta'),
     lessonTitle: document.getElementById('lesson-title'),
     levelTabs: document.getElementById('level-tabs'),
@@ -93,6 +102,9 @@
 
   function showHome() {
     state.activeLesson = null;
+    document.body.classList.remove('focus-mode');
+    if (dom.focusModeBtn) dom.focusModeBtn.classList.remove('is-active');
+    if (dom.progressTrack) dom.progressTrack.hidden = true;
     dom.homeView.hidden = false;
     dom.lessonView.hidden = true;
     renderSidebar();
@@ -103,6 +115,10 @@
   function showLessonView() {
     dom.homeView.hidden = true;
     dom.lessonView.hidden = false;
+    if (dom.progressTrack) {
+      dom.progressTrack.hidden = false;
+      dom.progressBar.style.width = '0%';
+    }
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -151,11 +167,21 @@
       dom.homeContinueBtn.hidden = true;
     }
 
+    const query = dom.homeSearch ? dom.homeSearch.value.trim().toLowerCase() : '';
+
     dom.subjectGrid.innerHTML = '';
 
     state.curriculum.subjects.forEach((subject) => {
+      const subjectMatches =
+        !query ||
+        subject.title.toLowerCase().includes(query) ||
+        (subject.description || '').toLowerCase().includes(query) ||
+        subject.chapters.some((c) => c.title.toLowerCase().includes(query));
+      if (!subjectMatches) return;
+
       const availableInSubject = subject.chapters.filter((c) => Boolean(c.file));
       const doneInSubject = availableInSubject.filter((c) => isLessonCompleted(c.id)).length;
+      const pct = availableInSubject.length > 0 ? Math.round((doneInSubject / availableInSubject.length) * 100) : 0;
       const firstOpen = availableInSubject.find((c) => !isLessonCompleted(c.id)) || availableInSubject[0];
 
       const tile = document.createElement('button');
@@ -176,6 +202,7 @@
         body.appendChild(desc);
       }
 
+      const footerWrap = document.createElement('div');
       const footer = document.createElement('div');
       footer.className = 'subject-tile-footer';
 
@@ -191,9 +218,20 @@
       actionSpan.className = 'subject-tile-action';
       actionSpan.textContent = availableInSubject.length > 0 ? 'Öffnen →' : 'In Vorbereitung';
       footer.appendChild(actionSpan);
+      footerWrap.appendChild(footer);
+
+      if (availableInSubject.length > 0) {
+        const progTrack = document.createElement('div');
+        progTrack.className = 'subject-tile-progress';
+        const progFill = document.createElement('div');
+        progFill.className = 'subject-tile-progress-fill';
+        progFill.style.width = `${pct}%`;
+        progTrack.appendChild(progFill);
+        footerWrap.appendChild(progTrack);
+      }
 
       tile.appendChild(body);
-      tile.appendChild(footer);
+      tile.appendChild(footerWrap);
 
       if (firstOpen) {
         tile.addEventListener('click', () => {
@@ -209,6 +247,15 @@
     dom.homeTocList.innerHTML = '';
 
     state.curriculum.subjects.forEach((subject) => {
+      const matchingChapters = subject.chapters.filter(
+        (c) =>
+          !query ||
+          subject.title.toLowerCase().includes(query) ||
+          c.title.toLowerCase().includes(query) ||
+          (c.number || '').toLowerCase().includes(query)
+      );
+      if (matchingChapters.length === 0) return;
+
       const section = document.createElement('div');
       section.className = 'toc-subject';
 
@@ -220,7 +267,7 @@
       const list = document.createElement('ul');
       list.className = 'toc-chapter-list';
 
-      subject.chapters.forEach((chapter) => {
+      matchingChapters.forEach((chapter) => {
         const li = document.createElement('li');
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -401,6 +448,45 @@
     }
 
     renderMathHook(dom.lessonBody);
+
+    // Estimate reading time (~200 wpm)
+    const words = (dom.lessonBody.textContent || '').trim().split(/\s+/).filter(Boolean).length;
+    const mins = Math.max(1, Math.round(words / 200));
+    dom.lessonMeta.textContent = `${lesson.subject} · ${lesson.chapter} · ca. ${mins} Min. Lesezeit`;
+
+    renderChapterPager();
+  }
+
+  function renderChapterPager() {
+    if (!state.activeLesson || !dom.prevChapterBtn || !dom.nextChapterBtn) return;
+    const all = getAllAvailableChapters();
+    const idx = all.findIndex((c) => c.id === state.activeLesson.id);
+    const prev = idx > 0 ? all[idx - 1] : null;
+    const next = idx >= 0 && idx < all.length - 1 ? all[idx + 1] : null;
+
+    if (prev) {
+      dom.prevChapterBtn.hidden = false;
+      dom.prevChapterBtn.textContent = `← ${prev.number} ${prev.title}`;
+      dom.prevChapterBtn.onclick = () => {
+        state.activeSubjectId = prev.subjectId;
+        renderSubjectSelect();
+        loadLesson(prev.file);
+      };
+    } else {
+      dom.prevChapterBtn.hidden = true;
+    }
+
+    if (next) {
+      dom.nextChapterBtn.hidden = false;
+      dom.nextChapterBtn.textContent = `${next.number} ${next.title} →`;
+      dom.nextChapterBtn.onclick = () => {
+        state.activeSubjectId = next.subjectId;
+        renderSubjectSelect();
+        loadLesson(next.file);
+      };
+    } else {
+      dom.nextChapterBtn.hidden = true;
+    }
   }
 
   function createFormulaElement(formula) {
@@ -1430,9 +1516,67 @@
       }
     });
 
+    if (dom.homeSearch) {
+      dom.homeSearch.addEventListener('input', renderHome);
+    }
+
+    let fontSizePx = Number(localStorage.getItem('kompendium_font_px')) || 16;
+    document.documentElement.style.fontSize = `${fontSizePx}px`;
+
+    if (dom.fontDecBtn) {
+      dom.fontDecBtn.addEventListener('click', () => {
+        fontSizePx = Math.max(14, fontSizePx - 1);
+        document.documentElement.style.fontSize = `${fontSizePx}px`;
+        localStorage.setItem('kompendium_font_px', String(fontSizePx));
+      });
+    }
+
+    if (dom.fontIncBtn) {
+      dom.fontIncBtn.addEventListener('click', () => {
+        fontSizePx = Math.min(20, fontSizePx + 1);
+        document.documentElement.style.fontSize = `${fontSizePx}px`;
+        localStorage.setItem('kompendium_font_px', String(fontSizePx));
+      });
+    }
+
+    if (dom.focusModeBtn) {
+      dom.focusModeBtn.addEventListener('click', () => {
+        const active = document.body.classList.toggle('focus-mode');
+        dom.focusModeBtn.classList.toggle('is-active', active);
+      });
+    }
+
+    if (dom.printLessonBtn) {
+      dom.printLessonBtn.addEventListener('click', () => window.print());
+    }
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!state.activeLesson || !dom.progressBar) return;
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = maxScroll > 0 ? Math.min(100, Math.round((window.scrollY / maxScroll) * 100)) : 0;
+        dom.progressBar.style.width = `${pct}%`;
+      },
+      { passive: true }
+    );
+
     registerH5PxAPIHook();
 
     try {
+      // Try Cloudflare D1 API first so all visitors get shared admin content
+      try {
+        const apiRes = await fetch('/api/cms');
+        if (apiRes.ok) {
+          const json = await apiRes.json();
+          if (json && json.ok && json.data && Array.isArray(json.data.subjects)) {
+            state.cms = json.data;
+          }
+        }
+      } catch {
+        // Fallback to localStorage / static JSON
+      }
+
       if (state.cms && Array.isArray(state.cms.subjects) && state.cms.subjects.length > 0) {
         state.curriculum = { subjects: state.cms.subjects };
       } else {

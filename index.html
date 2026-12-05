@@ -33,6 +33,10 @@
     </div>
   </header>
 
+  <div class="reading-progress-track" id="reading-progress-track" hidden>
+    <div class="reading-progress-bar" id="reading-progress-bar"></div>
+  </div>
+
   <div class="layout-shell" id="layout-shell">
     <aside class="sidebar" id="sidebar" aria-label="Kapitelnavigation">
       <nav id="chapter-nav" class="chapter-nav"></nav>
@@ -58,6 +62,16 @@
             </button>
           </div>
 
+          <div class="home-search-wrap">
+            <label for="home-search" class="sr-only">Fächer und Kapitel durchsuchen</label>
+            <input
+              type="search"
+              id="home-search"
+              class="home-search-input"
+              placeholder="Fächer, Kapitel oder Themen suchen …"
+            >
+          </div>
+
           <section class="home-subjects" aria-labelledby="subjects-heading">
             <h2 id="subjects-heading" class="home-section-heading">Fächer</h2>
             <div id="subject-grid" class="subject-grid"></div>
@@ -70,9 +84,17 @@
         </section>
 
         <div id="lesson-view" class="lesson-view" hidden>
-          <button type="button" id="back-to-home-btn" class="back-link">
-            ← Zur Übersicht
-          </button>
+          <div class="lesson-topbar">
+            <button type="button" id="back-to-home-btn" class="back-link">
+              ← Zur Übersicht
+            </button>
+            <div class="lesson-tools" aria-label="Leseeinstellungen">
+              <button type="button" id="font-dec-btn" class="lesson-tool-btn" title="Schrift verkleinern">A−</button>
+              <button type="button" id="font-inc-btn" class="lesson-tool-btn" title="Schrift vergrößern">A+</button>
+              <button type="button" id="focus-mode-btn" class="lesson-tool-btn" title="Fokus-Modus umschalten">Fokus</button>
+              <button type="button" id="print-lesson-btn" class="lesson-tool-btn" title="Als Arbeitsblatt drucken">Drucken</button>
+            </div>
+          </div>
 
           <header class="lesson-header">
             <p class="lesson-meta" id="lesson-meta"></p>
@@ -109,6 +131,11 @@
               </button>
             </div>
           </section>
+
+          <nav class="chapter-pager" id="chapter-pager" aria-label="Kapitelwechsel">
+            <button type="button" id="prev-chapter-btn" class="pager-btn" hidden></button>
+            <button type="button" id="next-chapter-btn" class="pager-btn pager-next" hidden></button>
+          </nav>
         </div>
       </div>
     </main>

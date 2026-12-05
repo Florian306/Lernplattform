@@ -869,6 +869,168 @@ body {
   }
 }
 
+/* Reading progress line under header */
+.reading-progress-track {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 19;
+  width: 100%;
+  height: 2px;
+  background-color: transparent;
+}
+
+.reading-progress-bar {
+  width: 0%;
+  height: 100%;
+  background-color: var(--accent);
+  transition: width 0.08s linear;
+}
+
+/* Home search */
+.home-search-wrap {
+  margin-bottom: 2.25rem;
+}
+
+.home-search-input {
+  width: 100%;
+  padding: 0.65rem 0.9rem;
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+}
+
+.home-search-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  background-color: var(--bg-surface);
+}
+
+/* Subject tile subtle progress bar */
+.subject-tile-progress {
+  width: 100%;
+  height: 3px;
+  margin-top: 0.65rem;
+  background-color: var(--border-color);
+}
+
+.subject-tile-progress-fill {
+  height: 100%;
+  background-color: var(--accent);
+}
+
+/* Lesson topbar tools & focus mode */
+.lesson-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.lesson-topbar .back-link {
+  margin: 0;
+}
+
+.lesson-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.lesson-tool-btn {
+  padding: 0.25rem 0.55rem;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+}
+
+.lesson-tool-btn:hover,
+.lesson-tool-btn.is-active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background-color: var(--accent-subtle);
+}
+
+body.focus-mode .site-header,
+body.focus-mode .sidebar {
+  display: none;
+}
+
+body.focus-mode .layout-shell {
+  grid-template-columns: 1fr;
+}
+
+body.focus-mode .reading-progress-track {
+  top: 0;
+}
+
+/* Prev / Next chapter pager */
+.chapter-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 3.5rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.pager-btn {
+  padding: 0.6rem 0.95rem;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+}
+
+.pager-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pager-next {
+  margin-left: auto;
+}
+
+/* Clean print / PDF worksheet mode */
+@media print {
+  .site-header,
+  .sidebar,
+  .reading-progress-track,
+  .lesson-topbar,
+  .level-tabs,
+  .chapter-pager,
+  .exercise-actions,
+  .ix-actions button {
+    display: none !important;
+  }
+
+  .layout-shell {
+    display: block !important;
+  }
+
+  .main-content {
+    padding: 0 !important;
+    background: #FFFFFF !important;
+  }
+
+  .reading-column {
+    max-width: 100% !important;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}
+
 .ix-blanks-text {
   margin: 0 0 1rem 0;
   font-family: var(--font-reading);

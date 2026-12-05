@@ -73,17 +73,22 @@
     modalBackdrop: document.getElementById('admin-modal-backdrop'),
     modalTitle: document.getElementById('modal-title'),
     modalMessage: document.getElementById('modal-message'),
+    modalInputWrap: document.getElementById('modal-input-wrap'),
+    modalInput: document.getElementById('modal-input'),
     modalCancelBtn: document.getElementById('modal-cancel-btn'),
-    modalConfirmBtn: document.getElementById('modal-confirm-btn')
+    modalConfirmBtn: document.getElementById('modal-confirm-btn'),
+    d1AuthBtn: document.getElementById('d1-auth-btn')
   };
 
-  function showModal({ title, message, confirmLabel = 'Bestätigen', showCancel = true, danger = true }) {
+  function showModal({ title, message, confirmLabel = 'Bestätigen', showCancel = true, danger = true, withPasswordInput = false }) {
     return new Promise((resolve) => {
       dom.modalTitle.textContent = title;
       dom.modalMessage.textContent = message;
       dom.modalConfirmBtn.textContent = confirmLabel;
       dom.modalConfirmBtn.className = danger ? 'btn-danger' : 'btn-primary';
       dom.modalCancelBtn.hidden = !showCancel;
+      dom.modalInputWrap.hidden = !withPasswordInput;
+      dom.modalInput.value = '';
       dom.modalBackdrop.hidden = false;
 
       const close = (result) => {
@@ -95,7 +100,7 @@
         resolve(result);
       };
 
-      const onConfirm = () => close(true);
+      const onConfirm = () => close(withPasswordInput ? dom.modalInput.value : true);
       const onCancel = () => close(false);
       const onBackdrop = (e) => {
         if (e.target === dom.modalBackdrop) close(false);
@@ -108,7 +113,7 @@
       dom.modalCancelBtn.addEventListener('click', onCancel);
       dom.modalBackdrop.addEventListener('click', onBackdrop);
       document.addEventListener('keydown', onKey);
-      dom.modalConfirmBtn.focus();
+      (withPasswordInput ? dom.modalInput : dom.modalConfirmBtn).focus();
     });
   }
 
@@ -201,11 +206,34 @@
     }, 400);
   }
 
+  async function syncCmsToD1() {
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      const token = sessionStorage.getItem('kompendium_admin_token');
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const res = await fetch('/api/cms', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(state.cms)
+      });
+
+      if (res.ok) {
+        if (dom.autosaveBadge) dom.autosaveBadge.textContent = 'Gespeichert (D1 + Lokal)';
+      } else if (res.status === 401) {
+        if (dom.autosaveBadge) dom.autosaveBadge.textContent = 'Nur lokal (D1-Passwort fehlt)';
+      }
+    } catch {
+      // Offline or local dev without Pages Functions
+    }
+  }
+
   function saveCms(message) {
     try {
       localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(state.cms));
       dom.saveStatus.textContent = message || 'Gespeichert';
       if (dom.autosaveBadge) dom.autosaveBadge.textContent = 'Automatisch gespeichert';
+      syncCmsToD1();
     } catch {
       dom.saveStatus.textContent = 'Speichern fehlgeschlagen';
     }
@@ -1248,11 +1276,46 @@
 
   async function init() {
     try {
-      const stored = localStorage.getItem(CMS_STORAGE_KEY);
-      state.cms = stored ? JSON.parse(stored) : await seedCmsFromFiles();
-      if (!stored) saveCms('Standardinhalte geladen');
+      let remoteCms = null;
+      try {
+        const apiRes = await fetch('/api/cms');
+        if (apiRes.ok) {
+          const json = await apiRes.json();
+          if (json && json.ok && json.data && Array.isArray(json.data.subjects)) {
+            remoteCms = json.data;
+          }
+        }
+      } catch {
+        // Fallback to localStorage
+      }
+
+      if (remoteCms) {
+        state.cms = remoteCms;
+        localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(state.cms));
+        dom.saveStatus.textContent = 'Aus Cloudflare D1 geladen';
+      } else {
+        const stored = localStorage.getItem(CMS_STORAGE_KEY);
+        state.cms = stored ? JSON.parse(stored) : await seedCmsFromFiles();
+        if (!stored) saveCms('Standardinhalte geladen');
+      }
     } catch {
       state.cms = await seedCmsFromFiles();
+    }
+
+    if (dom.d1AuthBtn) {
+      dom.d1AuthBtn.addEventListener('click', async () => {
+        const pwd = await showModal({
+          title: 'D1 Admin-Passwort',
+          message: 'Gib dein in Cloudflare Pages hinterlegtes ADMIN_PASSWORD ein, um Änderungen global in D1 zu speichern.',
+          confirmLabel: 'Speichern',
+          danger: false,
+          withPasswordInput: true
+        });
+        if (typeof pwd === 'string' && pwd.trim()) {
+          sessionStorage.setItem('kompendium_admin_token', pwd.trim());
+          saveCms('D1-Passwort gesetzt');
+        }
+      });
     }
 
     dom.navButtons.forEach((btn) => {
