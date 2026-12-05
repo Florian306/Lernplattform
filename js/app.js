@@ -914,7 +914,152 @@
       return true;
     }
 
-    if ((id === 'H5P.Blanks' || id === 'H5P.DragText') && typeof data.text === 'string') {
+    if (id === 'H5P.DragText' && typeof data.text === 'string') {
+      const parts = data.text.split(/(\*[^*]+\*)/g);
+      const zones = [];
+      const solutions = [];
+
+      const p = document.createElement('p');
+      p.className = 'ix-blanks-text';
+
+      parts.forEach((part) => {
+        if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+          const answer = part.slice(1, -1).trim();
+          solutions.push(answer);
+
+          const zone = document.createElement('span');
+          zone.className = 'ix-dropzone';
+          zone.dataset.answer = answer;
+          zone.dataset.chipId = '';
+          zone.textContent = '…';
+          zone.title = 'Wort hierher ziehen (oder klicken zum Entfernen)';
+
+          zones.push(zone);
+          p.appendChild(zone);
+        } else {
+          p.appendChild(document.createTextNode(part));
+        }
+      });
+
+      const bank = document.createElement('div');
+      bank.className = 'ix-word-bank';
+      const chipMap = new Map();
+
+      const placeChipInZone = (chipId, zone) => {
+        const chip = chipMap.get(chipId);
+        if (!chip) return;
+
+        // Release previous chip in this zone if any
+        if (zone.dataset.chipId) {
+          const prev = chipMap.get(zone.dataset.chipId);
+          if (prev) prev.classList.remove('is-used');
+        }
+
+        zone.dataset.chipId = chipId;
+        zone.textContent = chip.textContent;
+        zone.classList.add('is-filled');
+        zone.classList.remove('is-correct', 'is-wrong');
+        chip.classList.add('is-used');
+      };
+
+      const clearZone = (zone) => {
+        if (zone.dataset.chipId) {
+          const prev = chipMap.get(zone.dataset.chipId);
+          if (prev) prev.classList.remove('is-used');
+        }
+        zone.dataset.chipId = '';
+        zone.textContent = '…';
+        zone.classList.remove('is-filled', 'is-correct', 'is-wrong');
+      };
+
+      zones.forEach((zone) => {
+        zone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          zone.classList.add('is-dragover');
+        });
+        zone.addEventListener('dragleave', () => {
+          zone.classList.remove('is-dragover');
+        });
+        zone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          zone.classList.remove('is-dragover');
+          const chipId = e.dataTransfer.getData('text/plain');
+          if (chipId) placeChipInZone(chipId, zone);
+        });
+        zone.addEventListener('click', () => {
+          if (zone.dataset.chipId) clearZone(zone);
+        });
+      });
+
+      const shuffled = solutions
+        .map((word, idx) => ({ word, chipId: `chip-${idx}-${Math.random().toString(36).slice(2, 6)}` }))
+        .sort(() => Math.random() - 0.5);
+
+      shuffled.forEach(({ word, chipId }) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'ix-word-chip';
+        chip.draggable = true;
+        chip.textContent = word;
+        chipMap.set(chipId, chip);
+
+        chip.addEventListener('dragstart', (e) => {
+          e.dataTransfer.setData('text/plain', chipId);
+          e.dataTransfer.effectAllowed = 'move';
+        });
+
+        // Also support click-to-place for touch/mobile users
+        chip.addEventListener('click', () => {
+          const emptyZone = zones.find((z) => !z.dataset.chipId);
+          if (emptyZone) placeChipInZone(chipId, emptyZone);
+        });
+
+        bank.appendChild(chip);
+      });
+
+      mount.append(bank, p);
+
+      const actions = document.createElement('div');
+      actions.className = 'ix-actions';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-secondary';
+      btn.textContent = 'Überprüfen';
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'sidebar-toggle';
+      resetBtn.textContent = 'Zurücksetzen';
+      const fb = document.createElement('span');
+      fb.className = 'ix-feedback';
+
+      btn.addEventListener('click', () => {
+        let correctCount = 0;
+        zones.forEach((zone) => {
+          const placed = zone.dataset.chipId ? zone.textContent.trim() : '';
+          const ok = placed.toLowerCase() === zone.dataset.answer.toLowerCase();
+          zone.classList.toggle('is-correct', ok);
+          zone.classList.toggle('is-wrong', !ok);
+          if (ok) correctCount++;
+        });
+        const allRight = zones.length > 0 && correctCount === zones.length;
+        fb.className = `ix-feedback ${allRight ? 'is-ok' : 'is-err'}`;
+        fb.textContent = allRight
+          ? 'Alles richtig zugeordnet!'
+          : `${correctCount} von ${zones.length} richtig.`;
+        if (allRight) awardActiveLesson();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        zones.forEach(clearZone);
+        fb.textContent = '';
+      });
+
+      actions.append(btn, resetBtn, fb);
+      mount.appendChild(actions);
+      return true;
+    }
+
+    if (id === 'H5P.Blanks' && typeof data.text === 'string') {
       const parts = data.text.split(/(\*[^*]+\*)/g);
       const inputs = [];
       const solutions = [];

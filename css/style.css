@@ -1489,13 +1489,67 @@ body.focus-mode .reading-progress-track {
 }
 
 .ix-word-chip {
-  padding: 0.35rem 0.7rem;
+  padding: 0.38rem 0.78rem;
   font-family: var(--font-ui);
   font-size: 0.875rem;
+  font-weight: 500;
   color: var(--text-primary);
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
+  cursor: grab;
+  user-select: none;
+}
+
+.ix-word-chip:active {
+  cursor: grabbing;
+}
+
+.ix-word-chip.is-used {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.ix-dropzone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 110px;
+  min-height: 1.9em;
+  padding: 0.1rem 0.65rem;
+  margin: 0 0.25rem;
+  vertical-align: baseline;
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+  border: 1.5px dashed var(--text-muted);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ix-dropzone.is-dragover {
+  border-color: var(--accent);
+  background-color: var(--accent-subtle);
+}
+
+.ix-dropzone.is-filled {
+  border-style: solid;
+  border-color: var(--accent);
+  background-color: var(--bg-surface);
   cursor: pointer;
+}
+
+.ix-dropzone.is-correct {
+  border-color: var(--accent);
+  background-color: var(--accent-subtle);
+  color: var(--accent);
+}
+
+.ix-dropzone.is-wrong {
+  border-color: #8C2D2D;
+  background-color: #FAF0F0;
+  color: #8C2D2D;
 }
 
 .ix-word-chip:hover {
