@@ -31,6 +31,10 @@
     homeTocList: document.getElementById('home-toc-list'),
     lessonView: document.getElementById('lesson-view'),
     backToHomeBtn: document.getElementById('back-to-home-btn'),
+    bookmarkLessonBtn: document.getElementById('bookmark-lesson-btn'),
+    notesToggleBtn: document.getElementById('notes-toggle-btn'),
+    lessonNotesBox: document.getElementById('lesson-notes-box'),
+    lessonNotesInput: document.getElementById('lesson-notes-input'),
     fontDecBtn: document.getElementById('font-dec-btn'),
     fontIncBtn: document.getElementById('font-inc-btn'),
     focusModeBtn: document.getElementById('focus-mode-btn'),
@@ -790,6 +794,8 @@
         }
       } else if (block.type === 'chart' && block.dataText) {
         wrapper.appendChild(createSvgChartElement(block));
+      } else if (block.type === 'plotter') {
+        wrapper.appendChild(createInteractivePlotterElement(block));
       } else if (block.type === 'formula') {
         wrapper.appendChild(createFormulaElement(block));
       } else if (block.type === 'h5p') {
@@ -1298,12 +1304,32 @@
 
       const renderSort = (checked) => {
         list.innerHTML = '';
+        let dragIdx = null;
         current.forEach((text, i) => {
           const row = document.createElement('div');
           row.className = 'ix-sort-row';
+          row.draggable = true;
+          row.style.cursor = 'grab';
           if (checked) {
             row.classList.add(text === correctOrder[i] ? 'is-correct' : 'is-wrong');
           }
+
+          row.addEventListener('dragstart', () => {
+            dragIdx = i;
+            row.style.opacity = '0.5';
+          });
+          row.addEventListener('dragend', () => {
+            row.style.opacity = '1';
+          });
+          row.addEventListener('dragover', (e) => e.preventDefault());
+          row.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (dragIdx === null || dragIdx === i) return;
+            const [moved] = current.splice(dragIdx, 1);
+            current.splice(i, 0, moved);
+            dragIdx = null;
+            renderSort(false);
+          });
           const span = document.createElement('span');
           span.textContent = `${i + 1}. ${text}`;
 
@@ -1505,6 +1531,111 @@
   }
 
   // --- Math & H5P integration hooks ---
+
+  function createInteractivePlotterElement(block) {
+    const isQuad = block.mode === 'quadratic';
+    let p1 = isQuad ? 0.5 : 1;
+    let p2 = isQuad ? -1 : 1;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'plotter-block';
+
+    const header = document.createElement('div');
+    header.className = 'plotter-header';
+    const title = document.createElement('strong');
+    title.textContent = block.title || 'Interaktiver Funktionsplotter';
+    const formulaOut = document.createElement('span');
+    formulaOut.className = 'plotter-formula';
+    header.append(title, formulaOut);
+    wrap.appendChild(header);
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 400 240');
+    svg.setAttribute('class', 'plotter-svg');
+    wrap.appendChild(svg);
+
+    const sliders = document.createElement('div');
+    sliders.className = 'plotter-sliders';
+
+    const makeSlider = (labelPrefix, min, max, step, val, onChange) => {
+      const f = document.createElement('label');
+      f.className = 'plotter-slider-field';
+      const txt = document.createElement('span');
+      txt.textContent = `${labelPrefix} = ${val}`;
+      const inp = document.createElement('input');
+      inp.type = 'range';
+      inp.min = String(min);
+      inp.max = String(max);
+      inp.step = String(step);
+      inp.value = String(val);
+      inp.addEventListener('input', () => {
+        const n = Number(inp.value);
+        txt.textContent = `${labelPrefix} = ${n}`;
+        onChange(n);
+        draw();
+      });
+      f.append(txt, inp);
+      return f;
+    };
+
+    sliders.append(
+      makeSlider(isQuad ? 'Streckung a' : 'Steigung m', -3, 3, 0.5, p1, (v) => (p1 = v)),
+      makeSlider(isQuad ? 'Verschiebung c' : 'y-Achsenabschnitt b', -4, 4, 0.5, p2, (v) => (p2 = v))
+    );
+    wrap.appendChild(sliders);
+
+    const draw = () => {
+      svg.innerHTML = '';
+      const cx = 200;
+      const cy = 120;
+      const scale = 25;
+
+      // Grid lines
+      for (let x = -7; x <= 7; x++) {
+        const line = document.createElementNS(svgNS, 'line');
+        line.setAttribute('x1', cx + x * scale);
+        line.setAttribute('y1', 0);
+        line.setAttribute('x2', cx + x * scale);
+        line.setAttribute('y2', 240);
+        line.setAttribute('stroke', x === 0 ? '#999999' : '#ECECEC');
+        line.setAttribute('stroke-width', x === 0 ? '1.5' : '1');
+        svg.appendChild(line);
+      }
+      for (let y = -4; y <= 4; y++) {
+        const line = document.createElementNS(svgNS, 'line');
+        line.setAttribute('x1', 0);
+        line.setAttribute('y1', cy - y * scale);
+        line.setAttribute('x2', 400);
+        line.setAttribute('y2', cy - y * scale);
+        line.setAttribute('stroke', y === 0 ? '#999999' : '#ECECEC');
+        line.setAttribute('stroke-width', y === 0 ? '1.5' : '1');
+        svg.appendChild(line);
+      }
+
+      // Curve
+      const pts = [];
+      for (let x = -8; x <= 8; x += 0.2) {
+        const y = isQuad ? p1 * x * x + p2 : p1 * x + p2;
+        pts.push(`${(cx + x * scale).toFixed(1)},${(cy - y * scale).toFixed(1)}`);
+      }
+      const poly = document.createElementNS(svgNS, 'polyline');
+      poly.setAttribute('fill', 'none');
+      poly.setAttribute('stroke', '#2D4A3E');
+      poly.setAttribute('stroke-width', '2.5');
+      poly.setAttribute('points', pts.join(' '));
+      svg.appendChild(poly);
+
+      const sign = p2 >= 0 ? '+' : '−';
+      const absP2 = Math.abs(p2);
+      formulaOut.textContent = isQuad
+        ? `f(x) = ${p1}·x² ${sign} ${absP2}`
+        : `f(x) = ${p1}·x ${sign} ${absP2}`;
+    };
+
+    draw();
+    return wrap;
+  }
 
   function createSvgChartElement(block) {
     const container = document.createElement('figure');
@@ -1726,6 +1857,7 @@
         // Ignore
       }
 
+      syncNotesAndBookmarkUI();
       showLessonView();
       renderSidebar();
       renderLessonContent();
@@ -1734,6 +1866,34 @@
     } catch (err) {
       dom.lessonTitle.textContent = 'Lerneinheit konnte nicht geladen werden';
       dom.lessonBody.textContent = `Fehler beim Laden von ${filePath} (${err.message}).`;
+    }
+  }
+
+  function getBookmarks() {
+    try {
+      const raw = localStorage.getItem('kompendium_bookmarks_v1');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function syncNotesAndBookmarkUI() {
+    if (!state.activeLesson) return;
+    const id = state.activeLesson.id;
+
+    if (dom.bookmarkLessonBtn) {
+      const saved = getBookmarks().includes(id);
+      dom.bookmarkLessonBtn.classList.toggle('is-active', saved);
+      dom.bookmarkLessonBtn.textContent = saved ? '★ Gemerkt' : '☆ Merken';
+    }
+
+    if (dom.lessonNotesInput) {
+      dom.lessonNotesInput.value = localStorage.getItem(`kompendium_note_${id}`) || '';
+    }
+    if (dom.lessonNotesBox) {
+      dom.lessonNotesBox.hidden = true;
+      if (dom.notesToggleBtn) dom.notesToggleBtn.classList.remove('is-active');
     }
   }
 
@@ -1817,6 +1977,33 @@
 
     if (dom.printLessonBtn) {
       dom.printLessonBtn.addEventListener('click', () => window.print());
+    }
+
+    if (dom.bookmarkLessonBtn) {
+      dom.bookmarkLessonBtn.addEventListener('click', () => {
+        if (!state.activeLesson) return;
+        const id = state.activeLesson.id;
+        let list = getBookmarks();
+        list = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+        localStorage.setItem('kompendium_bookmarks_v1', JSON.stringify(list));
+        syncNotesAndBookmarkUI();
+      });
+    }
+
+    if (dom.notesToggleBtn && dom.lessonNotesBox) {
+      dom.notesToggleBtn.addEventListener('click', () => {
+        const opening = dom.lessonNotesBox.hidden;
+        dom.lessonNotesBox.hidden = !opening;
+        dom.notesToggleBtn.classList.toggle('is-active', opening);
+        if (opening && dom.lessonNotesInput) dom.lessonNotesInput.focus();
+      });
+    }
+
+    if (dom.lessonNotesInput) {
+      dom.lessonNotesInput.addEventListener('input', () => {
+        if (!state.activeLesson) return;
+        localStorage.setItem(`kompendium_note_${state.activeLesson.id}`, dom.lessonNotesInput.value);
+      });
     }
 
     window.addEventListener(

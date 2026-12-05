@@ -137,11 +137,18 @@
               ← Zur Übersicht
             </button>
             <div class="lesson-tools" aria-label="Leseeinstellungen">
+              <button type="button" id="bookmark-lesson-btn" class="lesson-tool-btn" title="Kapitel merken">☆ Merken</button>
+              <button type="button" id="notes-toggle-btn" class="lesson-tool-btn" title="Eigene Notizen">Notizen</button>
               <button type="button" id="font-dec-btn" class="lesson-tool-btn" title="Schrift verkleinern">A−</button>
               <button type="button" id="font-inc-btn" class="lesson-tool-btn" title="Schrift vergrößern">A+</button>
               <button type="button" id="focus-mode-btn" class="lesson-tool-btn" title="Fokus-Modus umschalten">Fokus</button>
               <button type="button" id="print-lesson-btn" class="lesson-tool-btn" title="Als Arbeitsblatt drucken">Drucken</button>
             </div>
+          </div>
+
+          <div id="lesson-notes-box" class="lesson-notes-box" hidden>
+            <label for="lesson-notes-input" class="lesson-notes-label">Eigene Notizen zu dieser Lektion (lokal gespeichert)</label>
+            <textarea id="lesson-notes-input" class="lesson-notes-input" placeholder="Eselsbrücken, Fragen oder eigene Beispiele notieren …"></textarea>
           </div>
 
           <header class="lesson-header">

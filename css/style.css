@@ -1414,6 +1414,96 @@ body.focus-mode .reading-progress-track {
   }
 }
 
+/* Interactive function plotter & lesson notes */
+.plotter-block {
+  margin: 2rem 0;
+  padding: 1.35rem;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.plotter-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.plotter-formula {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.plotter-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+}
+
+.plotter-sliders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.plotter-slider-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.plotter-slider-field input[type="range"] {
+  accent-color: var(--accent);
+  width: 100%;
+}
+
+.lesson-notes-box {
+  margin-bottom: 1.75rem;
+  padding: 1rem 1.15rem;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.lesson-notes-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.lesson-notes-input {
+  width: 100%;
+  min-height: 90px;
+  padding: 0.65rem 0.75rem;
+  font-family: var(--font-reading);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  resize: vertical;
+}
+
+.lesson-notes-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
 /* Clean print / PDF worksheet mode */
 @media print {
   .site-header,

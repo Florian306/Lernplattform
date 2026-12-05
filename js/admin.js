@@ -593,14 +593,43 @@
       image: 'Bild',
       video: 'Video',
       chart: 'Diagramm',
+      plotter: 'Funktionsplotter (Interaktiv)',
       table: 'Tabelle',
       formula: 'LaTeX-Formel',
       h5p: 'H5P-Modul'
     };
 
+    let draggedIndex = null;
+
     blocks.forEach((block, index) => {
       const card = document.createElement('div');
       card.className = 'wp-block';
+      card.draggable = true;
+
+      card.addEventListener('dragstart', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+          e.preventDefault();
+          return;
+        }
+        draggedIndex = index;
+        card.style.opacity = '0.5';
+      });
+      card.addEventListener('dragend', () => {
+        card.style.opacity = '1';
+        draggedIndex = null;
+      });
+      card.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+      card.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (draggedIndex === null || draggedIndex === index) return;
+        const [moved] = blocks.splice(draggedIndex, 1);
+        blocks.splice(index, 0, moved);
+        draggedIndex = null;
+        renderBlocks(blocks);
+        scheduleAutoSave();
+      });
 
       const header = document.createElement('div');
       header.className = 'wp-block-toolbar';
@@ -796,6 +825,22 @@
             (v) => (block.dataText = v)
           )
         );
+      } else if (block.type === 'plotter') {
+        card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Lineare Funktion erkunden'));
+        const modeWrap = document.createElement('div');
+        modeWrap.className = 'form-field';
+        const lbl = document.createElement('label');
+        lbl.textContent = 'Funktionstyp (mit Live-Schiebereglern)';
+        const sel = document.createElement('select');
+        sel.innerHTML =
+          '<option value="linear">Linear: f(x) = m · x + b</option><option value="quadratic">Quadratisch: f(x) = a · x² + c</option>';
+        sel.value = block.mode || 'linear';
+        sel.addEventListener('change', (e) => {
+          block.mode = e.target.value;
+          scheduleAutoSave();
+        });
+        modeWrap.append(lbl, sel);
+        card.appendChild(modeWrap);
       } else if (block.type === 'table') {
         card.appendChild(
           createTextareaField(
@@ -1695,6 +1740,7 @@
         if (type === 'image') blocks.push({ type: 'image', src: '', caption: '' });
         if (type === 'video') blocks.push({ type: 'video', src: '', caption: '' });
         if (type === 'chart') blocks.push({ type: 'chart', chartType: 'bar', title: '', dataText: 'x = 0: 2\nx = 1: 5\nx = 2: 8\nx = 3: 11' });
+        if (type === 'plotter') blocks.push({ type: 'plotter', title: 'Funktionsgraph erkunden', mode: 'linear' });
         if (type === 'table') blocks.push({ type: 'table', tableText: 'x | f(x)\n0 | 2\n1 | 5\n2 | 8' });
         if (type === 'formula') blocks.push({ type: 'formula', latex: '', caption: '' });
         if (type === 'h5p') {
