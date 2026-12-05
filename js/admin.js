@@ -207,9 +207,47 @@
       delBtn.className = 'btn-danger';
       delBtn.textContent = 'Entfernen';
       delBtn.addEventListener('click', () => {
-        if (!confirm(`Fach "${subject.title}" wirklich entfernen?`)) return;
+        const chapterCount = subject.chapters.length;
+        const msg =
+          chapterCount > 0
+            ? `Fach "${subject.title}" inkl. aller ${chapterCount} zugehörigen Kapitel, Blöcke und Lernfortschritte wirklich löschen?`
+            : `Fach "${subject.title}" wirklich löschen?`;
+        if (!confirm(msg)) return;
+
+        const deletedIds = subject.chapters.map((c) => c.id);
+        deletedIds.forEach((id) => {
+          delete state.cms.lessons[id];
+        });
+
+        if (deletedIds.includes(state.selectedLessonId)) {
+          state.selectedLessonId = null;
+          dom.editorActive.hidden = true;
+          dom.editorEmpty.hidden = false;
+        }
+
+        // Remove orphaned progress entries for deleted chapters
+        try {
+          const rawProg = localStorage.getItem('kompendium_progress_v1');
+          if (rawProg) {
+            const prog = JSON.parse(rawProg);
+            if (Array.isArray(prog.completedLessons)) {
+              let pointsToSubtract = 0;
+              subject.chapters.forEach((c) => {
+                if (prog.completedLessons.includes(c.id)) {
+                  pointsToSubtract += Number(c.points) || 0;
+                }
+              });
+              prog.completedLessons = prog.completedLessons.filter((id) => !deletedIds.includes(id));
+              prog.points = Math.max(0, (Number(prog.points) || 0) - pointsToSubtract);
+              localStorage.setItem('kompendium_progress_v1', JSON.stringify(prog));
+            }
+          }
+        } catch {
+          // Ignore storage errors
+        }
+
         state.cms.subjects = state.cms.subjects.filter((s) => s.id !== subject.id);
-        saveCms('Fach entfernt');
+        saveCms(`Fach "${subject.title}" vollständig gelöscht`);
         renderSubjects();
         renderLessonPicker();
       });
