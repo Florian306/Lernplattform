@@ -1134,7 +1134,12 @@
 
   function renderExerciseState() {
     const lesson = state.activeLesson;
-    if (!lesson || !lesson.exercise) return;
+    const section = document.getElementById('exercise-section');
+    if (!section) return;
+
+    const hasExternalH5P = Boolean(lesson && lesson.exercise && lesson.exercise.h5pJsonPath);
+    section.hidden = !hasExternalH5P;
+    if (!hasExternalH5P) return;
 
     const completed = isLessonCompleted(lesson.id);
 

@@ -383,6 +383,7 @@
       upBtn.addEventListener('click', () => {
         [blocks[index - 1], blocks[index]] = [blocks[index], blocks[index - 1]];
         renderBlocks(blocks);
+        scheduleAutoSave();
       });
 
       const downBtn = document.createElement('button');
@@ -393,6 +394,7 @@
       downBtn.addEventListener('click', () => {
         [blocks[index + 1], blocks[index]] = [blocks[index], blocks[index + 1]];
         renderBlocks(blocks);
+        scheduleAutoSave();
       });
 
       const dupBtn = document.createElement('button');
@@ -403,6 +405,7 @@
         const clone = JSON.parse(JSON.stringify(block));
         blocks.splice(index + 1, 0, clone);
         renderBlocks(blocks);
+        scheduleAutoSave();
       });
 
       const delBtn = document.createElement('button');
@@ -412,6 +415,7 @@
       delBtn.addEventListener('click', () => {
         blocks.splice(index, 1);
         renderBlocks(blocks);
+        scheduleAutoSave();
       });
 
       controls.append(upBtn, downBtn, dupBtn, delBtn);
@@ -1284,6 +1288,8 @@
       el.addEventListener('input', scheduleAutoSave);
     });
     dom.edSubject.addEventListener('change', scheduleAutoSave);
+    dom.blocksContainer.addEventListener('input', scheduleAutoSave);
+    dom.blocksContainer.addEventListener('change', scheduleAutoSave);
 
     dom.saveLessonBtn.addEventListener('click', () => saveCurrentLesson(false));
 
