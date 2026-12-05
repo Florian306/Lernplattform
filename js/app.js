@@ -22,6 +22,8 @@
     chapterNav: document.getElementById('chapter-nav'),
     progressDisplay: document.getElementById('progress-display'),
     homeView: document.getElementById('home-view'),
+    homeFacts: document.getElementById('home-facts'),
+    homeLastRead: document.getElementById('home-last-read'),
     homeStatusText: document.getElementById('home-status-text'),
     homeContinueBtn: document.getElementById('home-continue-btn'),
     homeSearch: document.getElementById('home-search'),
@@ -141,8 +143,62 @@
     if (!state.curriculum) return;
 
     const available = getAllAvailableChapters();
+    const totalChapters = state.curriculum.subjects.reduce((sum, s) => sum + (s.chapters || []).length, 0);
     const completedCount = available.filter((c) => isLessonCompleted(c.id)).length;
     const nextChapter = available.find((c) => !isLessonCompleted(c.id)) || available[0];
+
+    // Facts bar
+    if (dom.homeFacts) {
+      dom.homeFacts.innerHTML = '';
+      const facts = [
+        { value: String(state.curriculum.subjects.length), label: 'Fächer' },
+        { value: String(totalChapters), label: 'Kapitel' },
+        { value: '3', label: 'Niveaustufen' },
+        { value: `${state.progress.points}`, label: state.progress.points === 1 ? 'Punkt' : 'Punkte' }
+      ];
+      facts.forEach((f) => {
+        const item = document.createElement('div');
+        item.className = 'home-fact-item';
+        const val = document.createElement('span');
+        val.className = 'home-fact-value';
+        val.textContent = f.value;
+        const lbl = document.createElement('span');
+        lbl.className = 'home-fact-label';
+        lbl.textContent = f.label;
+        item.append(val, lbl);
+        dom.homeFacts.appendChild(item);
+      });
+    }
+
+    // Last read banner
+    if (dom.homeLastRead) {
+      let last = null;
+      try {
+        const raw = localStorage.getItem('kompendium_last_lesson');
+        if (raw) last = JSON.parse(raw);
+      } catch {
+        // Ignore
+      }
+      const match = last && available.find((c) => c.id === last.id);
+      if (match) {
+        dom.homeLastRead.hidden = false;
+        dom.homeLastRead.innerHTML = '';
+        const text = document.createElement('span');
+        text.textContent = `Zuletzt gelesen: ${match.number} ${match.title}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'home-last-read-btn';
+        btn.textContent = 'Weiterlesen →';
+        btn.addEventListener('click', () => {
+          state.activeSubjectId = match.subjectId;
+          renderSubjectSelect();
+          loadLesson(match.file);
+        });
+        dom.homeLastRead.append(text, btn);
+      } else {
+        dom.homeLastRead.hidden = true;
+      }
+    }
 
     dom.homeStatusText.innerHTML = '';
     const strong = document.createElement('strong');
@@ -1456,6 +1512,12 @@
       }
 
       state.activeLevel = 'basis';
+
+      try {
+        localStorage.setItem('kompendium_last_lesson', JSON.stringify({ id: state.activeLesson.id }));
+      } catch {
+        // Ignore
+      }
 
       showLessonView();
       renderSidebar();
