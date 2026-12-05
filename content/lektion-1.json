@@ -1,0 +1,91 @@
+{
+  "id": "lektion-1",
+  "subject": "Mathematik",
+  "chapter": "Kapitel 1.1",
+  "title": "Lineare Funktionen verstehen",
+  "points": 10,
+  "levels": {
+    "basis": {
+      "label": "Basis / Einstieg",
+      "summary": "Grundidee einer gleichmäßigen Veränderung anhand von Alltagssituationen.",
+      "sections": [
+        {
+          "heading": "Was ist eine lineare Funktion?",
+          "paragraphs": [
+            "Eine lineare Funktion beschreibt einen Zusammenhang, bei dem sich eine Größe immer gleichmäßig verändert. Wenn der Eingabewert um eine Einheit wächst, ändert sich der Ausgabewert stets um denselben festen Betrag.",
+            "Ein typisches Beispiel ist ein Grundtarif: Du zahlst eine feste Grundgebühr und zusätzlich einen konstanten Betrag pro genutzter Einheit."
+          ]
+        },
+        {
+          "heading": "Die allgemeine Funktionsgleichung",
+          "paragraphs": [
+            "Jede lineare Funktion lässt sich in einer kompakten Standardform notieren. Dabei bestimmt der Faktor m die Steigung der Geraden und b den Startwert auf der y-Achse."
+          ],
+          "formula": {
+            "latex": "f(x) = m \\cdot x + b",
+            "fallback": "f(x) = m · x + b",
+            "caption": "Allgemeine Form einer linearen Funktion mit Steigung m und y-Achsenabschnitt b."
+          }
+        }
+      ]
+    },
+    "anwendung": {
+      "label": "Anwendung",
+      "summary": "Steigung und y-Achsenabschnitt aus konkreten Werten berechnen und interpretieren.",
+      "sections": [
+        {
+          "heading": "Steigung aus zwei Punkten bestimmen",
+          "paragraphs": [
+            "Sind zwei Punkte P₁(x₁ | y₁) und P₂(x₂ | y₂) einer Geraden bekannt, ergibt sich die Steigung m aus dem Verhältnis der vertikalen zur horizontalen Änderung (Differenzenquotient).",
+            "Ist m positiv, steigt der Graph von links nach rechts. Ist m negativ, fällt er. Für m = 0 verläuft die Gerade parallel zur x-Achse."
+          ],
+          "formula": {
+            "latex": "m = \\frac{y_2 - y_1}{x_2 - x_1}",
+            "fallback": "m = (y₂ − y₁) / (x₂ − x₁)",
+            "caption": "Steigungsformel (Differenzenquotient) für x₁ ≠ x₂."
+          }
+        },
+        {
+          "heading": "Nullstelle berechnen",
+          "paragraphs": [
+            "Die Nullstelle ist der x-Wert, an dem der Graph die x-Achse schneidet. Man findet ihn, indem man f(x) = 0 setzt und die Gleichung nach x auflöst."
+          ],
+          "formula": {
+            "latex": "0 = m \\cdot x + b \\implies x_0 = -\\frac{b}{m}",
+            "fallback": "0 = m · x + b  ⇒  x₀ = −b / m",
+            "caption": "Berechnung der Nullstelle für m ≠ 0."
+          }
+        }
+      ]
+    },
+    "vertiefung": {
+      "label": "Vertiefung",
+      "summary": "Lineare Abbildungen im Vergleich zu affin-linearen Funktionen und Orthogonalität.",
+      "sections": [
+        {
+          "heading": "Linear vs. affin-linear",
+          "paragraphs": [
+            "In der Schulmathematik wird jede Funktion der Form f(x) = m·x + b als linear bezeichnet. In der höheren Mathematik (Lineare Algebra) ist eine Abbildung jedoch nur dann streng linear, wenn f(0) = 0 gilt, also b = 0.",
+            "Funktionen mit b ≠ 0 nennt man dort präziser affin-lineare Funktionen, da sie eine lineare Abbildung um eine Translation verschieben."
+          ]
+        },
+        {
+          "heading": "Orthogonalität zweier Geraden",
+          "paragraphs": [
+            "Zwei Geraden mit den Steigungen m₁ und m₂ stehen genau dann senkrecht (orthogonal) aufeinander, wenn das Produkt ihrer Steigungen gleich −1 ist."
+          ],
+          "formula": {
+            "latex": "m_1 \\cdot m_2 = -1",
+            "fallback": "m₁ · m₂ = −1",
+            "caption": "Orthogonalitätsbedingung für nicht-achsenparallele Geraden."
+          }
+        }
+      ]
+    }
+  },
+  "exercise": {
+    "title": "Übung: Lineare Funktionen erkennen und berechnen",
+    "description": "Prüfe dein Verständnis in der interaktiven Aufgabe. Nach erfolgreichem Abschluss werden dir die Punkte gutgeschrieben.",
+    "h5pJsonPath": null
+  }
+}

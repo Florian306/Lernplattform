@@ -1,0 +1,381 @@
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'kompendium_progress_v1';
+
+  const state = {
+    curriculum: null,
+    activeSubjectId: null,
+    activeLesson: null,
+    activeLevel: 'basis',
+    progress: loadProgress()
+  };
+
+  const dom = {
+    layoutShell: document.getElementById('layout-shell'),
+    sidebarToggle: document.getElementById('sidebar-toggle'),
+    subjectSelect: document.getElementById('subject-select'),
+    chapterNav: document.getElementById('chapter-nav'),
+    progressDisplay: document.getElementById('progress-display'),
+    lessonMeta: document.getElementById('lesson-meta'),
+    lessonTitle: document.getElementById('lesson-title'),
+    levelTabs: document.getElementById('level-tabs'),
+    lessonBody: document.getElementById('lesson-body'),
+    exerciseHeading: document.getElementById('exercise-heading'),
+    exerciseStatus: document.getElementById('exercise-status'),
+    exerciseDescription: document.getElementById('exercise-description'),
+    h5pContainer: document.getElementById('h5p-container'),
+    simulateSolveBtn: document.getElementById('simulate-solve-btn')
+  };
+
+  // --- Progress persistence ---
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { points: 0, completedLessons: [] };
+      const parsed = JSON.parse(raw);
+      return {
+        points: Number(parsed.points) || 0,
+        completedLessons: Array.isArray(parsed.completedLessons) ? parsed.completedLessons : []
+      };
+    } catch {
+      return { points: 0, completedLessons: [] };
+    }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
+    } catch {
+      // Ignore storage quota or private-mode restrictions
+    }
+  }
+
+  function isLessonCompleted(lessonId) {
+    return state.progress.completedLessons.includes(lessonId);
+  }
+
+  function completeLesson(lessonId, points) {
+    if (!lessonId || isLessonCompleted(lessonId)) return;
+
+    state.progress.completedLessons.push(lessonId);
+    state.progress.points += Number(points) || 0;
+    saveProgress();
+
+    renderProgress();
+    renderSidebar();
+    renderExerciseState();
+  }
+
+  // --- Rendering ---
+
+  function renderProgress() {
+    const label = state.progress.points === 1 ? 'Punkt' : 'Punkte';
+    dom.progressDisplay.textContent = `Fortschritt: ${state.progress.points} ${label}`;
+  }
+
+  function renderSubjectSelect() {
+    dom.subjectSelect.innerHTML = '';
+
+    state.curriculum.subjects.forEach((subject) => {
+      const option = document.createElement('option');
+      option.value = subject.id;
+      option.textContent = subject.title;
+      option.selected = subject.id === state.activeSubjectId;
+      dom.subjectSelect.appendChild(option);
+    });
+  }
+
+  function renderSidebar() {
+    dom.chapterNav.innerHTML = '';
+
+    const subjectsToRender = state.curriculum.subjects.filter(
+      (subject) => !state.activeSubjectId || subject.id === state.activeSubjectId
+    );
+
+    subjectsToRender.forEach((subject) => {
+      const group = document.createElement('div');
+      group.className = 'nav-subject-group';
+
+      const heading = document.createElement('h2');
+      heading.className = 'nav-subject-heading';
+      heading.textContent = subject.title;
+      group.appendChild(heading);
+
+      const list = document.createElement('ul');
+      list.className = 'nav-chapter-list';
+
+      subject.chapters.forEach((chapter) => {
+        const item = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'nav-chapter-btn';
+
+        if (state.activeLesson && state.activeLesson.id === chapter.id) {
+          btn.classList.add('is-active');
+          btn.setAttribute('aria-current', 'page');
+        }
+
+        const titleSpan = document.createElement('span');
+        titleSpan.textContent = `${chapter.number} ${chapter.title}`;
+        btn.appendChild(titleSpan);
+
+        if (isLessonCompleted(chapter.id)) {
+          const doneSpan = document.createElement('span');
+          doneSpan.className = 'nav-chapter-meta';
+          doneSpan.textContent = 'Erledigt';
+          btn.appendChild(doneSpan);
+        }
+
+        if (!chapter.file) {
+          btn.disabled = true;
+          btn.title = 'Inhalt folgt';
+        } else {
+          btn.addEventListener('click', () => loadLesson(chapter.file));
+        }
+
+        item.appendChild(btn);
+        list.appendChild(item);
+      });
+
+      group.appendChild(list);
+      dom.chapterNav.appendChild(group);
+    });
+  }
+
+  function renderLevelTabs() {
+    const buttons = dom.levelTabs.querySelectorAll('.level-tab');
+    buttons.forEach((btn) => {
+      const isSelected = btn.dataset.level === state.activeLevel;
+      btn.setAttribute('aria-selected', String(isSelected));
+    });
+  }
+
+  function renderLessonContent() {
+    const lesson = state.activeLesson;
+    if (!lesson) return;
+
+    dom.lessonMeta.textContent = `${lesson.subject} · ${lesson.chapter}`;
+    dom.lessonTitle.textContent = lesson.title;
+    renderLevelTabs();
+
+    const levelData = lesson.levels[state.activeLevel];
+    dom.lessonBody.innerHTML = '';
+
+    if (!levelData) {
+      const empty = document.createElement('p');
+      empty.textContent = 'Für diese Niveaustufe liegt noch kein Inhalt vor.';
+      dom.lessonBody.appendChild(empty);
+      return;
+    }
+
+    if (levelData.summary) {
+      const summary = document.createElement('p');
+      summary.className = 'lesson-summary';
+      summary.textContent = levelData.summary;
+      dom.lessonBody.appendChild(summary);
+    }
+
+    levelData.sections.forEach((section) => {
+      const sectionEl = document.createElement('section');
+      sectionEl.className = 'lesson-section';
+
+      if (section.heading) {
+        const h2 = document.createElement('h2');
+        h2.textContent = section.heading;
+        sectionEl.appendChild(h2);
+      }
+
+      (section.paragraphs || []).forEach((text) => {
+        const p = document.createElement('p');
+        p.textContent = text;
+        sectionEl.appendChild(p);
+      });
+
+      if (section.formula) {
+        const figure = document.createElement('figure');
+        figure.className = 'formula-block';
+        figure.dataset.latex = section.formula.latex || '';
+
+        const expr = document.createElement('p');
+        expr.className = 'formula-expression';
+        expr.textContent = section.formula.fallback || section.formula.latex;
+        figure.appendChild(expr);
+
+        if (section.formula.caption) {
+          const caption = document.createElement('figcaption');
+          caption.className = 'formula-caption';
+          caption.textContent = section.formula.caption;
+          figure.appendChild(caption);
+        }
+
+        sectionEl.appendChild(figure);
+      }
+
+      dom.lessonBody.appendChild(sectionEl);
+    });
+
+    renderMathHook(dom.lessonBody);
+  }
+
+  function renderExerciseState() {
+    const lesson = state.activeLesson;
+    if (!lesson || !lesson.exercise) return;
+
+    const completed = isLessonCompleted(lesson.id);
+
+    dom.exerciseHeading.textContent = lesson.exercise.title || 'Übung';
+    dom.exerciseDescription.textContent = lesson.exercise.description || '';
+    dom.exerciseStatus.textContent = completed
+      ? `Abgeschlossen (+${lesson.points} Punkte)`
+      : `Offen (${lesson.points} Punkte)`;
+
+    dom.simulateSolveBtn.disabled = completed;
+    dom.simulateSolveBtn.textContent = completed
+      ? 'Übung bereits abgeschlossen'
+      : 'Übung als gelöst simulieren';
+  }
+
+  // --- Math & H5P integration hooks ---
+
+  function renderMathHook(container) {
+    // Hook for local KaTeX or MathJax when added later
+    if (window.katex) {
+      container.querySelectorAll('.formula-block[data-latex]').forEach((block) => {
+        const target = block.querySelector('.formula-expression');
+        if (target && block.dataset.latex) {
+          window.katex.render(block.dataset.latex, target, {
+            displayMode: true,
+            throwOnError: false
+          });
+        }
+      });
+    } else if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+      window.MathJax.typesetPromise([container]);
+    }
+  }
+
+  function mountH5P(lesson) {
+    dom.h5pContainer.innerHTML = '';
+
+    const h5pPath = lesson.exercise && lesson.exercise.h5pJsonPath;
+
+    if (h5pPath && window.H5PStandalone && window.H5PStandalone.H5P) {
+      new window.H5PStandalone.H5P(dom.h5pContainer, {
+        h5pJsonPath: h5pPath,
+        frameJs: 'assets/h5p/frame.bundle.js',
+        frameCss: 'assets/h5p/styles/h5p.css'
+      });
+      return;
+    }
+
+    const placeholder = document.createElement('p');
+    placeholder.className = 'h5p-placeholder-text';
+    placeholder.textContent =
+      'H5P-Container bereit. Sobald eine entpackte .h5p-Übung über "h5pJsonPath" verknüpft ist, wird sie hier geladen.';
+    dom.h5pContainer.appendChild(placeholder);
+  }
+
+  function registerH5PxAPIHook() {
+    if (!window.H5P || !window.H5P.externalDispatcher) return;
+
+    window.H5P.externalDispatcher.on('xAPI', (event) => {
+      const verb = event.getVerb();
+      const score = event.getScore();
+      const maxScore = event.getMaxScore();
+
+      if ((verb === 'completed' || verb === 'answered') && maxScore > 0 && score >= maxScore) {
+        if (state.activeLesson) {
+          completeLesson(state.activeLesson.id, state.activeLesson.points);
+        }
+      }
+    });
+  }
+
+  // --- Data loading ---
+
+  async function loadLesson(filePath) {
+    try {
+      const response = await fetch(filePath);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      state.activeLesson = await response.json();
+      state.activeLevel = 'basis';
+
+      renderSidebar();
+      renderLessonContent();
+      renderExerciseState();
+      mountH5P(state.activeLesson);
+    } catch (err) {
+      dom.lessonTitle.textContent = 'Lerneinheit konnte nicht geladen werden';
+      dom.lessonBody.textContent = `Fehler beim Laden von ${filePath} (${err.message}).`;
+    }
+  }
+
+  async function init() {
+    renderProgress();
+
+    // Collapse sidebar by default on narrow viewports
+    if (window.innerWidth <= 860) {
+      dom.layoutShell.classList.add('sidebar-collapsed');
+      dom.sidebarToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    dom.sidebarToggle.addEventListener('click', () => {
+      const collapsed = dom.layoutShell.classList.toggle('sidebar-collapsed');
+      dom.sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+    });
+
+    dom.subjectSelect.addEventListener('change', (event) => {
+      state.activeSubjectId = event.target.value;
+      renderSidebar();
+
+      const subject = state.curriculum.subjects.find((s) => s.id === state.activeSubjectId);
+      const firstAvailable = subject && subject.chapters.find((c) => Boolean(c.file));
+      if (firstAvailable) {
+        loadLesson(firstAvailable.file);
+      }
+    });
+
+    dom.levelTabs.addEventListener('click', (event) => {
+      const tab = event.target.closest('.level-tab');
+      if (!tab || !tab.dataset.level) return;
+
+      state.activeLevel = tab.dataset.level;
+      renderLessonContent();
+    });
+
+    dom.simulateSolveBtn.addEventListener('click', () => {
+      if (state.activeLesson) {
+        completeLesson(state.activeLesson.id, state.activeLesson.points);
+      }
+    });
+
+    registerH5PxAPIHook();
+
+    try {
+      const response = await fetch('content/curriculum.json');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      state.curriculum = await response.json();
+      const firstSubject = state.curriculum.subjects[0];
+      if (!firstSubject) return;
+
+      state.activeSubjectId = firstSubject.id;
+      renderSubjectSelect();
+      renderSidebar();
+
+      const firstLesson = firstSubject.chapters.find((c) => Boolean(c.file));
+      if (firstLesson) {
+        await loadLesson(firstLesson.file);
+      }
+    } catch (err) {
+      dom.lessonTitle.textContent = 'Inhaltsverzeichnis konnte nicht geladen werden';
+      dom.lessonBody.textContent =
+        'Bitte starte die Seite über einen lokalen Webserver (z. B. Cloudflare Pages / Live Server), damit JSON-Dateien per fetch() geladen werden können.';
+    }
+  }
+
+  init();
+})();

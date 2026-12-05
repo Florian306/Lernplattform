@@ -1,0 +1,37 @@
+{
+  "subjects": [
+    {
+      "id": "mathematik",
+      "title": "Mathematik",
+      "chapters": [
+        {
+          "id": "lektion-1",
+          "number": "1.1",
+          "title": "Lineare Funktionen verstehen",
+          "file": "content/lektion-1.json",
+          "points": 10
+        },
+        {
+          "id": "lektion-2",
+          "number": "1.2",
+          "title": "Steigung und Änderungsrate",
+          "file": null,
+          "points": 10
+        }
+      ]
+    },
+    {
+      "id": "physik",
+      "title": "Physik",
+      "chapters": [
+        {
+          "id": "physik-1",
+          "number": "2.1",
+          "title": "Gleichförmige Bewegung",
+          "file": null,
+          "points": 10
+        }
+      ]
+    }
+  ]
+}
