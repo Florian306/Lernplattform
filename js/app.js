@@ -441,6 +441,78 @@
         div.className = 'callout-block';
         div.textContent = block.text;
         wrapper.appendChild(div);
+      } else if (block.type === 'divider') {
+        const hr = document.createElement('hr');
+        hr.className = 'lesson-divider';
+        wrapper.appendChild(hr);
+      } else if (block.type === 'list' && block.itemsText) {
+        const listEl = document.createElement(block.style === 'ol' ? 'ol' : 'ul');
+        listEl.className = 'lesson-list';
+        block.itemsText
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .forEach((line) => {
+            const li = document.createElement('li');
+            li.textContent = line;
+            listEl.appendChild(li);
+          });
+        wrapper.appendChild(listEl);
+      } else if (block.type === 'image' && block.src) {
+        const fig = document.createElement('figure');
+        fig.className = 'lesson-figure';
+        const img = document.createElement('img');
+        img.src = block.src;
+        img.alt = block.caption || 'Abbildung';
+        img.loading = 'lazy';
+        fig.appendChild(img);
+        if (block.caption) {
+          const cap = document.createElement('figcaption');
+          cap.textContent = block.caption;
+          fig.appendChild(cap);
+        }
+        wrapper.appendChild(fig);
+      } else if (block.type === 'table' && block.tableText) {
+        const rows = block.tableText
+          .split('\n')
+          .map((r) => r.trim())
+          .filter(Boolean)
+          .map((r) => r.split('|').map((c) => c.trim()));
+        if (rows.length > 0) {
+          const wrap = document.createElement('div');
+          wrap.className = 'lesson-table-wrap';
+          const table = document.createElement('table');
+          table.className = 'lesson-table';
+
+          const thead = document.createElement('thead');
+          const headTr = document.createElement('tr');
+          rows[0].forEach((cell) => {
+            const th = document.createElement('th');
+            th.textContent = cell;
+            headTr.appendChild(th);
+          });
+          thead.appendChild(headTr);
+          table.appendChild(thead);
+
+          if (rows.length > 1) {
+            const tbody = document.createElement('tbody');
+            rows.slice(1).forEach((row) => {
+              const tr = document.createElement('tr');
+              row.forEach((cell) => {
+                const td = document.createElement('td');
+                td.textContent = cell;
+                tr.appendChild(td);
+              });
+              tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+          }
+
+          wrap.appendChild(table);
+          wrapper.appendChild(wrap);
+        }
+      } else if (block.type === 'chart' && block.dataText) {
+        wrapper.appendChild(createSvgChartElement(block));
       } else if (block.type === 'formula') {
         wrapper.appendChild(createFormulaElement(block));
       } else if (block.type === 'h5p') {
@@ -516,7 +588,7 @@
         label.className = 'ix-option';
         const chk = document.createElement('input');
         chk.type = 'checkbox';
-        inputs.push({ chk, correct: Boolean(opt.correct) });
+        inputs.push({ chk, label, correct: Boolean(opt.correct) });
         label.append(chk, document.createTextNode(opt.text || ''));
         list.appendChild(label);
       });
@@ -528,17 +600,38 @@
       btn.type = 'button';
       btn.className = 'btn-secondary';
       btn.textContent = 'Überprüfen';
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'sidebar-toggle';
+      resetBtn.textContent = 'Zurücksetzen';
+      resetBtn.hidden = true;
       const fb = document.createElement('span');
       fb.className = 'ix-feedback';
 
       btn.addEventListener('click', () => {
         const allRight = inputs.every((item) => item.chk.checked === item.correct);
+        inputs.forEach((item) => {
+          item.label.classList.remove('is-correct', 'is-wrong');
+          if (item.chk.checked) {
+            item.label.classList.add(item.correct ? 'is-correct' : 'is-wrong');
+          }
+        });
         fb.className = `ix-feedback ${allRight ? 'is-ok' : 'is-err'}`;
         fb.textContent = allRight ? 'Richtig gelöst!' : 'Noch nicht ganz — prüfe deine Auswahl.';
+        resetBtn.hidden = false;
         if (allRight) awardActiveLesson();
       });
 
-      actions.append(btn, fb);
+      resetBtn.addEventListener('click', () => {
+        inputs.forEach((item) => {
+          item.chk.checked = false;
+          item.label.classList.remove('is-correct', 'is-wrong');
+        });
+        fb.textContent = '';
+        resetBtn.hidden = true;
+      });
+
+      actions.append(btn, resetBtn, fb);
       mount.appendChild(actions);
       return true;
     }
@@ -736,8 +829,122 @@
 
   // --- Math & H5P integration hooks ---
 
+  function createSvgChartElement(block) {
+    const container = document.createElement('figure');
+    container.className = 'chart-block';
+
+    if (block.title) {
+      const title = document.createElement('figcaption');
+      title.className = 'chart-title';
+      title.textContent = block.title;
+      container.appendChild(title);
+    }
+
+    const points = (block.dataText || '')
+      .split('\n')
+      .map((line) => line.split(':'))
+      .filter((parts) => parts.length >= 2 && !Number.isNaN(Number(parts[1].trim())))
+      .map((parts) => ({ label: parts[0].trim(), value: Number(parts[1].trim()) }));
+
+    if (points.length === 0) return container;
+
+    const width = 560;
+    const height = 220;
+    const padL = 42;
+    const padR = 20;
+    const padT = 20;
+    const padB = 34;
+    const plotW = width - padL - padR;
+    const plotH = height - padT - padB;
+    const maxVal = Math.max(...points.map((p) => p.value), 1);
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.setAttribute('class', 'chart-svg');
+
+    // Baseline axis
+    const axis = document.createElementNS(svgNS, 'line');
+    axis.setAttribute('x1', padL);
+    axis.setAttribute('y1', padT + plotH);
+    axis.setAttribute('x2', width - padR);
+    axis.setAttribute('y2', padT + plotH);
+    axis.setAttribute('stroke', '#CCCCCC');
+    svg.appendChild(axis);
+
+    const step = plotW / points.length;
+
+    if (block.chartType === 'line') {
+      const coords = points.map((p, i) => {
+        const x = padL + step * i + step / 2;
+        const y = padT + plotH - (p.value / maxVal) * plotH;
+        return { x, y, ...p };
+      });
+
+      const poly = document.createElementNS(svgNS, 'polyline');
+      poly.setAttribute('fill', 'none');
+      poly.setAttribute('stroke', '#2D4A3E');
+      poly.setAttribute('stroke-width', '2.5');
+      poly.setAttribute('points', coords.map((c) => `${c.x},${c.y}`).join(' '));
+      svg.appendChild(poly);
+
+      coords.forEach((c) => {
+        const dot = document.createElementNS(svgNS, 'circle');
+        dot.setAttribute('cx', c.x);
+        dot.setAttribute('cy', c.y);
+        dot.setAttribute('r', '4');
+        dot.setAttribute('fill', '#2D4A3E');
+        svg.appendChild(dot);
+
+        const lbl = document.createElementNS(svgNS, 'text');
+        lbl.setAttribute('x', c.x);
+        lbl.setAttribute('y', height - 10);
+        lbl.setAttribute('text-anchor', 'middle');
+        lbl.setAttribute('font-size', '12');
+        lbl.setAttribute('fill', '#595959');
+        lbl.textContent = c.label;
+        svg.appendChild(lbl);
+      });
+    } else {
+      const barW = Math.min(48, step * 0.55);
+      points.forEach((p, i) => {
+        const barH = (p.value / maxVal) * plotH;
+        const x = padL + step * i + (step - barW) / 2;
+        const y = padT + plotH - barH;
+
+        const rect = document.createElementNS(svgNS, 'rect');
+        rect.setAttribute('x', x);
+        rect.setAttribute('y', y);
+        rect.setAttribute('width', barW);
+        rect.setAttribute('height', barH);
+        rect.setAttribute('fill', '#2D4A3E');
+        svg.appendChild(rect);
+
+        const valTxt = document.createElementNS(svgNS, 'text');
+        valTxt.setAttribute('x', x + barW / 2);
+        valTxt.setAttribute('y', y - 6);
+        valTxt.setAttribute('text-anchor', 'middle');
+        valTxt.setAttribute('font-size', '11');
+        valTxt.setAttribute('fill', '#1E1E1E');
+        valTxt.textContent = String(p.value);
+        svg.appendChild(valTxt);
+
+        const lbl = document.createElementNS(svgNS, 'text');
+        lbl.setAttribute('x', x + barW / 2);
+        lbl.setAttribute('y', height - 10);
+        lbl.setAttribute('text-anchor', 'middle');
+        lbl.setAttribute('font-size', '12');
+        lbl.setAttribute('fill', '#595959');
+        lbl.textContent = p.label;
+        svg.appendChild(lbl);
+      });
+    }
+
+    container.appendChild(svg);
+    return container;
+  }
+
   function renderMathHook(container) {
-    // Hook for local KaTeX or MathJax when added later
     if (window.katex) {
       container.querySelectorAll('.formula-block[data-latex]').forEach((block) => {
         const target = block.querySelector('.formula-expression');
@@ -748,8 +955,15 @@
           });
         }
       });
-    } else if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
-      window.MathJax.typesetPromise([container]);
+    }
+    if (window.renderMathInElement) {
+      window.renderMathInElement(container, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false }
+        ],
+        throwOnError: false
+      });
     }
   }
 

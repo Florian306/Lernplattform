@@ -315,9 +315,14 @@
 
     const typeLabels = {
       heading: 'Überschrift',
-      paragraph: 'Absatz',
-      formula: 'LaTeX-Formel',
+      paragraph: 'Absatz (unterstützt Inline-LaTeX mit $...$)',
+      list: 'Liste',
       callout: 'Merksatz / Hinweis',
+      divider: 'Trennlinie',
+      image: 'Bild',
+      chart: 'Diagramm',
+      table: 'Tabelle',
+      formula: 'LaTeX-Formel',
       h5p: 'H5P-Modul'
     };
 
@@ -356,6 +361,16 @@
         renderBlocks(blocks);
       });
 
+      const dupBtn = document.createElement('button');
+      dupBtn.type = 'button';
+      dupBtn.className = 'block-ctrl-btn';
+      dupBtn.textContent = 'Duplizieren';
+      dupBtn.addEventListener('click', () => {
+        const clone = JSON.parse(JSON.stringify(block));
+        blocks.splice(index + 1, 0, clone);
+        renderBlocks(blocks);
+      });
+
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'block-ctrl-btn';
@@ -365,7 +380,7 @@
         renderBlocks(blocks);
       });
 
-      controls.append(upBtn, downBtn, delBtn);
+      controls.append(upBtn, downBtn, dupBtn, delBtn);
       header.appendChild(controls);
       card.appendChild(header);
 
@@ -380,10 +395,115 @@
           (v) => (block.text = v)
         );
         card.appendChild(field);
-      } else if (block.type === 'formula') {
-        card.appendChild(createInputField('LaTeX-Ausdruck', block.latex || '', (v) => (block.latex = v), 'f(x) = m \\cdot x + b'));
-        card.appendChild(createInputField('Lesbarer Fallback', block.fallback || '', (v) => (block.fallback = v), 'f(x) = m · x + b'));
+      } else if (block.type === 'divider') {
+        const note = document.createElement('p');
+        note.className = 'admin-storage-note';
+        note.textContent = 'Fügt eine feine horizontale Trennlinie ein.';
+        card.appendChild(note);
+      } else if (block.type === 'list') {
+        const styleWrap = document.createElement('div');
+        styleWrap.className = 'form-field';
+        const lbl = document.createElement('label');
+        lbl.textContent = 'Listentyp';
+        const sel = document.createElement('select');
+        sel.innerHTML = '<option value="ul">Aufzählung (Punkte)</option><option value="ol">Nummeriert (1, 2, 3)</option>';
+        sel.value = block.style || 'ul';
+        sel.addEventListener('change', (e) => (block.style = e.target.value));
+        styleWrap.append(lbl, sel);
+        card.appendChild(styleWrap);
+
+        card.appendChild(
+          createTextareaField('Einträge (eine Zeile pro Listenpunkt)', block.itemsText || '', (v) => (block.itemsText = v))
+        );
+      } else if (block.type === 'image') {
+        const uploadWrap = document.createElement('div');
+        uploadWrap.className = 'form-field';
+        const uploadLbl = document.createElement('label');
+        uploadLbl.textContent = 'Bild vom PC hochladen (oder unten URL einfügen)';
+        const fileInp = document.createElement('input');
+        fileInp.type = 'file';
+        fileInp.accept = 'image/*';
+        fileInp.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            block.src = String(reader.result || '');
+            renderBlocks(blocks);
+          };
+          reader.readAsDataURL(file);
+        });
+        uploadWrap.append(uploadLbl, fileInp);
+        card.appendChild(uploadWrap);
+
+        card.appendChild(createInputField('Bild-URL', block.src || '', (v) => (block.src = v), 'https://… oder assets/…'));
         card.appendChild(createInputField('Bildunterschrift', block.caption || '', (v) => (block.caption = v)));
+
+        if (block.src) {
+          const img = document.createElement('img');
+          img.src = block.src;
+          img.alt = block.caption || 'Vorschau';
+          img.className = 'editor-image-preview';
+          card.appendChild(img);
+        }
+      } else if (block.type === 'chart') {
+        const typeWrap = document.createElement('div');
+        typeWrap.className = 'form-field';
+        const lbl = document.createElement('label');
+        lbl.textContent = 'Diagrammtyp';
+        const sel = document.createElement('select');
+        sel.innerHTML = '<option value="bar">Balkendiagramm</option><option value="line">Liniendiagramm</option>';
+        sel.value = block.chartType || 'bar';
+        sel.addEventListener('change', (e) => (block.chartType = e.target.value));
+        typeWrap.append(lbl, sel);
+        card.appendChild(typeWrap);
+
+        card.appendChild(createInputField('Diagramm-Titel', block.title || '', (v) => (block.title = v), 'z. B. Temperaturverlauf'));
+        card.appendChild(
+          createTextareaField(
+            'Datenwerte (Format pro Zeile: Bezeichnung: Zahl)',
+            block.dataText || 'x = 0: 2\nx = 1: 5\nx = 2: 8\nx = 3: 11',
+            (v) => (block.dataText = v)
+          )
+        );
+      } else if (block.type === 'table') {
+        card.appendChild(
+          createTextareaField(
+            'Tabellenzeilen (Spalten mit | trennen, erste Zeile = Kopfzeile)',
+            block.tableText || 'x | f(x)\n0 | 2\n1 | 5\n2 | 8',
+            (v) => (block.tableText = v)
+          )
+        );
+      } else if (block.type === 'formula') {
+        const preview = document.createElement('div');
+        preview.className = 'editor-live-preview';
+
+        const updatePreview = (latexStr) => {
+          if (window.katex && latexStr) {
+            try {
+              window.katex.render(latexStr, preview, { displayMode: true, throwOnError: false });
+              return;
+            } catch {
+              // Fallback text
+            }
+          }
+          preview.textContent = latexStr || 'LaTeX-Vorschau erscheint hier …';
+        };
+
+        card.appendChild(
+          createInputField(
+            'LaTeX-Ausdruck',
+            block.latex || '',
+            (v) => {
+              block.latex = v;
+              updatePreview(v);
+            },
+            'f(x) = m \\cdot x + b'
+          )
+        );
+        card.appendChild(createInputField('Bildunterschrift', block.caption || '', (v) => (block.caption = v)));
+        card.appendChild(preview);
+        updatePreview(block.latex || '');
       } else if (block.type === 'h5p') {
         const modField = document.createElement('div');
         modField.className = 'form-field';
@@ -838,14 +958,20 @@
 
         if (type === 'heading') blocks.push({ type: 'heading', text: '' });
         if (type === 'paragraph') blocks.push({ type: 'paragraph', text: '' });
+        if (type === 'list') blocks.push({ type: 'list', style: 'ul', itemsText: '' });
         if (type === 'callout') blocks.push({ type: 'callout', text: '' });
-        if (type === 'formula') blocks.push({ type: 'formula', latex: '', fallback: '', caption: '' });
+        if (type === 'divider') blocks.push({ type: 'divider' });
+        if (type === 'image') blocks.push({ type: 'image', src: '', caption: '' });
+        if (type === 'chart') blocks.push({ type: 'chart', chartType: 'bar', title: '', dataText: 'x = 0: 2\nx = 1: 5\nx = 2: 8\nx = 3: 11' });
+        if (type === 'table') blocks.push({ type: 'table', tableText: 'x | f(x)\n0 | 2\n1 | 5\n2 | 8' });
+        if (type === 'formula') blocks.push({ type: 'formula', latex: '', caption: '' });
         if (type === 'h5p') {
+          const modId = state.cms.enabledH5PModules[0] || '';
           blocks.push({
             type: 'h5p',
-            moduleId: state.cms.enabledH5PModules[0] || '',
+            moduleId: modId,
             title: '',
-            h5pJsonPath: ''
+            data: getDefaultModuleData(modId)
           });
         }
 

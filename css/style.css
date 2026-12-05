@@ -642,6 +642,99 @@ body {
   accent-color: var(--accent);
 }
 
+.ix-option.is-correct {
+  border-color: var(--accent);
+  background-color: var(--accent-subtle);
+}
+
+.ix-option.is-wrong {
+  border-color: #8C2D2D;
+  background-color: #FAF0F0;
+}
+
+/* Additional WordPress-style content blocks */
+.lesson-divider {
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  margin: 2.25rem 0;
+}
+
+.lesson-list {
+  margin: 0 0 1.25rem 0;
+  padding-left: 1.5rem;
+  font-family: var(--font-reading);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
+.lesson-list li {
+  margin-bottom: 0.4rem;
+}
+
+.lesson-figure {
+  margin: 2rem 0;
+}
+
+.lesson-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid var(--border-color);
+}
+
+.lesson-figure figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.lesson-table-wrap {
+  margin: 1.75rem 0;
+  overflow-x: auto;
+}
+
+.lesson-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.lesson-table th,
+.lesson-table td {
+  padding: 0.65rem 0.85rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.lesson-table th {
+  font-weight: 600;
+  background-color: var(--bg-page);
+  border-top: 1px solid var(--border-color);
+}
+
+.chart-block {
+  margin: 2rem 0;
+  padding: 1.25rem;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+}
+
+.chart-title {
+  margin: 0 0 1rem 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .ix-blanks-text {
   margin: 0 0 1rem 0;
   font-family: var(--font-reading);

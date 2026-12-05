@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin — Kompendium</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/admin.css">
 </head>
@@ -137,12 +138,25 @@
               <div class="blocks-container" id="blocks-container"></div>
 
               <div class="block-inserter">
-                <span class="block-inserter-label">Block hinzufügen:</span>
-                <button type="button" class="inserter-btn" data-add-block="heading">+ Überschrift</button>
-                <button type="button" class="inserter-btn" data-add-block="paragraph">+ Absatz</button>
-                <button type="button" class="inserter-btn" data-add-block="formula">+ LaTeX-Formel</button>
-                <button type="button" class="inserter-btn" data-add-block="callout">+ Merksatz</button>
-                <button type="button" class="inserter-btn inserter-btn-accent" data-add-block="h5p">+ H5P-Modul</button>
+                <div class="inserter-group">
+                  <span class="block-inserter-label">Text</span>
+                  <button type="button" class="inserter-btn" data-add-block="heading">+ Überschrift</button>
+                  <button type="button" class="inserter-btn" data-add-block="paragraph">+ Absatz</button>
+                  <button type="button" class="inserter-btn" data-add-block="list">+ Liste</button>
+                  <button type="button" class="inserter-btn" data-add-block="callout">+ Merksatz</button>
+                  <button type="button" class="inserter-btn" data-add-block="divider">+ Trennlinie</button>
+                </div>
+                <div class="inserter-group">
+                  <span class="block-inserter-label">Medien &amp; Daten</span>
+                  <button type="button" class="inserter-btn" data-add-block="image">+ Bild</button>
+                  <button type="button" class="inserter-btn" data-add-block="chart">+ Diagramm</button>
+                  <button type="button" class="inserter-btn" data-add-block="table">+ Tabelle</button>
+                  <button type="button" class="inserter-btn" data-add-block="formula">+ LaTeX-Formel</button>
+                </div>
+                <div class="inserter-group">
+                  <span class="block-inserter-label">Interaktiv</span>
+                  <button type="button" class="inserter-btn inserter-btn-accent" data-add-block="h5p">+ H5P-Modul</button>
+                </div>
               </div>
 
               <div class="editor-footer-actions">
@@ -174,6 +188,7 @@
     </main>
   </div>
 
+  <script src="assets/katex/katex.min.js" defer></script>
   <script src="js/admin.js" defer></script>
 </body>
 </html>
