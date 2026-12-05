@@ -69,8 +69,48 @@
     autosaveBadge: document.getElementById('wp-autosave-badge'),
     saveLessonBtn: document.getElementById('save-lesson-btn'),
     deleteLessonBtn: document.getElementById('delete-lesson-btn'),
-    h5pGrid: document.getElementById('h5p-modules-grid')
+    h5pGrid: document.getElementById('h5p-modules-grid'),
+    modalBackdrop: document.getElementById('admin-modal-backdrop'),
+    modalTitle: document.getElementById('modal-title'),
+    modalMessage: document.getElementById('modal-message'),
+    modalCancelBtn: document.getElementById('modal-cancel-btn'),
+    modalConfirmBtn: document.getElementById('modal-confirm-btn')
   };
+
+  function showModal({ title, message, confirmLabel = 'Bestätigen', showCancel = true, danger = true }) {
+    return new Promise((resolve) => {
+      dom.modalTitle.textContent = title;
+      dom.modalMessage.textContent = message;
+      dom.modalConfirmBtn.textContent = confirmLabel;
+      dom.modalConfirmBtn.className = danger ? 'btn-danger' : 'btn-primary';
+      dom.modalCancelBtn.hidden = !showCancel;
+      dom.modalBackdrop.hidden = false;
+
+      const close = (result) => {
+        dom.modalBackdrop.hidden = true;
+        dom.modalConfirmBtn.removeEventListener('click', onConfirm);
+        dom.modalCancelBtn.removeEventListener('click', onCancel);
+        dom.modalBackdrop.removeEventListener('click', onBackdrop);
+        document.removeEventListener('keydown', onKey);
+        resolve(result);
+      };
+
+      const onConfirm = () => close(true);
+      const onCancel = () => close(false);
+      const onBackdrop = (e) => {
+        if (e.target === dom.modalBackdrop) close(false);
+      };
+      const onKey = (e) => {
+        if (e.key === 'Escape') close(false);
+      };
+
+      dom.modalConfirmBtn.addEventListener('click', onConfirm);
+      dom.modalCancelBtn.addEventListener('click', onCancel);
+      dom.modalBackdrop.addEventListener('click', onBackdrop);
+      document.addEventListener('keydown', onKey);
+      dom.modalConfirmBtn.focus();
+    });
+  }
 
   // --- Persistence ---
 
@@ -206,13 +246,19 @@
       delBtn.type = 'button';
       delBtn.className = 'btn-danger';
       delBtn.textContent = 'Entfernen';
-      delBtn.addEventListener('click', () => {
+      delBtn.addEventListener('click', async () => {
         const chapterCount = subject.chapters.length;
         const msg =
           chapterCount > 0
-            ? `Fach "${subject.title}" inkl. aller ${chapterCount} zugehörigen Kapitel, Blöcke und Lernfortschritte wirklich löschen?`
-            : `Fach "${subject.title}" wirklich löschen?`;
-        if (!confirm(msg)) return;
+            ? `Das Fach "${subject.title}" wird zusammen mit allen ${chapterCount} zugehörigen Kapiteln, Blöcken und gespeicherten Lernfortschritten dauerhaft gelöscht.`
+            : `Das Fach "${subject.title}" wird dauerhaft gelöscht.`;
+        const confirmed = await showModal({
+          title: 'Fach löschen?',
+          message: msg,
+          confirmLabel: 'Endgültig löschen',
+          danger: true
+        });
+        if (!confirmed) return;
 
         const deletedIds = subject.chapters.map((c) => c.id);
         deletedIds.forEach((id) => {
@@ -1229,10 +1275,16 @@
       renderLessonPicker();
     });
 
-    dom.newLessonBtn.addEventListener('click', () => {
+    dom.newLessonBtn.addEventListener('click', async () => {
       const firstSubject = state.cms.subjects[0];
       if (!firstSubject) {
-        alert('Bitte lege zuerst mindestens ein Fach an.');
+        await showModal({
+          title: 'Kein Fach vorhanden',
+          message: 'Bitte lege zuerst unter "Fächer" mindestens ein Fach an.',
+          confirmLabel: 'Verstanden',
+          showCancel: false,
+          danger: false
+        });
         return;
       }
 
@@ -1331,9 +1383,16 @@
 
     dom.saveLessonBtn.addEventListener('click', () => saveCurrentLesson(false));
 
-    dom.deleteLessonBtn.addEventListener('click', () => {
+    dom.deleteLessonBtn.addEventListener('click', async () => {
       const id = state.selectedLessonId;
-      if (!id || !confirm('Diese Lerneinheit wirklich löschen?')) return;
+      if (!id) return;
+      const confirmed = await showModal({
+        title: 'Lerneinheit löschen?',
+        message: 'Diese Lerneinheit inklusive aller Blöcke wird dauerhaft entfernt.',
+        confirmLabel: 'Löschen',
+        danger: true
+      });
+      if (!confirmed) return;
 
       state.cms.subjects.forEach((s) => {
         s.chapters = s.chapters.filter((c) => c.id !== id);
@@ -1360,7 +1419,13 @@
     });
 
     dom.resetBtn.addEventListener('click', async () => {
-      if (!confirm('Alle lokalen Admin-Änderungen verwerfen und Standardinhalte laden?')) return;
+      const confirmed = await showModal({
+        title: 'Auf Standard zurücksetzen?',
+        message: 'Alle lokalen Admin-Änderungen werden verworfen und die Standardinhalte neu geladen.',
+        confirmLabel: 'Zurücksetzen',
+        danger: true
+      });
+      if (!confirmed) return;
       localStorage.removeItem(CMS_STORAGE_KEY);
       state.cms = await seedCmsFromFiles();
       state.selectedLessonId = null;
