@@ -98,74 +98,79 @@
             </div>
 
             <div id="editor-active-state" hidden>
-              <div class="editor-meta-grid">
-                <div class="form-field">
-                  <label for="ed-subject">Fach</label>
-                  <select id="ed-subject"></select>
+              <div class="wp-doc-bar">
+                <div class="wp-doc-meta">
+                  <select id="ed-subject" aria-label="Fach"></select>
+                  <input type="text" id="ed-number" class="wp-meta-num" placeholder="Nr. (1.1)" aria-label="Kapitelnummer">
+                  <input type="number" id="ed-points" class="wp-meta-pts" min="0" step="5" value="10" aria-label="Punkte">
+                  <span class="wp-meta-unit">Pkt.</span>
                 </div>
-                <div class="form-field">
-                  <label for="ed-number">Kapitelnummer</label>
-                  <input type="text" id="ed-number" placeholder="z. B. 1.2">
-                </div>
-                <div class="form-field">
-                  <label for="ed-points">Punkte</label>
-                  <input type="number" id="ed-points" min="0" step="5" value="10">
+                <div class="wp-doc-actions">
+                  <button type="button" id="delete-lesson-btn" class="btn-danger">Löschen</button>
+                  <button type="button" id="save-lesson-btn" class="btn-primary">Speichern</button>
                 </div>
               </div>
 
-              <div class="form-field">
-                <label for="ed-title">Titel der Lerneinheit</label>
-                <input type="text" id="ed-title" class="ed-title-input" placeholder="Titel eingeben …">
-              </div>
+              <div class="wp-canvas">
+                <input type="text" id="ed-title" class="wp-title-input" placeholder="Titel der Lerneinheit hinzufügen …">
 
-              <div class="level-tabs editor-level-tabs" id="ed-level-tabs" role="tablist">
-                <button type="button" class="level-tab" data-level="basis" aria-selected="true">
-                  Basis / Einstieg
-                </button>
-                <button type="button" class="level-tab" data-level="anwendung" aria-selected="false">
-                  Anwendung
-                </button>
-                <button type="button" class="level-tab" data-level="vertiefung" aria-selected="false">
-                  Vertiefung
-                </button>
-              </div>
-
-              <div class="form-field">
-                <label for="ed-summary">Kurz-Zusammenfassung dieser Niveaustufe</label>
-                <input type="text" id="ed-summary" placeholder="Ein Satz zum Lernziel dieser Stufe …">
-              </div>
-
-              <div class="blocks-container" id="blocks-container"></div>
-
-              <div class="block-inserter">
-                <div class="inserter-group">
-                  <span class="block-inserter-label">Text</span>
-                  <button type="button" class="inserter-btn" data-add-block="heading">+ Überschrift</button>
-                  <button type="button" class="inserter-btn" data-add-block="paragraph">+ Absatz</button>
-                  <button type="button" class="inserter-btn" data-add-block="list">+ Liste</button>
-                  <button type="button" class="inserter-btn" data-add-block="callout">+ Merksatz</button>
-                  <button type="button" class="inserter-btn" data-add-block="divider">+ Trennlinie</button>
+                <div class="level-tabs editor-level-tabs" id="ed-level-tabs" role="tablist">
+                  <button type="button" class="level-tab" data-level="basis" aria-selected="true">
+                    Basis / Einstieg
+                  </button>
+                  <button type="button" class="level-tab" data-level="anwendung" aria-selected="false">
+                    Anwendung
+                  </button>
+                  <button type="button" class="level-tab" data-level="vertiefung" aria-selected="false">
+                    Vertiefung
+                  </button>
                 </div>
-                <div class="inserter-group">
-                  <span class="block-inserter-label">Medien &amp; Daten</span>
-                  <button type="button" class="inserter-btn" data-add-block="image">+ Bild</button>
-                  <button type="button" class="inserter-btn" data-add-block="chart">+ Diagramm</button>
-                  <button type="button" class="inserter-btn" data-add-block="table">+ Tabelle</button>
-                  <button type="button" class="inserter-btn" data-add-block="formula">+ LaTeX-Formel</button>
-                </div>
-                <div class="inserter-group">
-                  <span class="block-inserter-label">Interaktiv</span>
-                  <button type="button" class="inserter-btn inserter-btn-accent" data-add-block="h5p">+ H5P-Modul</button>
-                </div>
-              </div>
 
-              <div class="editor-footer-actions">
-                <button type="button" id="delete-lesson-btn" class="btn-danger">
-                  Lerneinheit löschen
-                </button>
-                <button type="button" id="save-lesson-btn" class="btn-primary">
-                  Änderungen speichern
-                </button>
+                <input type="text" id="ed-summary" class="wp-summary-input" placeholder="Kurze Zusammenfassung dieser Niveaustufe hinzufügen …">
+
+                <div class="wp-blocks-canvas" id="blocks-container"></div>
+
+                <div class="wp-inserter-wrap">
+                  <button type="button" id="wp-inserter-toggle" class="wp-plus-btn" aria-expanded="false">
+                    + Block hinzufügen
+                  </button>
+
+                  <div id="wp-inserter-popover" class="wp-inserter-popover" hidden>
+                    <input type="search" id="wp-inserter-search" class="wp-inserter-search" placeholder="Block suchen …">
+                    <div class="wp-inserter-grid" id="wp-inserter-grid">
+                      <button type="button" class="wp-inserter-tile" data-add-block="heading" data-label="Überschrift">
+                        <strong>H</strong><span>Überschrift</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile" data-add-block="paragraph" data-label="Absatz Text">
+                        <strong>¶</strong><span>Absatz</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile" data-add-block="list" data-label="Liste Aufzählung">
+                        <strong>≡</strong><span>Liste</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile" data-add-block="callout" data-label="Merksatz Hinweis">
+                        <strong>!</strong><span>Merksatz</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile" data-add-block="image" data-label="Bild Foto Grafik">
+                        <strong>▢</strong><span>Bild</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile" data-add-block="chart" data-label="Diagramm Balken Linie">
+                        <strong>▥</strong><span>Diagramm</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile" data-add-block="table" data-label="Tabelle Daten">
+                        <strong>⊞</strong><span>Tabelle</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile" data-add-block="formula" data-label="LaTeX Formel Mathe">
+                        <strong>∑</strong><span>LaTeX-Formel</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile" data-add-block="divider" data-label="Trennlinie Linie">
+                        <strong>—</strong><span>Trennlinie</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile is-accent" data-add-block="h5p" data-label="H5P Übung Quiz Interaktiv">
+                        <strong>H5P</strong><span>H5P-Modul</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

@@ -63,6 +63,9 @@
     edLevelTabs: document.getElementById('ed-level-tabs'),
     edSummary: document.getElementById('ed-summary'),
     blocksContainer: document.getElementById('blocks-container'),
+    inserterToggle: document.getElementById('wp-inserter-toggle'),
+    inserterPopover: document.getElementById('wp-inserter-popover'),
+    inserterSearch: document.getElementById('wp-inserter-search'),
     saveLessonBtn: document.getElementById('save-lesson-btn'),
     deleteLessonBtn: document.getElementById('delete-lesson-btn'),
     h5pGrid: document.getElementById('h5p-modules-grid')
@@ -340,10 +343,10 @@
 
     blocks.forEach((block, index) => {
       const card = document.createElement('div');
-      card.className = 'block-card';
+      card.className = 'wp-block';
 
       const header = document.createElement('div');
-      header.className = 'block-card-header';
+      header.className = 'wp-block-toolbar';
 
       const label = document.createElement('span');
       label.className = 'block-type-label';
@@ -396,17 +399,29 @@
       header.appendChild(controls);
       card.appendChild(header);
 
-      // Block-specific fields
+      // Block-specific fields (WordPress seamless style for text blocks)
       if (block.type === 'heading') {
-        const field = createInputField('Überschrift', block.text || '', (v) => (block.text = v));
-        card.appendChild(field);
-      } else if (block.type === 'paragraph' || block.type === 'callout') {
-        const field = createTextareaField(
-          block.type === 'callout' ? 'Merksatz-Text' : 'Absatztext',
-          block.text || '',
-          (v) => (block.text = v)
-        );
-        card.appendChild(field);
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'wp-inline-heading';
+        inp.value = block.text || '';
+        inp.placeholder = 'Überschrift schreiben …';
+        inp.addEventListener('input', (e) => (block.text = e.target.value));
+        card.appendChild(inp);
+      } else if (block.type === 'paragraph') {
+        const ta = document.createElement('textarea');
+        ta.className = 'wp-inline-paragraph';
+        ta.value = block.text || '';
+        ta.placeholder = 'Schreibe einen Absatz (Inline-LaTeX mit $...$) …';
+        ta.addEventListener('input', (e) => (block.text = e.target.value));
+        card.appendChild(ta);
+      } else if (block.type === 'callout') {
+        const ta = document.createElement('textarea');
+        ta.className = 'wp-inline-callout';
+        ta.value = block.text || '';
+        ta.placeholder = 'Merksatz oder wichtigen Hinweis schreiben …';
+        ta.addEventListener('input', (e) => (block.text = e.target.value));
+        card.appendChild(ta);
       } else if (block.type === 'divider') {
         const note = document.createElement('p');
         note.className = 'admin-storage-note';
@@ -1155,6 +1170,25 @@
       renderEditorLevel();
     });
 
+    dom.inserterToggle.addEventListener('click', () => {
+      const open = dom.inserterPopover.hidden;
+      dom.inserterPopover.hidden = !open;
+      dom.inserterToggle.setAttribute('aria-expanded', String(open));
+      if (open) {
+        dom.inserterSearch.value = '';
+        dom.inserterPopover.querySelectorAll('.wp-inserter-tile').forEach((t) => (t.hidden = false));
+        dom.inserterSearch.focus();
+      }
+    });
+
+    dom.inserterSearch.addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      dom.inserterPopover.querySelectorAll('.wp-inserter-tile').forEach((tile) => {
+        const match = (tile.dataset.label || '').toLowerCase().includes(q);
+        tile.hidden = !match;
+      });
+    });
+
     document.querySelectorAll('[data-add-block]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const lesson = state.cms.lessons[state.selectedLessonId];
@@ -1181,6 +1215,8 @@
           });
         }
 
+        dom.inserterPopover.hidden = true;
+        dom.inserterToggle.setAttribute('aria-expanded', 'false');
         renderBlocks(blocks);
       });
     });
