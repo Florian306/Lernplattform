@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — Kompendium</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-left">
+      <a href="index.html" class="site-title">Kompendium</a>
+      <span class="admin-badge">Admin</span>
+    </div>
+
+    <div class="header-right">
+      <button type="button" id="export-json-btn" class="sidebar-toggle">
+        JSON exportieren
+      </button>
+      <a href="index.html" class="btn-primary admin-preview-link">
+        Zur Lernplattform →
+      </a>
+    </div>
+  </header>
+
+  <div class="admin-shell">
+    <aside class="admin-sidebar" aria-label="Admin-Navigation">
+      <nav class="admin-nav">
+        <button type="button" class="admin-nav-btn is-active" data-tab="subjects">
+          Fächer
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="lessons">
+          Lerneinheiten &amp; Blöcke
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="h5p">
+          H5P-Module
+        </button>
+      </nav>
+      <div class="admin-sidebar-footer">
+        <p class="admin-storage-note" id="admin-save-status">Alle Änderungen gespeichert</p>
+        <button type="button" id="reset-cms-btn" class="admin-reset-btn">
+          Auf Standard zurücksetzen
+        </button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <!-- TAB 1: SUBJECTS -->
+      <section id="tab-subjects" class="admin-panel">
+        <header class="admin-panel-header">
+          <div>
+            <h1 class="admin-title">Fächer verwalten</h1>
+            <p class="admin-subtitle">Erstelle und bearbeite Fächer für die Startseiten-Kacheln und Navigation.</p>
+          </div>
+        </header>
+
+        <form id="subject-form" class="admin-form-box">
+          <h2 class="admin-box-title">Neues Fach anlegen</h2>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="subject-title-input">Fachname</label>
+              <input type="text" id="subject-title-input" placeholder="z. B. Geschichte" required>
+            </div>
+            <div class="form-field">
+              <label for="subject-desc-input">Kurzbeschreibung (für Startseiten-Kachel)</label>
+              <input type="text" id="subject-desc-input" placeholder="Kurzer Überblick über die Inhalte">
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Fach hinzufügen</button>
+        </form>
+
+        <div id="admin-subject-list" class="admin-list"></div>
+      </section>
+
+      <!-- TAB 2: LESSONS & BLOCK EDITOR -->
+      <section id="tab-lessons" class="admin-panel" hidden>
+        <header class="admin-panel-header">
+          <div>
+            <h1 class="admin-title">Lerneinheiten &amp; Block-Editor</h1>
+            <p class="admin-subtitle">Erstelle Kapitel und baue Inhalte pro Niveaustufe aus modularen Blöcken zusammen.</p>
+          </div>
+          <button type="button" id="new-lesson-btn" class="btn-primary">
+            + Neue Lerneinheit
+          </button>
+        </header>
+
+        <div class="editor-workspace">
+          <div class="lesson-picker">
+            <h2 class="admin-box-title">Alle Lerneinheiten</h2>
+            <div id="admin-lesson-list" class="lesson-picker-list"></div>
+          </div>
+
+          <div class="block-editor-pane" id="block-editor-pane">
+            <div id="editor-empty-state" class="editor-empty-state">
+              Wähle links eine Lerneinheit aus oder erstelle eine neue.
+            </div>
+
+            <div id="editor-active-state" hidden>
+              <div class="editor-meta-grid">
+                <div class="form-field">
+                  <label for="ed-subject">Fach</label>
+                  <select id="ed-subject"></select>
+                </div>
+                <div class="form-field">
+                  <label for="ed-number">Kapitelnummer</label>
+                  <input type="text" id="ed-number" placeholder="z. B. 1.2">
+                </div>
+                <div class="form-field">
+                  <label for="ed-points">Punkte</label>
+                  <input type="number" id="ed-points" min="0" step="5" value="10">
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="ed-title">Titel der Lerneinheit</label>
+                <input type="text" id="ed-title" class="ed-title-input" placeholder="Titel eingeben …">
+              </div>
+
+              <div class="level-tabs editor-level-tabs" id="ed-level-tabs" role="tablist">
+                <button type="button" class="level-tab" data-level="basis" aria-selected="true">
+                  Basis / Einstieg
+                </button>
+                <button type="button" class="level-tab" data-level="anwendung" aria-selected="false">
+                  Anwendung
+                </button>
+                <button type="button" class="level-tab" data-level="vertiefung" aria-selected="false">
+                  Vertiefung
+                </button>
+              </div>
+
+              <div class="form-field">
+                <label for="ed-summary">Kurz-Zusammenfassung dieser Niveaustufe</label>
+                <input type="text" id="ed-summary" placeholder="Ein Satz zum Lernziel dieser Stufe …">
+              </div>
+
+              <div class="blocks-container" id="blocks-container"></div>
+
+              <div class="block-inserter">
+                <span class="block-inserter-label">Block hinzufügen:</span>
+                <button type="button" class="inserter-btn" data-add-block="heading">+ Überschrift</button>
+                <button type="button" class="inserter-btn" data-add-block="paragraph">+ Absatz</button>
+                <button type="button" class="inserter-btn" data-add-block="formula">+ LaTeX-Formel</button>
+                <button type="button" class="inserter-btn" data-add-block="callout">+ Merksatz</button>
+                <button type="button" class="inserter-btn inserter-btn-accent" data-add-block="h5p">+ H5P-Modul</button>
+              </div>
+
+              <div class="editor-footer-actions">
+                <button type="button" id="delete-lesson-btn" class="btn-danger">
+                  Lerneinheit löschen
+                </button>
+                <button type="button" id="save-lesson-btn" class="btn-primary">
+                  Änderungen speichern
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: H5P MODULES -->
+      <section id="tab-h5p" class="admin-panel" hidden>
+        <header class="admin-panel-header">
+          <div>
+            <h1 class="admin-title">H5P-Module</h1>
+            <p class="admin-subtitle">
+              Aktiviere die H5P-Inhaltstypen, die im Block-Editor zur Verfügung stehen sollen.
+            </p>
+          </div>
+        </header>
+
+        <div id="h5p-modules-grid" class="h5p-modules-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/admin.js" defer></script>
+</body>
+</html>

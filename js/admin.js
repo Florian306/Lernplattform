@@ -1,0 +1,691 @@
+(() => {
+  'use strict';
+
+  const CMS_STORAGE_KEY = 'kompendium_cms_v1';
+
+  const H5P_CATALOG = [
+    { id: 'H5P.MultiChoice', name: 'Multiple Choice', category: 'Quiz', desc: 'Einzel- oder Mehrfachauswahl mit direktem Feedback.' },
+    { id: 'H5P.Blanks', name: 'Fill in the Blanks', category: 'Text', desc: 'Lückentext-Aufgaben zum Eintippen fehlender Begriffe.' },
+    { id: 'H5P.DragQuestion', name: 'Drag & Drop', category: 'Interaktiv', desc: 'Elemente und Texte auf Zielzonen ziehen.' },
+    { id: 'H5P.TrueFalse', name: 'True / False', category: 'Quiz', desc: 'Schnelle Wahr-oder-Falsch-Aussagen prüfen.' },
+    { id: 'H5P.DragText', name: 'Drag the Words', category: 'Text', desc: 'Wörter per Drag & Drop in den richtigen Satz ziehen.' },
+    { id: 'H5P.QuestionSet', name: 'Question Set (Quiz)', category: 'Quiz', desc: 'Mehrere Aufgabentypen zu einem kompletten Test bündeln.' },
+    { id: 'H5P.Flashcards', name: 'Flashcards', category: 'Lernen', desc: 'Digitale Karteikarten mit Frage- und Antwortseite.' },
+    { id: 'H5P.InteractiveVideo', name: 'Interactive Video', category: 'Medien', desc: 'Videos mit eingebetteten Fragen und Haltepunkten.' },
+    { id: 'H5P.CoursePresentation', name: 'Course Presentation', category: 'Präsentation', desc: 'Folien mit integrierten Aufgaben und Medien.' },
+    { id: 'H5P.Summary', name: 'Summary', category: 'Lernen', desc: 'Kernaussagen einer Lektion aktiv zusammenstellen.' },
+    { id: 'H5P.Accordion', name: 'Accordion', category: 'Struktur', desc: 'Aufklappbare Abschnitte für Zusatzinfos oder Glossare.' },
+    { id: 'H5P.Timeline', name: 'Timeline', category: 'Struktur', desc: 'Interaktiver Zeitstrahl für historische oder fachliche Abläufe.' }
+  ];
+
+  const DEFAULT_ENABLED_H5P = ['H5P.MultiChoice', 'H5P.Blanks', 'H5P.DragQuestion'];
+
+  const state = {
+    cms: null,
+    selectedLessonId: null,
+    activeLevel: 'basis'
+  };
+
+  const dom = {
+    navButtons: document.querySelectorAll('.admin-nav-btn'),
+    panels: {
+      subjects: document.getElementById('tab-subjects'),
+      lessons: document.getElementById('tab-lessons'),
+      h5p: document.getElementById('tab-h5p')
+    },
+    saveStatus: document.getElementById('admin-save-status'),
+    exportBtn: document.getElementById('export-json-btn'),
+    resetBtn: document.getElementById('reset-cms-btn'),
+    subjectForm: document.getElementById('subject-form'),
+    subjectTitleInput: document.getElementById('subject-title-input'),
+    subjectDescInput: document.getElementById('subject-desc-input'),
+    subjectList: document.getElementById('admin-subject-list'),
+    newLessonBtn: document.getElementById('new-lesson-btn'),
+    lessonList: document.getElementById('admin-lesson-list'),
+    editorEmpty: document.getElementById('editor-empty-state'),
+    editorActive: document.getElementById('editor-active-state'),
+    edSubject: document.getElementById('ed-subject'),
+    edNumber: document.getElementById('ed-number'),
+    edPoints: document.getElementById('ed-points'),
+    edTitle: document.getElementById('ed-title'),
+    edLevelTabs: document.getElementById('ed-level-tabs'),
+    edSummary: document.getElementById('ed-summary'),
+    blocksContainer: document.getElementById('blocks-container'),
+    saveLessonBtn: document.getElementById('save-lesson-btn'),
+    deleteLessonBtn: document.getElementById('delete-lesson-btn'),
+    h5pGrid: document.getElementById('h5p-modules-grid')
+  };
+
+  // --- Persistence ---
+
+  function slugify(text) {
+    return String(text || '')
+      .toLowerCase()
+      .replace(/ä/g, 'ae')
+      .replace(/ö/g, 'oe')
+      .replace(/ü/g, 'ue')
+      .replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '') || `item-${Date.now()}`;
+  }
+
+  function convertSectionsToBlocks(levelData) {
+    if (!levelData) return [];
+    if (Array.isArray(levelData.blocks)) return levelData.blocks;
+
+    const blocks = [];
+    (levelData.sections || []).forEach((sec) => {
+      if (sec.heading) {
+        blocks.push({ type: 'heading', text: sec.heading });
+      }
+      (sec.paragraphs || []).forEach((p) => {
+        blocks.push({ type: 'paragraph', text: p });
+      });
+      if (sec.formula) {
+        blocks.push({
+          type: 'formula',
+          latex: sec.formula.latex || '',
+          fallback: sec.formula.fallback || '',
+          caption: sec.formula.caption || ''
+        });
+      }
+    });
+    return blocks;
+  }
+
+  async function seedCmsFromFiles() {
+    const cms = {
+      subjects: [],
+      lessons: {},
+      enabledH5PModules: [...DEFAULT_ENABLED_H5P]
+    };
+
+    try {
+      const res = await fetch('content/curriculum.json');
+      if (res.ok) {
+        const curriculum = await res.json();
+        cms.subjects = curriculum.subjects || [];
+
+        for (const subject of cms.subjects) {
+          for (const chapter of subject.chapters || []) {
+            if (chapter.file) {
+              try {
+                const lRes = await fetch(chapter.file);
+                if (lRes.ok) {
+                  const lesson = await lRes.json();
+                  ['basis', 'anwendung', 'vertiefung'].forEach((lvl) => {
+                    if (lesson.levels && lesson.levels[lvl]) {
+                      lesson.levels[lvl].blocks = convertSectionsToBlocks(lesson.levels[lvl]);
+                    }
+                  });
+                  cms.lessons[chapter.id] = lesson;
+                }
+              } catch {
+                // Skip unavailable lesson files
+              }
+            }
+          }
+        }
+      }
+    } catch {
+      // Fallback empty CMS
+    }
+
+    return cms;
+  }
+
+  function saveCms(message) {
+    try {
+      localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(state.cms));
+      dom.saveStatus.textContent = message || 'Gespeichert';
+    } catch {
+      dom.saveStatus.textContent = 'Speichern fehlgeschlagen';
+    }
+  }
+
+  // --- Tabs ---
+
+  function switchTab(tabName) {
+    dom.navButtons.forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.tab === tabName);
+    });
+    Object.entries(dom.panels).forEach(([key, panel]) => {
+      panel.hidden = key !== tabName;
+    });
+  }
+
+  // --- Subjects CRUD ---
+
+  function renderSubjects() {
+    dom.subjectList.innerHTML = '';
+
+    state.cms.subjects.forEach((subject) => {
+      const row = document.createElement('div');
+      row.className = 'admin-list-row';
+
+      const info = document.createElement('div');
+      info.className = 'admin-list-info';
+
+      const h3 = document.createElement('h3');
+      h3.textContent = `${subject.title} (${subject.chapters.length} Kapitel)`;
+      info.appendChild(h3);
+
+      const p = document.createElement('p');
+      p.textContent = subject.description || 'Keine Beschreibung';
+      info.appendChild(p);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-danger';
+      delBtn.textContent = 'Entfernen';
+      delBtn.addEventListener('click', () => {
+        if (!confirm(`Fach "${subject.title}" wirklich entfernen?`)) return;
+        state.cms.subjects = state.cms.subjects.filter((s) => s.id !== subject.id);
+        saveCms('Fach entfernt');
+        renderSubjects();
+        renderLessonPicker();
+      });
+
+      row.appendChild(info);
+      row.appendChild(delBtn);
+      dom.subjectList.appendChild(row);
+    });
+  }
+
+  // --- Lessons & Block Editor ---
+
+  function findChapterMeta(lessonId) {
+    for (const subject of state.cms.subjects) {
+      const chapter = subject.chapters.find((c) => c.id === lessonId);
+      if (chapter) return { subject, chapter };
+    }
+    return null;
+  }
+
+  function renderLessonPicker() {
+    dom.lessonList.innerHTML = '';
+
+    state.cms.subjects.forEach((subject) => {
+      subject.chapters.forEach((chapter) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'picker-item';
+        if (chapter.id === state.selectedLessonId) {
+          btn.classList.add('is-selected');
+        }
+
+        const title = document.createElement('span');
+        title.textContent = `${chapter.number} ${chapter.title}`;
+        btn.appendChild(title);
+
+        const sub = document.createElement('span');
+        sub.className = 'picker-item-sub';
+        sub.textContent = subject.title;
+        btn.appendChild(sub);
+
+        btn.addEventListener('click', () => openLessonInEditor(chapter.id));
+        dom.lessonList.appendChild(btn);
+      });
+    });
+  }
+
+  function ensureLessonObject(lessonId) {
+    if (state.cms.lessons[lessonId]) return state.cms.lessons[lessonId];
+
+    const meta = findChapterMeta(lessonId);
+    const lesson = {
+      id: lessonId,
+      subject: meta ? meta.subject.title : '',
+      chapter: meta ? `Kapitel ${meta.chapter.number}` : 'Kapitel',
+      title: meta ? meta.chapter.title : 'Neue Lerneinheit',
+      points: meta ? meta.chapter.points : 10,
+      levels: {
+        basis: { label: 'Basis / Einstieg', summary: '', blocks: [] },
+        anwendung: { label: 'Anwendung', summary: '', blocks: [] },
+        vertiefung: { label: 'Vertiefung', summary: '', blocks: [] }
+      },
+      exercise: {
+        title: 'Übung',
+        description: 'Prüfe dein Verständnis in der interaktiven Aufgabe.',
+        h5pJsonPath: null
+      }
+    };
+    state.cms.lessons[lessonId] = lesson;
+    return lesson;
+  }
+
+  function openLessonInEditor(lessonId) {
+    state.selectedLessonId = lessonId;
+    state.activeLevel = 'basis';
+
+    const meta = findChapterMeta(lessonId);
+    const lesson = ensureLessonObject(lessonId);
+
+    dom.editorEmpty.hidden = true;
+    dom.editorActive.hidden = false;
+
+    dom.edSubject.innerHTML = '';
+    state.cms.subjects.forEach((s) => {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = s.title;
+      opt.selected = meta && meta.subject.id === s.id;
+      dom.edSubject.appendChild(opt);
+    });
+
+    dom.edNumber.value = meta ? meta.chapter.number : '';
+    dom.edPoints.value = lesson.points || 10;
+    dom.edTitle.value = lesson.title || '';
+
+    renderLessonPicker();
+    renderEditorLevel();
+  }
+
+  function renderEditorLevel() {
+    const lesson = state.cms.lessons[state.selectedLessonId];
+    if (!lesson) return;
+
+    dom.edLevelTabs.querySelectorAll('.level-tab').forEach((btn) => {
+      btn.setAttribute('aria-selected', String(btn.dataset.level === state.activeLevel));
+    });
+
+    if (!lesson.levels[state.activeLevel]) {
+      lesson.levels[state.activeLevel] = { label: state.activeLevel, summary: '', blocks: [] };
+    }
+
+    const levelData = lesson.levels[state.activeLevel];
+    if (!Array.isArray(levelData.blocks)) {
+      levelData.blocks = convertSectionsToBlocks(levelData);
+    }
+
+    dom.edSummary.value = levelData.summary || '';
+    renderBlocks(levelData.blocks);
+  }
+
+  function renderBlocks(blocks) {
+    dom.blocksContainer.innerHTML = '';
+
+    if (blocks.length === 0) {
+      const hint = document.createElement('p');
+      hint.className = 'admin-storage-note';
+      hint.textContent = 'Noch keine Blöcke in dieser Niveaustufe. Füge unten den ersten Block hinzu.';
+      dom.blocksContainer.appendChild(hint);
+      return;
+    }
+
+    const typeLabels = {
+      heading: 'Überschrift',
+      paragraph: 'Absatz',
+      formula: 'LaTeX-Formel',
+      callout: 'Merksatz / Hinweis',
+      h5p: 'H5P-Modul'
+    };
+
+    blocks.forEach((block, index) => {
+      const card = document.createElement('div');
+      card.className = 'block-card';
+
+      const header = document.createElement('div');
+      header.className = 'block-card-header';
+
+      const label = document.createElement('span');
+      label.className = 'block-type-label';
+      label.textContent = typeLabels[block.type] || block.type;
+      header.appendChild(label);
+
+      const controls = document.createElement('div');
+      controls.className = 'block-controls';
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'block-ctrl-btn';
+      upBtn.textContent = '↑';
+      upBtn.disabled = index === 0;
+      upBtn.addEventListener('click', () => {
+        [blocks[index - 1], blocks[index]] = [blocks[index], blocks[index - 1]];
+        renderBlocks(blocks);
+      });
+
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.className = 'block-ctrl-btn';
+      downBtn.textContent = '↓';
+      downBtn.disabled = index === blocks.length - 1;
+      downBtn.addEventListener('click', () => {
+        [blocks[index + 1], blocks[index]] = [blocks[index], blocks[index + 1]];
+        renderBlocks(blocks);
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'block-ctrl-btn';
+      delBtn.textContent = 'Entfernen';
+      delBtn.addEventListener('click', () => {
+        blocks.splice(index, 1);
+        renderBlocks(blocks);
+      });
+
+      controls.append(upBtn, downBtn, delBtn);
+      header.appendChild(controls);
+      card.appendChild(header);
+
+      // Block-specific fields
+      if (block.type === 'heading') {
+        const field = createInputField('Überschrift', block.text || '', (v) => (block.text = v));
+        card.appendChild(field);
+      } else if (block.type === 'paragraph' || block.type === 'callout') {
+        const field = createTextareaField(
+          block.type === 'callout' ? 'Merksatz-Text' : 'Absatztext',
+          block.text || '',
+          (v) => (block.text = v)
+        );
+        card.appendChild(field);
+      } else if (block.type === 'formula') {
+        card.appendChild(createInputField('LaTeX-Ausdruck', block.latex || '', (v) => (block.latex = v), 'f(x) = m \\cdot x + b'));
+        card.appendChild(createInputField('Lesbarer Fallback', block.fallback || '', (v) => (block.fallback = v), 'f(x) = m · x + b'));
+        card.appendChild(createInputField('Bildunterschrift', block.caption || '', (v) => (block.caption = v)));
+      } else if (block.type === 'h5p') {
+        const modField = document.createElement('div');
+        modField.className = 'form-field';
+        const modLabel = document.createElement('label');
+        modLabel.textContent = 'Aktiviertes H5P-Modul';
+        const modSelect = document.createElement('select');
+
+        const enabledModules = H5P_CATALOG.filter((m) => state.cms.enabledH5PModules.includes(m.id));
+        if (enabledModules.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'Keine H5P-Module aktiviert (siehe Tab "H5P-Module")';
+          modSelect.appendChild(opt);
+        } else {
+          enabledModules.forEach((m) => {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = `${m.name} (${m.category})`;
+            opt.selected = block.moduleId === m.id;
+            modSelect.appendChild(opt);
+          });
+          if (!block.moduleId) block.moduleId = enabledModules[0].id;
+        }
+
+        modSelect.addEventListener('change', (e) => {
+          block.moduleId = e.target.value;
+        });
+
+        modField.append(modLabel, modSelect);
+        card.appendChild(modField);
+
+        card.appendChild(createInputField('Titel der Übung', block.title || '', (v) => (block.title = v), 'z. B. Schnelltest'));
+        card.appendChild(
+          createInputField(
+            'Pfad zum entpackten .h5p-Ordner',
+            block.h5pJsonPath || '',
+            (v) => (block.h5pJsonPath = v),
+            'assets/h5p/workspace/meine-uebung'
+          )
+        );
+      }
+
+      dom.blocksContainer.appendChild(card);
+    });
+  }
+
+  function createInputField(labelText, value, onChange, placeholder) {
+    const wrap = document.createElement('div');
+    wrap.className = 'form-field';
+    const label = document.createElement('label');
+    label.textContent = labelText;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = value;
+    if (placeholder) input.placeholder = placeholder;
+    input.addEventListener('input', (e) => onChange(e.target.value));
+    wrap.append(label, input);
+    return wrap;
+  }
+
+  function createTextareaField(labelText, value, onChange) {
+    const wrap = document.createElement('div');
+    wrap.className = 'form-field';
+    const label = document.createElement('label');
+    label.textContent = labelText;
+    const ta = document.createElement('textarea');
+    ta.value = value;
+    ta.addEventListener('input', (e) => onChange(e.target.value));
+    wrap.append(label, ta);
+    return wrap;
+  }
+
+  function saveCurrentLesson() {
+    const lessonId = state.selectedLessonId;
+    if (!lessonId) return;
+
+    const lesson = state.cms.lessons[lessonId];
+    const targetSubjectId = dom.edSubject.value;
+    const newNumber = dom.edNumber.value.trim() || '1.0';
+    const newPoints = Number(dom.edPoints.value) || 0;
+    const newTitle = dom.edTitle.value.trim() || 'Unbenannte Lerneinheit';
+
+    lesson.title = newTitle;
+    lesson.points = newPoints;
+    lesson.chapter = `Kapitel ${newNumber}`;
+    lesson.levels[state.activeLevel].summary = dom.edSummary.value.trim();
+
+    // Update or move chapter in subjects
+    const currentMeta = findChapterMeta(lessonId);
+    const targetSubject = state.cms.subjects.find((s) => s.id === targetSubjectId);
+
+    if (currentMeta && targetSubject) {
+      lesson.subject = targetSubject.title;
+      if (currentMeta.subject.id !== targetSubject.id) {
+        currentMeta.subject.chapters = currentMeta.subject.chapters.filter((c) => c.id !== lessonId);
+        targetSubject.chapters.push(currentMeta.chapter);
+      }
+      currentMeta.chapter.number = newNumber;
+      currentMeta.chapter.title = newTitle;
+      currentMeta.chapter.points = newPoints;
+      currentMeta.chapter.file = `cms://${lessonId}`;
+    }
+
+    saveCms(`"${newTitle}" gespeichert`);
+    renderLessonPicker();
+    renderSubjects();
+  }
+
+  // --- H5P Modules Manager ---
+
+  function renderH5PModules() {
+    dom.h5pGrid.innerHTML = '';
+
+    H5P_CATALOG.forEach((mod) => {
+      const isEnabled = state.cms.enabledH5PModules.includes(mod.id);
+
+      const card = document.createElement('div');
+      card.className = `h5p-module-card${isEnabled ? ' is-enabled' : ''}`;
+
+      const topWrap = document.createElement('div');
+      const top = document.createElement('div');
+      top.className = 'h5p-module-top';
+
+      const name = document.createElement('h3');
+      name.className = 'h5p-module-name';
+      name.textContent = mod.name;
+
+      const cat = document.createElement('span');
+      cat.className = 'h5p-module-cat';
+      cat.textContent = mod.category;
+
+      top.append(name, cat);
+
+      const desc = document.createElement('p');
+      desc.className = 'h5p-module-desc';
+      desc.textContent = mod.desc;
+
+      topWrap.append(top, desc);
+
+      const toggleLabel = document.createElement('label');
+      toggleLabel.className = 'h5p-toggle-label';
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = isEnabled;
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) {
+          if (!state.cms.enabledH5PModules.includes(mod.id)) {
+            state.cms.enabledH5PModules.push(mod.id);
+          }
+        } else {
+          state.cms.enabledH5PModules = state.cms.enabledH5PModules.filter((id) => id !== mod.id);
+        }
+        saveCms(`H5P-Modul "${mod.name}" ${checkbox.checked ? 'aktiviert' : 'deaktiviert'}`);
+        renderH5PModules();
+        if (state.selectedLessonId) renderEditorLevel();
+      });
+
+      toggleLabel.append(checkbox, document.createTextNode(isEnabled ? 'Aktiviert' : 'Deaktiviert'));
+
+      card.append(topWrap, toggleLabel);
+      dom.h5pGrid.appendChild(card);
+    });
+  }
+
+  // --- Init ---
+
+  async function init() {
+    try {
+      const stored = localStorage.getItem(CMS_STORAGE_KEY);
+      state.cms = stored ? JSON.parse(stored) : await seedCmsFromFiles();
+      if (!stored) saveCms('Standardinhalte geladen');
+    } catch {
+      state.cms = await seedCmsFromFiles();
+    }
+
+    dom.navButtons.forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    dom.subjectForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = dom.subjectTitleInput.value.trim();
+      const description = dom.subjectDescInput.value.trim();
+      if (!title) return;
+
+      const id = slugify(title);
+      state.cms.subjects.push({ id, title, description, chapters: [] });
+      dom.subjectTitleInput.value = '';
+      dom.subjectDescInput.value = '';
+
+      saveCms(`Fach "${title}" erstellt`);
+      renderSubjects();
+      renderLessonPicker();
+    });
+
+    dom.newLessonBtn.addEventListener('click', () => {
+      const firstSubject = state.cms.subjects[0];
+      if (!firstSubject) {
+        alert('Bitte lege zuerst mindestens ein Fach an.');
+        return;
+      }
+
+      const id = `lektion-${Date.now()}`;
+      const num = `${state.cms.subjects.indexOf(firstSubject) + 1}.${firstSubject.chapters.length + 1}`;
+      firstSubject.chapters.push({
+        id,
+        number: num,
+        title: 'Neue Lerneinheit',
+        file: `cms://${id}`,
+        points: 10
+      });
+
+      ensureLessonObject(id);
+      saveCms('Neue Lerneinheit erstellt');
+      openLessonInEditor(id);
+    });
+
+    dom.edLevelTabs.addEventListener('click', (e) => {
+      const tab = e.target.closest('.level-tab');
+      if (!tab || !tab.dataset.level) return;
+
+      const lesson = state.cms.lessons[state.selectedLessonId];
+      if (lesson && lesson.levels[state.activeLevel]) {
+        lesson.levels[state.activeLevel].summary = dom.edSummary.value.trim();
+      }
+
+      state.activeLevel = tab.dataset.level;
+      renderEditorLevel();
+    });
+
+    document.querySelectorAll('[data-add-block]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lesson = state.cms.lessons[state.selectedLessonId];
+        if (!lesson) return;
+        const blocks = lesson.levels[state.activeLevel].blocks;
+        const type = btn.dataset.addBlock;
+
+        if (type === 'heading') blocks.push({ type: 'heading', text: '' });
+        if (type === 'paragraph') blocks.push({ type: 'paragraph', text: '' });
+        if (type === 'callout') blocks.push({ type: 'callout', text: '' });
+        if (type === 'formula') blocks.push({ type: 'formula', latex: '', fallback: '', caption: '' });
+        if (type === 'h5p') {
+          blocks.push({
+            type: 'h5p',
+            moduleId: state.cms.enabledH5PModules[0] || '',
+            title: '',
+            h5pJsonPath: ''
+          });
+        }
+
+        renderBlocks(blocks);
+      });
+    });
+
+    dom.saveLessonBtn.addEventListener('click', saveCurrentLesson);
+
+    dom.deleteLessonBtn.addEventListener('click', () => {
+      const id = state.selectedLessonId;
+      if (!id || !confirm('Diese Lerneinheit wirklich löschen?')) return;
+
+      state.cms.subjects.forEach((s) => {
+        s.chapters = s.chapters.filter((c) => c.id !== id);
+      });
+      delete state.cms.lessons[id];
+      state.selectedLessonId = null;
+
+      dom.editorActive.hidden = true;
+      dom.editorEmpty.hidden = false;
+
+      saveCms('Lerneinheit gelöscht');
+      renderLessonPicker();
+      renderSubjects();
+    });
+
+    dom.exportBtn.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state.cms, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'kompendium-export.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    dom.resetBtn.addEventListener('click', async () => {
+      if (!confirm('Alle lokalen Admin-Änderungen verwerfen und Standardinhalte laden?')) return;
+      localStorage.removeItem(CMS_STORAGE_KEY);
+      state.cms = await seedCmsFromFiles();
+      state.selectedLessonId = null;
+      dom.editorActive.hidden = true;
+      dom.editorEmpty.hidden = false;
+      renderSubjects();
+      renderLessonPicker();
+      renderH5PModules();
+      dom.saveStatus.textContent = 'Auf Standard zurückgesetzt';
+    });
+
+    renderSubjects();
+    renderLessonPicker();
+    renderH5PModules();
+  }
+
+  init();
+})();

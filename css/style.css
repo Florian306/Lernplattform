@@ -118,6 +118,19 @@ body {
   outline-offset: 1px;
 }
 
+.admin-header-link {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--border-color);
+}
+
+.admin-header-link:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 /* Shell & Sidebar */
 .layout-shell {
   display: grid;
@@ -558,6 +571,45 @@ body {
   font-size: 0.85rem;
   text-align: center;
   color: var(--text-secondary);
+}
+
+/* Callout & inline H5P blocks (created via Admin Block Editor) */
+.callout-block {
+  margin: 1.75rem 0;
+  padding: 1.15rem 1.35rem;
+  background-color: var(--accent-subtle);
+  border-left: 3px solid var(--accent);
+  font-family: var(--font-reading);
+  font-size: 1.02rem;
+  line-height: 1.7;
+  color: var(--text-primary);
+}
+
+.inline-h5p-block {
+  margin: 2rem 0;
+  padding: 1.25rem;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+}
+
+.inline-h5p-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.inline-h5p-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.inline-h5p-badge {
+  font-size: 0.75rem;
+  color: var(--accent);
+  font-weight: 500;
 }
 
 /* Exercise section */

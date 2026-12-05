@@ -2,8 +2,10 @@
   'use strict';
 
   const STORAGE_KEY = 'kompendium_progress_v1';
+  const CMS_STORAGE_KEY = 'kompendium_cms_v1';
 
   const state = {
+    cms: loadCms(),
     curriculum: null,
     activeSubjectId: null,
     activeLesson: null,
@@ -37,7 +39,16 @@
     simulateSolveBtn: document.getElementById('simulate-solve-btn')
   };
 
-  // --- Progress persistence ---
+  // --- Progress & CMS persistence ---
+
+  function loadCms() {
+    try {
+      const raw = localStorage.getItem(CMS_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
 
   function loadProgress() {
     try {
@@ -362,46 +373,122 @@
       dom.lessonBody.appendChild(summary);
     }
 
-    levelData.sections.forEach((section) => {
-      const sectionEl = document.createElement('section');
-      sectionEl.className = 'lesson-section';
+    if (Array.isArray(levelData.blocks)) {
+      renderLessonBlocks(levelData.blocks);
+    } else {
+      (levelData.sections || []).forEach((section) => {
+        const sectionEl = document.createElement('section');
+        sectionEl.className = 'lesson-section';
 
-      if (section.heading) {
-        const h2 = document.createElement('h2');
-        h2.textContent = section.heading;
-        sectionEl.appendChild(h2);
-      }
-
-      (section.paragraphs || []).forEach((text) => {
-        const p = document.createElement('p');
-        p.textContent = text;
-        sectionEl.appendChild(p);
-      });
-
-      if (section.formula) {
-        const figure = document.createElement('figure');
-        figure.className = 'formula-block';
-        figure.dataset.latex = section.formula.latex || '';
-
-        const expr = document.createElement('p');
-        expr.className = 'formula-expression';
-        expr.textContent = section.formula.fallback || section.formula.latex;
-        figure.appendChild(expr);
-
-        if (section.formula.caption) {
-          const caption = document.createElement('figcaption');
-          caption.className = 'formula-caption';
-          caption.textContent = section.formula.caption;
-          figure.appendChild(caption);
+        if (section.heading) {
+          const h2 = document.createElement('h2');
+          h2.textContent = section.heading;
+          sectionEl.appendChild(h2);
         }
 
-        sectionEl.appendChild(figure);
-      }
+        (section.paragraphs || []).forEach((text) => {
+          const p = document.createElement('p');
+          p.textContent = text;
+          sectionEl.appendChild(p);
+        });
 
-      dom.lessonBody.appendChild(sectionEl);
-    });
+        if (section.formula) {
+          sectionEl.appendChild(createFormulaElement(section.formula));
+        }
+
+        dom.lessonBody.appendChild(sectionEl);
+      });
+    }
 
     renderMathHook(dom.lessonBody);
+  }
+
+  function createFormulaElement(formula) {
+    const figure = document.createElement('figure');
+    figure.className = 'formula-block';
+    figure.dataset.latex = formula.latex || '';
+
+    const expr = document.createElement('p');
+    expr.className = 'formula-expression';
+    expr.textContent = formula.fallback || formula.latex;
+    figure.appendChild(expr);
+
+    if (formula.caption) {
+      const caption = document.createElement('figcaption');
+      caption.className = 'formula-caption';
+      caption.textContent = formula.caption;
+      figure.appendChild(caption);
+    }
+
+    return figure;
+  }
+
+  function renderLessonBlocks(blocks) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'lesson-section';
+
+    blocks.forEach((block) => {
+      if (block.type === 'heading' && block.text) {
+        const h2 = document.createElement('h2');
+        h2.textContent = block.text;
+        wrapper.appendChild(h2);
+      } else if (block.type === 'paragraph' && block.text) {
+        const p = document.createElement('p');
+        p.textContent = block.text;
+        wrapper.appendChild(p);
+      } else if (block.type === 'callout' && block.text) {
+        const div = document.createElement('div');
+        div.className = 'callout-block';
+        div.textContent = block.text;
+        wrapper.appendChild(div);
+      } else if (block.type === 'formula') {
+        wrapper.appendChild(createFormulaElement(block));
+      } else if (block.type === 'h5p') {
+        const box = document.createElement('div');
+        box.className = 'inline-h5p-block';
+
+        const header = document.createElement('div');
+        header.className = 'inline-h5p-header';
+
+        const title = document.createElement('h3');
+        title.className = 'inline-h5p-title';
+        title.textContent = block.title || 'Interaktive H5P-Übung';
+
+        const badge = document.createElement('span');
+        badge.className = 'inline-h5p-badge';
+        badge.textContent = block.moduleId || 'H5P';
+
+        header.append(title, badge);
+        box.appendChild(header);
+
+        const mount = document.createElement('div');
+        box.appendChild(mount);
+
+        if (block.h5pJsonPath && window.H5PStandalone && window.H5PStandalone.H5P) {
+          new window.H5PStandalone.H5P(mount, {
+            h5pJsonPath: block.h5pJsonPath,
+            frameJs: 'assets/h5p/dist/frame.bundle.js',
+            frameCss: 'assets/h5p/dist/styles/h5p.css',
+            frame: true,
+            copyright: false,
+            export: false,
+            icon: false,
+            embed: false
+          }).then(() => registerH5PxAPIHook());
+        } else {
+          const hint = document.createElement('p');
+          hint.className = 'h5p-placeholder-text';
+          hint.textContent = block.h5pJsonPath
+            ? `H5P-Pfad konfiguriert: ${block.h5pJsonPath}`
+            : `H5P-Block (${block.moduleId || 'Modul'}) bereit — Pfad zum entpackten .h5p-Ordner im Admin-Bereich eintragen.`;
+          mount.appendChild(hint);
+        }
+
+        wrapper.appendChild(box);
+      }
+    });
+
+    dom.lessonBody.appendChild(wrapper);
   }
 
   function renderExerciseState() {
@@ -504,10 +591,17 @@
 
   async function loadLesson(filePath) {
     try {
-      const response = await fetch(filePath);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (filePath.startsWith('cms://') && state.cms && state.cms.lessons) {
+        const id = filePath.replace('cms://', '');
+        const cmsLesson = state.cms.lessons[id];
+        if (!cmsLesson) throw new Error('Lektion nicht im lokalen Speicher gefunden');
+        state.activeLesson = cmsLesson;
+      } else {
+        const response = await fetch(filePath);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        state.activeLesson = await response.json();
+      }
 
-      state.activeLesson = await response.json();
       state.activeLevel = 'basis';
 
       showLessonView();
@@ -572,10 +666,14 @@
     registerH5PxAPIHook();
 
     try {
-      const response = await fetch('content/curriculum.json');
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (state.cms && Array.isArray(state.cms.subjects) && state.cms.subjects.length > 0) {
+        state.curriculum = { subjects: state.cms.subjects };
+      } else {
+        const response = await fetch('content/curriculum.json');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        state.curriculum = await response.json();
+      }
 
-      state.curriculum = await response.json();
       const firstSubject = state.curriculum.subjects[0];
       if (!firstSubject) return;
 
