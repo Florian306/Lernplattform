@@ -6,19 +6,31 @@
   const H5P_CATALOG = [
     { id: 'H5P.MultiChoice', name: 'Multiple Choice', category: 'Quiz', desc: 'Einzel- oder Mehrfachauswahl mit direktem Feedback.' },
     { id: 'H5P.Blanks', name: 'Fill in the Blanks', category: 'Text', desc: 'Lückentext-Aufgaben zum Eintippen fehlender Begriffe.' },
-    { id: 'H5P.DragQuestion', name: 'Drag & Drop', category: 'Interaktiv', desc: 'Elemente und Texte auf Zielzonen ziehen.' },
+    { id: 'H5P.DragText', name: 'Drag the Words', category: 'Text', desc: 'Wörter per Klick/Drag in den richtigen Satz einsetzen.' },
+    { id: 'H5P.MarkTheWords', name: 'Mark the Words', category: 'Text', desc: 'Bestimmte Wörter oder Begriffe direkt im Text markieren.' },
     { id: 'H5P.TrueFalse', name: 'True / False', category: 'Quiz', desc: 'Schnelle Wahr-oder-Falsch-Aussagen prüfen.' },
-    { id: 'H5P.DragText', name: 'Drag the Words', category: 'Text', desc: 'Wörter per Drag & Drop in den richtigen Satz ziehen.' },
-    { id: 'H5P.QuestionSet', name: 'Question Set (Quiz)', category: 'Quiz', desc: 'Mehrere Aufgabentypen zu einem kompletten Test bündeln.' },
+    { id: 'H5P.SortParagraphs', name: 'Sort the Paragraphs', category: 'Logik', desc: 'Schritte, Beweise oder Abläufe in die richtige Reihenfolge bringen.' },
     { id: 'H5P.Flashcards', name: 'Flashcards', category: 'Lernen', desc: 'Digitale Karteikarten mit Frage- und Antwortseite.' },
-    { id: 'H5P.InteractiveVideo', name: 'Interactive Video', category: 'Medien', desc: 'Videos mit eingebetteten Fragen und Haltepunkten.' },
-    { id: 'H5P.CoursePresentation', name: 'Course Presentation', category: 'Präsentation', desc: 'Folien mit integrierten Aufgaben und Medien.' },
-    { id: 'H5P.Summary', name: 'Summary', category: 'Lernen', desc: 'Kernaussagen einer Lektion aktiv zusammenstellen.' },
+    { id: 'H5P.MemoryGame', name: 'Memory Game', category: 'Lernen', desc: 'Begriffe und passende Definitionen als Paare finden.' },
+    { id: 'H5P.Summary', name: 'Summary', category: 'Lernen', desc: 'Die richtige Kernaussage aus mehreren Sätzen auswählen.' },
     { id: 'H5P.Accordion', name: 'Accordion', category: 'Struktur', desc: 'Aufklappbare Abschnitte für Zusatzinfos oder Glossare.' },
-    { id: 'H5P.Timeline', name: 'Timeline', category: 'Struktur', desc: 'Interaktiver Zeitstrahl für historische oder fachliche Abläufe.' }
+    { id: 'H5P.Timeline', name: 'Timeline', category: 'Struktur', desc: 'Vertikaler Zeitstrahl für historische oder fachliche Abläufe.' },
+    { id: 'H5P.DragQuestion', name: 'Drag & Drop (Extern .h5p)', category: 'Interaktiv', desc: 'Komplexe Bild-Drag-&-Drop-Pakete über h5p-standalone.' },
+    { id: 'H5P.InteractiveVideo', name: 'Interactive Video (Extern .h5p)', category: 'Medien', desc: 'Videos mit eingebetteten Fragen über h5p-standalone.' },
+    { id: 'H5P.CoursePresentation', name: 'Course Presentation (Extern .h5p)', category: 'Präsentation', desc: 'Folien mit integrierten Aufgaben über h5p-standalone.' }
   ];
 
-  const DEFAULT_ENABLED_H5P = ['H5P.MultiChoice', 'H5P.Blanks', 'H5P.DragQuestion'];
+  const DEFAULT_ENABLED_H5P = [
+    'H5P.MultiChoice',
+    'H5P.Blanks',
+    'H5P.DragText',
+    'H5P.MarkTheWords',
+    'H5P.TrueFalse',
+    'H5P.SortParagraphs',
+    'H5P.Flashcards',
+    'H5P.MemoryGame',
+    'H5P.Timeline'
+  ];
 
   const state = {
     cms: null,
@@ -560,13 +572,42 @@
         ]
       };
     }
-    if (moduleId === 'H5P.Blanks' || moduleId === 'H5P.DragText') {
+    if (moduleId === 'H5P.Blanks' || moduleId === 'H5P.DragText' || moduleId === 'H5P.MarkTheWords') {
       return {
         text: 'Bei einer linearen Funktion f(x) = m·x + b ist m die *Steigung* und b der *y-Achsenabschnitt*.'
       };
     }
     if (moduleId === 'H5P.TrueFalse') {
       return { statement: '', answer: true };
+    }
+    if (moduleId === 'H5P.SortParagraphs') {
+      return {
+        stepsText: 'Zwei Punkte ablesen\nSteigung m berechnen\ny-Achsenabschnitt b bestimmen'
+      };
+    }
+    if (moduleId === 'H5P.MemoryGame') {
+      return {
+        pairs: [
+          { a: 'm', b: 'Steigung' },
+          { a: 'b', b: 'y-Achsenabschnitt' }
+        ]
+      };
+    }
+    if (moduleId === 'H5P.Summary') {
+      return {
+        prompt: 'Wähle die korrekte Kernaussage:',
+        statements: [
+          { text: 'Bei m = 0 verläuft der Graph parallel zur x-Achse.', correct: true },
+          { text: 'Bei m = 0 steigt der Graph unendlich steil an.', correct: false }
+        ]
+      };
+    }
+    if (moduleId === 'H5P.Timeline') {
+      return {
+        events: [
+          { date: 'Schritt 1', title: 'Ausgangsgleichung', desc: 'f(x) = m · x + b aufstellen.' }
+        ]
+      };
     }
     if (moduleId === 'H5P.Flashcards') {
       return { cards: [{ front: '', back: '' }] };
@@ -632,12 +673,177 @@
       return;
     }
 
-    if (id === 'H5P.Blanks' || id === 'H5P.DragText') {
-      const label =
-        id === 'H5P.Blanks'
-          ? 'Lückentext (Lösungen in *Sternchen* setzen, z. B. *Steigung*)'
-          : 'Text (Ziehwörter in *Sternchen* setzen, z. B. *Steigung*)';
-      card.appendChild(createTextareaField(label, data.text || '', (v) => (data.text = v)));
+    if (id === 'H5P.Blanks' || id === 'H5P.DragText' || id === 'H5P.MarkTheWords') {
+      const labels = {
+        'H5P.Blanks': 'Lückentext (Lösungen in *Sternchen* setzen, z. B. *Steigung*)',
+        'H5P.DragText': 'Text (Ziehwörter in *Sternchen* setzen, z. B. *Steigung*)',
+        'H5P.MarkTheWords': 'Text (zu markierende Wörter in *Sternchen* setzen, z. B. *Steigung*)'
+      };
+      card.appendChild(createTextareaField(labels[id], data.text || '', (v) => (data.text = v)));
+      return;
+    }
+
+    if (id === 'H5P.SortParagraphs') {
+      card.appendChild(
+        createTextareaField(
+          'Schritte in der RICHTIGEN Reihenfolge (eine Zeile pro Schritt — wird automatisch gemischt)',
+          data.stepsText || '',
+          (v) => (data.stepsText = v)
+        )
+      );
+      return;
+    }
+
+    if (id === 'H5P.MemoryGame') {
+      const wrap = document.createElement('div');
+      wrap.className = 'form-field';
+      const lbl = document.createElement('label');
+      lbl.textContent = 'Memory-Paare (Begriff / Passendes Gegenstück)';
+      wrap.appendChild(lbl);
+
+      (data.pairs || []).forEach((pair, i) => {
+        const row = document.createElement('div');
+        row.className = 'pair-editor-row';
+
+        const a = document.createElement('input');
+        a.type = 'text';
+        a.value = pair.a || '';
+        a.placeholder = 'Begriff';
+        a.addEventListener('input', (e) => (pair.a = e.target.value));
+
+        const b = document.createElement('input');
+        b.type = 'text';
+        b.value = pair.b || '';
+        b.placeholder = 'Definition / Gegenstück';
+        b.addEventListener('input', (e) => (pair.b = e.target.value));
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'block-ctrl-btn';
+        del.textContent = '×';
+        del.addEventListener('click', () => {
+          data.pairs.splice(i, 1);
+          renderBlocks(allBlocks);
+        });
+
+        row.append(a, b, del);
+        wrap.appendChild(row);
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'inserter-btn';
+      addBtn.textContent = '+ Paar hinzufügen';
+      addBtn.addEventListener('click', () => {
+        data.pairs.push({ a: '', b: '' });
+        renderBlocks(allBlocks);
+      });
+      wrap.appendChild(addBtn);
+      card.appendChild(wrap);
+      return;
+    }
+
+    if (id === 'H5P.Summary') {
+      card.appendChild(createInputField('Aufgabenstellung', data.prompt || '', (v) => (data.prompt = v)));
+      const wrap = document.createElement('div');
+      wrap.className = 'form-field';
+      const lbl = document.createElement('label');
+      lbl.textContent = 'Aussagen (Häkchen = korrekte Kernaussage)';
+      wrap.appendChild(lbl);
+
+      (data.statements || []).forEach((st, i) => {
+        const row = document.createElement('div');
+        row.className = 'mc-editor-row';
+
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = Boolean(st.correct);
+        chk.addEventListener('change', (e) => (st.correct = e.target.checked));
+
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = st.text || '';
+        inp.placeholder = `Aussage ${i + 1}`;
+        inp.addEventListener('input', (e) => (st.text = e.target.value));
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'block-ctrl-btn';
+        del.textContent = '×';
+        del.addEventListener('click', () => {
+          data.statements.splice(i, 1);
+          renderBlocks(allBlocks);
+        });
+
+        row.append(chk, inp, del);
+        wrap.appendChild(row);
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'inserter-btn';
+      addBtn.textContent = '+ Aussage hinzufügen';
+      addBtn.addEventListener('click', () => {
+        data.statements.push({ text: '', correct: false });
+        renderBlocks(allBlocks);
+      });
+      wrap.appendChild(addBtn);
+      card.appendChild(wrap);
+      return;
+    }
+
+    if (id === 'H5P.Timeline') {
+      const wrap = document.createElement('div');
+      wrap.className = 'form-field';
+      const lbl = document.createElement('label');
+      lbl.textContent = 'Zeitstrahl-Einträge (Datum/Schritt · Titel · Beschreibung)';
+      wrap.appendChild(lbl);
+
+      (data.events || []).forEach((ev, i) => {
+        const row = document.createElement('div');
+        row.className = 'timeline-editor-row';
+
+        const date = document.createElement('input');
+        date.type = 'text';
+        date.value = ev.date || '';
+        date.placeholder = 'Datum / Jahr';
+        date.addEventListener('input', (e) => (ev.date = e.target.value));
+
+        const title = document.createElement('input');
+        title.type = 'text';
+        title.value = ev.title || '';
+        title.placeholder = 'Titel';
+        title.addEventListener('input', (e) => (ev.title = e.target.value));
+
+        const desc = document.createElement('input');
+        desc.type = 'text';
+        desc.value = ev.desc || '';
+        desc.placeholder = 'Kurzbeschreibung';
+        desc.addEventListener('input', (e) => (ev.desc = e.target.value));
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'block-ctrl-btn';
+        del.textContent = '×';
+        del.addEventListener('click', () => {
+          data.events.splice(i, 1);
+          renderBlocks(allBlocks);
+        });
+
+        row.append(date, title, desc, del);
+        wrap.appendChild(row);
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'inserter-btn';
+      addBtn.textContent = '+ Ereignis hinzufügen';
+      addBtn.addEventListener('click', () => {
+        data.events.push({ date: '', title: '', desc: '' });
+        renderBlocks(allBlocks);
+      });
+      wrap.appendChild(addBtn);
+      card.appendChild(wrap);
       return;
     }
 

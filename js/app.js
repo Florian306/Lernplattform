@@ -534,6 +534,7 @@
         box.appendChild(header);
 
         const mount = document.createElement('div');
+        mount.className = 'inline-h5p-body';
         box.appendChild(mount);
 
         if (block.data && renderNativeH5PWidget(mount, block)) {
@@ -803,6 +804,255 @@
         det.append(sum, p);
         mount.appendChild(det);
       });
+      return true;
+    }
+
+    if (id === 'H5P.MarkTheWords' && typeof data.text === 'string') {
+      const p = document.createElement('p');
+      p.className = 'ix-blanks-text';
+      const tokens = data.text.split(/(\s+)/);
+      const wordBtns = [];
+
+      tokens.forEach((tok) => {
+        if (/^\s+$/.test(tok)) {
+          p.appendChild(document.createTextNode(tok));
+          return;
+        }
+        const isTarget = tok.startsWith('*') && tok.endsWith('*') && tok.length > 2;
+        const clean = isTarget ? tok.slice(1, -1) : tok;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ix-mark-word';
+        btn.textContent = clean;
+        btn.addEventListener('click', () => btn.classList.toggle('is-selected'));
+        wordBtns.push({ btn, isTarget });
+        p.appendChild(btn);
+      });
+      mount.appendChild(p);
+
+      const actions = document.createElement('div');
+      actions.className = 'ix-actions';
+      const checkBtn = document.createElement('button');
+      checkBtn.type = 'button';
+      checkBtn.className = 'btn-secondary';
+      checkBtn.textContent = 'Überprüfen';
+      const fb = document.createElement('span');
+      fb.className = 'ix-feedback';
+
+      checkBtn.addEventListener('click', () => {
+        let ok = true;
+        wordBtns.forEach(({ btn, isTarget }) => {
+          const sel = btn.classList.contains('is-selected');
+          btn.classList.remove('is-correct', 'is-wrong');
+          if (sel && isTarget) btn.classList.add('is-correct');
+          else if (sel && !isTarget) {
+            btn.classList.add('is-wrong');
+            ok = false;
+          } else if (!sel && isTarget) {
+            ok = false;
+          }
+        });
+        fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
+        fb.textContent = ok ? 'Alle Begriffe korrekt markiert!' : 'Noch nicht ganz — prüfe deine Markierungen.';
+        if (ok) awardActiveLesson();
+      });
+
+      actions.append(checkBtn, fb);
+      mount.appendChild(actions);
+      return true;
+    }
+
+    if (id === 'H5P.SortParagraphs' && typeof data.stepsText === 'string') {
+      const correctOrder = data.stepsText
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const current = [...correctOrder].sort(() => Math.random() - 0.5);
+
+      const list = document.createElement('div');
+      list.className = 'ix-sort-list';
+      const fb = document.createElement('span');
+      fb.className = 'ix-feedback';
+
+      const renderSort = (checked) => {
+        list.innerHTML = '';
+        current.forEach((text, i) => {
+          const row = document.createElement('div');
+          row.className = 'ix-sort-row';
+          if (checked) {
+            row.classList.add(text === correctOrder[i] ? 'is-correct' : 'is-wrong');
+          }
+          const span = document.createElement('span');
+          span.textContent = `${i + 1}. ${text}`;
+
+          const btns = document.createElement('div');
+          btns.className = 'ix-sort-btns';
+          const up = document.createElement('button');
+          up.type = 'button';
+          up.className = 'sidebar-toggle';
+          up.textContent = '↑';
+          up.disabled = i === 0;
+          up.addEventListener('click', () => {
+            [current[i - 1], current[i]] = [current[i], current[i - 1]];
+            renderSort(false);
+          });
+
+          const down = document.createElement('button');
+          down.type = 'button';
+          down.className = 'sidebar-toggle';
+          down.textContent = '↓';
+          down.disabled = i === current.length - 1;
+          down.addEventListener('click', () => {
+            [current[i + 1], current[i]] = [current[i], current[i + 1]];
+            renderSort(false);
+          });
+
+          btns.append(up, down);
+          row.append(span, btns);
+          list.appendChild(row);
+        });
+      };
+
+      renderSort(false);
+      mount.appendChild(list);
+
+      const actions = document.createElement('div');
+      actions.className = 'ix-actions';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-secondary';
+      btn.textContent = 'Reihenfolge prüfen';
+      btn.addEventListener('click', () => {
+        const ok = current.every((t, i) => t === correctOrder[i]);
+        renderSort(true);
+        fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
+        fb.textContent = ok ? 'Perfekte Reihenfolge!' : 'Noch nicht ganz in der richtigen Reihenfolge.';
+        if (ok) awardActiveLesson();
+      });
+
+      actions.append(btn, fb);
+      mount.appendChild(actions);
+      return true;
+    }
+
+    if (id === 'H5P.MemoryGame' && Array.isArray(data.pairs) && data.pairs.length > 0) {
+      const cards = [];
+      data.pairs.forEach((pair, pairId) => {
+        cards.push({ pairId, text: pair.a || '?', matched: false, flipped: false });
+        cards.push({ pairId, text: pair.b || '?', matched: false, flipped: false });
+      });
+      cards.sort(() => Math.random() - 0.5);
+
+      const grid = document.createElement('div');
+      grid.className = 'ix-memory-grid';
+      const fb = document.createElement('span');
+      fb.className = 'ix-feedback';
+      let open = [];
+      let lock = false;
+
+      const renderMemory = () => {
+        grid.innerHTML = '';
+        cards.forEach((card) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ix-memory-card';
+          if (card.matched) btn.classList.add('is-matched');
+          else if (card.flipped) btn.classList.add('is-flipped');
+          btn.textContent = card.flipped || card.matched ? card.text : '?';
+
+          btn.addEventListener('click', () => {
+            if (lock || card.flipped || card.matched) return;
+            card.flipped = true;
+            open.push(card);
+            renderMemory();
+
+            if (open.length === 2) {
+              lock = true;
+              const [c1, c2] = open;
+              if (c1.pairId === c2.pairId) {
+                c1.matched = true;
+                c2.matched = true;
+                open = [];
+                lock = false;
+                renderMemory();
+                if (cards.every((c) => c.matched)) {
+                  fb.className = 'ix-feedback is-ok';
+                  fb.textContent = 'Alle Paare gefunden!';
+                  awardActiveLesson();
+                }
+              } else {
+                setTimeout(() => {
+                  c1.flipped = false;
+                  c2.flipped = false;
+                  open = [];
+                  lock = false;
+                  renderMemory();
+                }, 750);
+              }
+            }
+          });
+          grid.appendChild(btn);
+        });
+      };
+
+      renderMemory();
+      mount.append(grid, fb);
+      return true;
+    }
+
+    if (id === 'H5P.Summary' && Array.isArray(data.statements)) {
+      const q = document.createElement('p');
+      q.className = 'ix-question';
+      q.textContent = data.prompt || 'Wähle die korrekte Kernaussage:';
+      mount.appendChild(q);
+
+      const list = document.createElement('div');
+      list.className = 'ix-options';
+      const fb = document.createElement('span');
+      fb.className = 'ix-feedback';
+
+      data.statements.forEach((st) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ix-option';
+        btn.textContent = st.text || '';
+        btn.addEventListener('click', () => {
+          list.querySelectorAll('.ix-option').forEach((el) => el.classList.remove('is-correct', 'is-wrong'));
+          btn.classList.add(st.correct ? 'is-correct' : 'is-wrong');
+          fb.className = `ix-feedback ${st.correct ? 'is-ok' : 'is-err'}`;
+          fb.textContent = st.correct ? 'Genau richtig zusammengefasst!' : 'Diese Aussage trifft nicht zu.';
+          if (st.correct) awardActiveLesson();
+        });
+        list.appendChild(btn);
+      });
+
+      mount.append(list, fb);
+      return true;
+    }
+
+    if (id === 'H5P.Timeline' && Array.isArray(data.events)) {
+      const tl = document.createElement('div');
+      tl.className = 'ix-timeline';
+      data.events.forEach((ev) => {
+        const item = document.createElement('div');
+        item.className = 'ix-timeline-item';
+
+        const date = document.createElement('span');
+        date.className = 'ix-timeline-date';
+        date.textContent = ev.date || '';
+
+        const title = document.createElement('h4');
+        title.className = 'ix-timeline-title';
+        title.textContent = ev.title || '';
+
+        const desc = document.createElement('p');
+        desc.className = 'ix-timeline-desc';
+        desc.textContent = ev.desc || '';
+
+        item.append(date, title, desc);
+        tl.appendChild(item);
+      });
+      mount.appendChild(tl);
       return true;
     }
 

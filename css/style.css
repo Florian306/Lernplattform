@@ -586,30 +586,41 @@ body {
 }
 
 .inline-h5p-block {
-  margin: 2rem 0;
-  padding: 1.25rem;
-  background-color: var(--bg-page);
+  margin: 2.25rem 0;
+  background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
+  border-top: 3px solid var(--accent);
 }
 
 .inline-h5p-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.85rem;
+  padding: 0.9rem 1.35rem;
+  background-color: var(--bg-page);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .inline-h5p-title {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.975rem;
   font-weight: 600;
+  color: var(--text-primary);
 }
 
 .inline-h5p-badge {
-  font-size: 0.75rem;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   color: var(--accent);
-  font-weight: 500;
+  background-color: var(--accent-subtle);
+  border: 1px solid var(--border-color);
+}
+
+.inline-h5p-body {
+  padding: 1.35rem;
 }
 
 /* Native interactive exercise widgets */
@@ -842,6 +853,160 @@ body {
   padding: 0 0.25rem;
   font-family: var(--font-reading);
   font-size: 0.975rem;
+  color: var(--text-secondary);
+}
+
+/* Mark the Words */
+.ix-mark-word {
+  display: inline;
+  padding: 0.08rem 0.28rem;
+  margin: 0 0.05rem;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.ix-mark-word:hover {
+  border-bottom: 1px dashed var(--accent);
+}
+
+.ix-mark-word.is-selected {
+  background-color: var(--accent-subtle);
+  border-color: var(--accent);
+}
+
+.ix-mark-word.is-correct {
+  background-color: var(--accent-subtle);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ix-mark-word.is-wrong {
+  background-color: #FAF0F0;
+  border-color: #8C2D2D;
+  color: #8C2D2D;
+}
+
+/* Sort Paragraphs */
+.ix-sort-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.ix-sort-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  font-family: var(--font-reading);
+  font-size: 0.975rem;
+}
+
+.ix-sort-row.is-correct {
+  border-color: var(--accent);
+  background-color: var(--accent-subtle);
+}
+
+.ix-sort-row.is-wrong {
+  border-color: #8C2D2D;
+  background-color: #FAF0F0;
+}
+
+.ix-sort-btns {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+/* Memory Game */
+.ix-memory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.ix-memory-card {
+  min-height: 82px;
+  padding: 0.75rem;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #FFFFFF;
+  background-color: var(--accent);
+  border: 1px solid var(--accent);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ix-memory-card.is-flipped {
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border-color: var(--accent);
+}
+
+.ix-memory-card.is-matched {
+  color: var(--accent);
+  background-color: var(--accent-subtle);
+  border-color: var(--accent);
+  cursor: default;
+}
+
+/* Timeline */
+.ix-timeline {
+  position: relative;
+  padding-left: 1.5rem;
+  border-left: 2px solid var(--border-color);
+}
+
+.ix-timeline-item {
+  position: relative;
+  margin-bottom: 1.4rem;
+}
+
+.ix-timeline-item:last-child {
+  margin-bottom: 0;
+}
+
+.ix-timeline-item::before {
+  content: "";
+  position: absolute;
+  left: -1.86rem;
+  top: 0.35rem;
+  width: 10px;
+  height: 10px;
+  background-color: var(--accent);
+}
+
+.ix-timeline-date {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.ix-timeline-title {
+  margin: 0.15rem 0 0.25rem 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ix-timeline-desc {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 0.95rem;
   color: var(--text-secondary);
 }
 

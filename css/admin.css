@@ -501,6 +501,14 @@
   margin-bottom: 0.5rem;
 }
 
+.timeline-editor-row {
+  display: grid;
+  grid-template-columns: 110px 1fr 1.5fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
 @media (max-width: 900px) {
   .admin-shell,
   .editor-workspace,
