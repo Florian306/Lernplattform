@@ -441,6 +441,79 @@
         div.className = 'callout-block';
         div.textContent = block.text;
         wrapper.appendChild(div);
+      } else if (block.type === 'definition') {
+        const div = document.createElement('div');
+        div.className = 'definition-block';
+        const term = document.createElement('p');
+        term.className = 'definition-term';
+        term.textContent = `Definition · ${block.term || ''}`;
+        const text = document.createElement('p');
+        text.className = 'definition-text';
+        text.textContent = block.text || '';
+        div.append(term, text);
+        wrapper.appendChild(div);
+      } else if (block.type === 'example') {
+        const div = document.createElement('div');
+        div.className = 'example-block';
+        const lbl = document.createElement('p');
+        lbl.className = 'example-label';
+        lbl.textContent = block.title || 'Beispiel';
+        const text = document.createElement('p');
+        text.className = 'example-text';
+        text.textContent = block.text || '';
+        div.append(lbl, text);
+        wrapper.appendChild(div);
+      } else if (block.type === 'quote' && block.text) {
+        const bq = document.createElement('blockquote');
+        bq.className = 'quote-block';
+        bq.textContent = block.text;
+        if (block.author) {
+          const cite = document.createElement('cite');
+          cite.className = 'quote-author';
+          cite.textContent = `— ${block.author}`;
+          bq.appendChild(cite);
+        }
+        wrapper.appendChild(bq);
+      } else if (block.type === 'code' && block.code) {
+        const box = document.createElement('div');
+        box.className = 'code-block';
+        if (block.lang) {
+          const lang = document.createElement('div');
+          lang.className = 'code-block-lang';
+          lang.textContent = block.lang;
+          box.appendChild(lang);
+        }
+        const pre = document.createElement('pre');
+        const code = document.createElement('code');
+        code.textContent = block.code;
+        pre.appendChild(code);
+        box.appendChild(pre);
+        wrapper.appendChild(box);
+      } else if (block.type === 'columns') {
+        const grid = document.createElement('div');
+        grid.className = 'columns-block';
+        const colL = document.createElement('div');
+        colL.className = 'columns-col';
+        colL.textContent = block.left || '';
+        const colR = document.createElement('div');
+        colR.className = 'columns-col';
+        colR.textContent = block.right || '';
+        grid.append(colL, colR);
+        wrapper.appendChild(grid);
+      } else if (block.type === 'video' && block.src) {
+        const fig = document.createElement('figure');
+        fig.className = 'lesson-figure';
+        const video = document.createElement('video');
+        video.className = 'lesson-video';
+        video.controls = true;
+        video.src = block.src;
+        fig.appendChild(video);
+        if (block.caption) {
+          const cap = document.createElement('figcaption');
+          cap.textContent = block.caption;
+          fig.appendChild(cap);
+        }
+        wrapper.appendChild(fig);
       } else if (block.type === 'divider') {
         const hr = document.createElement('hr');
         hr.className = 'lesson-divider';

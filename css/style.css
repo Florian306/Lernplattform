@@ -746,6 +746,129 @@ body {
   height: auto;
 }
 
+/* Additional textbook blocks: definition, example, quote, code, columns, video */
+.definition-block {
+  margin: 1.75rem 0;
+  padding: 1.15rem 1.35rem;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--text-primary);
+}
+
+.definition-term {
+  margin: 0 0 0.35rem 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.definition-text {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 1.02rem;
+  line-height: 1.7;
+}
+
+.example-block {
+  margin: 1.75rem 0;
+  padding: 1.15rem 1.35rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+}
+
+.example-label {
+  margin: 0 0 0.45rem 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.example-text {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 1rem;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.quote-block {
+  margin: 1.75rem 0;
+  padding: 0.5rem 0 0.5rem 1.25rem;
+  border-left: 2px solid var(--border-color);
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: 1.08rem;
+  color: var(--text-secondary);
+}
+
+.quote-author {
+  display: block;
+  margin-top: 0.5rem;
+  font-family: var(--font-ui);
+  font-style: normal;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.code-block {
+  margin: 1.75rem 0;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  overflow-x: auto;
+}
+
+.code-block-lang {
+  padding: 0.3rem 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 1rem 1.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.columns-block {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin: 1.75rem 0;
+}
+
+.columns-col {
+  padding: 1rem 1.15rem;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  font-family: var(--font-reading);
+  font-size: 0.98rem;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+
+.lesson-video {
+  width: 100%;
+  display: block;
+  border: 1px solid var(--border-color);
+}
+
+@media (max-width: 680px) {
+  .columns-block {
+    grid-template-columns: 1fr;
+  }
+}
+
 .ix-blanks-text {
   margin: 0 0 1rem 0;
   font-family: var(--font-reading);

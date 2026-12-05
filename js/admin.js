@@ -66,6 +66,7 @@
     inserterToggle: document.getElementById('wp-inserter-toggle'),
     inserterPopover: document.getElementById('wp-inserter-popover'),
     inserterSearch: document.getElementById('wp-inserter-search'),
+    autosaveBadge: document.getElementById('wp-autosave-badge'),
     saveLessonBtn: document.getElementById('save-lesson-btn'),
     deleteLessonBtn: document.getElementById('delete-lesson-btn'),
     h5pGrid: document.getElementById('h5p-modules-grid')
@@ -149,10 +150,22 @@
     return cms;
   }
 
+  let autosaveTimer = null;
+
+  function scheduleAutoSave() {
+    if (!state.selectedLessonId) return;
+    if (dom.autosaveBadge) dom.autosaveBadge.textContent = 'Wird gespeichert …';
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(() => {
+      saveCurrentLesson(true);
+    }, 400);
+  }
+
   function saveCms(message) {
     try {
       localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(state.cms));
       dom.saveStatus.textContent = message || 'Gespeichert';
+      if (dom.autosaveBadge) dom.autosaveBadge.textContent = 'Automatisch gespeichert';
     } catch {
       dom.saveStatus.textContent = 'Speichern fehlgeschlagen';
     }
@@ -330,11 +343,17 @@
 
     const typeLabels = {
       heading: 'Überschrift',
-      paragraph: 'Absatz (unterstützt Inline-LaTeX mit $...$)',
+      paragraph: 'Absatz (Inline-LaTeX mit $...$)',
       list: 'Liste',
       callout: 'Merksatz / Hinweis',
+      definition: 'Definition',
+      example: 'Beispiel',
+      quote: 'Zitat',
+      code: 'Code-Block',
+      columns: '2 Spalten',
       divider: 'Trennlinie',
       image: 'Bild',
+      video: 'Video',
       chart: 'Diagramm',
       table: 'Tabelle',
       formula: 'LaTeX-Formel',
@@ -406,22 +425,49 @@
         inp.className = 'wp-inline-heading';
         inp.value = block.text || '';
         inp.placeholder = 'Überschrift schreiben …';
-        inp.addEventListener('input', (e) => (block.text = e.target.value));
+        inp.addEventListener('input', (e) => {
+          block.text = e.target.value;
+          scheduleAutoSave();
+        });
         card.appendChild(inp);
       } else if (block.type === 'paragraph') {
         const ta = document.createElement('textarea');
         ta.className = 'wp-inline-paragraph';
         ta.value = block.text || '';
         ta.placeholder = 'Schreibe einen Absatz (Inline-LaTeX mit $...$) …';
-        ta.addEventListener('input', (e) => (block.text = e.target.value));
+        ta.addEventListener('input', (e) => {
+          block.text = e.target.value;
+          scheduleAutoSave();
+        });
         card.appendChild(ta);
       } else if (block.type === 'callout') {
         const ta = document.createElement('textarea');
         ta.className = 'wp-inline-callout';
         ta.value = block.text || '';
         ta.placeholder = 'Merksatz oder wichtigen Hinweis schreiben …';
-        ta.addEventListener('input', (e) => (block.text = e.target.value));
+        ta.addEventListener('input', (e) => {
+          block.text = e.target.value;
+          scheduleAutoSave();
+        });
         card.appendChild(ta);
+      } else if (block.type === 'definition') {
+        card.appendChild(createInputField('Begriff', block.term || '', (v) => (block.term = v), 'z. B. Steigung'));
+        card.appendChild(createTextareaField('Definition', block.text || '', (v) => (block.text = v)));
+      } else if (block.type === 'example') {
+        card.appendChild(createInputField('Beispiel-Titel', block.title || '', (v) => (block.title = v), 'z. B. Rechenbeispiel'));
+        card.appendChild(createTextareaField('Beispiel-Inhalt (unterstützt $...$ LaTeX)', block.text || '', (v) => (block.text = v)));
+      } else if (block.type === 'quote') {
+        card.appendChild(createTextareaField('Zitat', block.text || '', (v) => (block.text = v)));
+        card.appendChild(createInputField('Quelle / Autor', block.author || '', (v) => (block.author = v)));
+      } else if (block.type === 'code') {
+        card.appendChild(createInputField('Sprache', block.lang || '', (v) => (block.lang = v), 'z. B. Python, JavaScript, SQL'));
+        card.appendChild(createTextareaField('Code', block.code || '', (v) => (block.code = v)));
+      } else if (block.type === 'columns') {
+        card.appendChild(createTextareaField('Linke Spalte', block.left || '', (v) => (block.left = v)));
+        card.appendChild(createTextareaField('Rechte Spalte', block.right || '', (v) => (block.right = v)));
+      } else if (block.type === 'video') {
+        card.appendChild(createInputField('Video-URL (MP4/WebM)', block.src || '', (v) => (block.src = v), 'assets/video.mp4'));
+        card.appendChild(createInputField('Bildunterschrift', block.caption || '', (v) => (block.caption = v)));
       } else if (block.type === 'divider') {
         const note = document.createElement('p');
         note.className = 'admin-storage-note';
@@ -994,7 +1040,10 @@
     input.type = 'text';
     input.value = value;
     if (placeholder) input.placeholder = placeholder;
-    input.addEventListener('input', (e) => onChange(e.target.value));
+    input.addEventListener('input', (e) => {
+      onChange(e.target.value);
+      scheduleAutoSave();
+    });
     wrap.append(label, input);
     return wrap;
   }
@@ -1006,7 +1055,10 @@
     label.textContent = labelText;
     const ta = document.createElement('textarea');
     ta.value = value;
-    ta.addEventListener('input', (e) => onChange(e.target.value));
+    ta.addEventListener('input', (e) => {
+      onChange(e.target.value);
+      scheduleAutoSave();
+    });
     wrap.append(label, ta);
     return wrap;
   }
@@ -1200,8 +1252,14 @@
         if (type === 'paragraph') blocks.push({ type: 'paragraph', text: '' });
         if (type === 'list') blocks.push({ type: 'list', style: 'ul', itemsText: '' });
         if (type === 'callout') blocks.push({ type: 'callout', text: '' });
+        if (type === 'definition') blocks.push({ type: 'definition', term: '', text: '' });
+        if (type === 'example') blocks.push({ type: 'example', title: '', text: '' });
+        if (type === 'quote') blocks.push({ type: 'quote', text: '', author: '' });
+        if (type === 'code') blocks.push({ type: 'code', lang: '', code: '' });
+        if (type === 'columns') blocks.push({ type: 'columns', left: '', right: '' });
         if (type === 'divider') blocks.push({ type: 'divider' });
         if (type === 'image') blocks.push({ type: 'image', src: '', caption: '' });
+        if (type === 'video') blocks.push({ type: 'video', src: '', caption: '' });
         if (type === 'chart') blocks.push({ type: 'chart', chartType: 'bar', title: '', dataText: 'x = 0: 2\nx = 1: 5\nx = 2: 8\nx = 3: 11' });
         if (type === 'table') blocks.push({ type: 'table', tableText: 'x | f(x)\n0 | 2\n1 | 5\n2 | 8' });
         if (type === 'formula') blocks.push({ type: 'formula', latex: '', caption: '' });
@@ -1218,10 +1276,16 @@
         dom.inserterPopover.hidden = true;
         dom.inserterToggle.setAttribute('aria-expanded', 'false');
         renderBlocks(blocks);
+        scheduleAutoSave();
       });
     });
 
-    dom.saveLessonBtn.addEventListener('click', saveCurrentLesson);
+    [dom.edTitle, dom.edSummary, dom.edNumber, dom.edPoints].forEach((el) => {
+      el.addEventListener('input', scheduleAutoSave);
+    });
+    dom.edSubject.addEventListener('change', scheduleAutoSave);
+
+    dom.saveLessonBtn.addEventListener('click', () => saveCurrentLesson(false));
 
     dom.deleteLessonBtn.addEventListener('click', () => {
       const id = state.selectedLessonId;
