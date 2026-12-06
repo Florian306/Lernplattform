@@ -1767,9 +1767,20 @@ body.focus-mode .reading-progress-track {
 .size-sm { font-size: 0.92rem !important; }
 .size-lg { font-size: 1.2rem !important; }
 
+.lesson-h1 { font-size: 1.75rem; margin: 2rem 0 0.85rem; font-weight: 700; letter-spacing: -0.02em; }
 .lesson-h2 { font-size: 1.4rem; margin: 1.75rem 0 0.75rem; font-weight: 600; }
 .lesson-h3 { font-size: 1.18rem; margin: 1.4rem 0 0.6rem; font-weight: 600; }
-.lesson-h4 { font-size: 1rem; margin: 1.15rem 0 0.45rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
+.lesson-h4 { font-size: 1.02rem; margin: 1.15rem 0 0.45rem; font-weight: 600; }
+.lesson-h5 { font-size: 0.92rem; margin: 1rem 0 0.4rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
+.lesson-h6 { font-size: 0.82rem; margin: 0.9rem 0 0.35rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+
+.lesson-body mark,
+.wp-richtext mark {
+  background-color: var(--accent-subtle);
+  color: inherit;
+  padding: 0.05rem 0.2rem;
+  border-radius: 3px;
+}
 
 .ix-slide-subtitle {
   margin: -0.45rem 0 0.9rem 0;

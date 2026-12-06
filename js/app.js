@@ -633,25 +633,56 @@
     return H5P_LABELS_DE[moduleId] || 'Interaktive Übung';
   }
 
+  function sanitizeInlineHtml(html) {
+    const allowed = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'FONT', 'SPAN', 'MARK', 'BR', 'SUB', 'SUP']);
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+
+    const cleanNode = (node) => {
+      [...node.childNodes].forEach((child) => {
+        if (child.nodeType === Node.ELEMENT_NODE) {
+          if (!allowed.has(child.tagName)) {
+            child.replaceWith(document.createTextNode(child.textContent || ''));
+            return;
+          }
+          [...child.attributes].forEach((attr) => {
+            const name = attr.name.toLowerCase();
+            if (child.tagName === 'FONT' && name === 'face') return;
+            if (name === 'style' && /^font-family\s*:/i.test(attr.value.trim())) return;
+            child.removeAttribute(attr.name);
+          });
+          cleanNode(child);
+        }
+      });
+    };
+
+    cleanNode(tpl.content);
+    return tpl.innerHTML;
+  }
+
   function renderLessonBlocks(blocks) {
     const wrapper = document.createElement('div');
     wrapper.className = 'lesson-section';
 
     blocks.forEach((block) => {
       if (block.type === 'heading' && block.text) {
-        const tag = ['h2', 'h3', 'h4'].includes(block.level) ? block.level : 'h2';
+        const tag = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(block.level) ? block.level : 'h2';
         const h = document.createElement(tag);
         h.className = `lesson-${tag}`;
         if (block.font) h.classList.add(`font-${block.font}`);
         if (block.align) h.classList.add(`align-${block.align}`);
         h.textContent = block.text;
         wrapper.appendChild(h);
-      } else if (block.type === 'paragraph' && block.text) {
+      } else if (block.type === 'paragraph' && (block.html || block.text)) {
         const p = document.createElement('p');
         if (block.font) p.classList.add(`font-${block.font}`);
         if (block.size) p.classList.add(`size-${block.size}`);
         if (block.align) p.classList.add(`align-${block.align}`);
-        p.textContent = block.text;
+        if (block.html) {
+          p.innerHTML = sanitizeInlineHtml(block.html);
+        } else {
+          p.textContent = block.text;
+        }
         wrapper.appendChild(p);
       } else if (block.type === 'callout' && block.text) {
         const div = document.createElement('div');

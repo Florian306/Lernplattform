@@ -726,7 +726,8 @@
         styleRow.style.marginBottom = '0.5rem';
 
         const lvlSel = document.createElement('select');
-        lvlSel.innerHTML = '<option value="h2">H2 (Groß)</option><option value="h3">H3 (Mittel)</option><option value="h4">H4 (Klein)</option>';
+        lvlSel.innerHTML =
+          '<option value="h1">H1 (Titel)</option><option value="h2">H2 (Groß)</option><option value="h3">H3 (Mittel)</option><option value="h4">H4 (Klein)</option><option value="h5">H5 (Abschnitt)</option><option value="h6">H6 (Mini)</option>';
         lvlSel.value = block.level || 'h2';
         lvlSel.addEventListener('change', (e) => { block.level = e.target.value; scheduleAutoSave(); });
 
@@ -757,11 +758,62 @@
         const styleRow = document.createElement('div');
         styleRow.className = 'wp-doc-meta';
         styleRow.style.marginBottom = '0.45rem';
+        styleRow.style.flexWrap = 'wrap';
+
+        const richEl = document.createElement('div');
+        richEl.className = 'wp-inline-paragraph wp-richtext';
+        richEl.contentEditable = 'true';
+        richEl.style.minHeight = '64px';
+        richEl.style.outline = 'none';
+        if (block.html) {
+          richEl.innerHTML = block.html;
+        } else {
+          richEl.textContent = block.text || '';
+        }
+
+        const makeFmtBtn = (label, cmd, title, styleCss) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'block-ctrl-btn';
+          b.textContent = label;
+          b.title = title;
+          if (styleCss) b.style.cssText = styleCss;
+          b.addEventListener('mousedown', (e) => e.preventDefault());
+          b.addEventListener('click', () => {
+            richEl.focus();
+            document.execCommand(cmd, false, null);
+            block.html = richEl.innerHTML;
+            block.text = richEl.textContent || '';
+            scheduleAutoSave();
+          });
+          return b;
+        };
 
         const fontSel = document.createElement('select');
-        fontSel.innerHTML = '<option value="">Schrift: Lehrbuch (Serif)</option><option value="sans">Sans-Serif</option><option value="mono">Monospace</option>';
-        fontSel.value = block.font || '';
-        fontSel.addEventListener('change', (e) => { block.font = e.target.value; scheduleAutoSave(); });
+        const fontChoices = [
+          { label: 'Schrift (Auswahl)', val: '' },
+          { label: 'Georgia (Lehrbuch)', val: 'Georgia' },
+          { label: 'Sans-Serif', val: 'Segoe UI' },
+          { label: 'Palatino (Buch)', val: 'Palatino Linotype' },
+          { label: 'Trebuchet', val: 'Trebuchet MS' },
+          { label: 'Monospace', val: 'Consolas' }
+        ];
+        fontChoices.forEach((fc) => {
+          const opt = document.createElement('option');
+          opt.value = fc.val;
+          opt.textContent = fc.label;
+          if (fc.val) opt.style.fontFamily = fc.val;
+          fontSel.appendChild(opt);
+        });
+        fontSel.addEventListener('change', (e) => {
+          if (!e.target.value) return;
+          richEl.focus();
+          document.execCommand('fontName', false, e.target.value);
+          block.html = richEl.innerHTML;
+          block.text = richEl.textContent || '';
+          e.target.value = '';
+          scheduleAutoSave();
+        });
 
         const sizeSel = document.createElement('select');
         sizeSel.innerHTML = '<option value="">Größe: Normal</option><option value="sm">Klein</option><option value="lg">Groß</option>';
@@ -773,18 +825,23 @@
         alignSel.value = block.align || 'left';
         alignSel.addEventListener('change', (e) => { block.align = e.target.value; scheduleAutoSave(); });
 
-        styleRow.append(fontSel, sizeSel, alignSel);
+        styleRow.append(
+          makeFmtBtn('B', 'bold', 'Fett', 'font-weight:700;'),
+          makeFmtBtn('I', 'italic', 'Kursiv', 'font-style:italic;'),
+          makeFmtBtn('U', 'underline', 'Unterstrichen', 'text-decoration:underline;'),
+          makeFmtBtn('S', 'strikeThrough', 'Durchgestrichen', 'text-decoration:line-through;'),
+          fontSel,
+          sizeSel,
+          alignSel
+        );
         card.appendChild(styleRow);
 
-        const ta = document.createElement('textarea');
-        ta.className = 'wp-inline-paragraph';
-        ta.value = block.text || '';
-        ta.placeholder = 'Schreibe einen Absatz (Inline-LaTeX mit $...$) …';
-        ta.addEventListener('input', (e) => {
-          block.text = e.target.value;
+        richEl.addEventListener('input', () => {
+          block.html = richEl.innerHTML;
+          block.text = richEl.textContent || '';
           scheduleAutoSave();
         });
-        card.appendChild(ta);
+        card.appendChild(richEl);
       } else if (block.type === 'callout') {
         const ta = document.createElement('textarea');
         ta.className = 'wp-inline-callout';
@@ -2395,14 +2452,21 @@
         },
         {
           name: 'Physik & Zeichen',
-          chars: '℃ ℉ Å Ω µ ℏ ℓ ℮ № § † ‡ • ◦ ▪ ◆ ◇ ★ ☆ ✓ ✗ ⚠ ⇌ ⇋ „ “ ‚ ‘ — – …'.split(' ')
+          chars: '℃ ℉ Å Ω µ ℏ ℓ ℮ № § † ‡ • ◦ ▪ ◆ ◇ ★ ☆ ✓ ✗ ⚠ ⇌ ⇋ „ “ ‚ ‘ — – … € £ ¥ © ® ™'.split(' ')
+        },
+        {
+          name: 'Geometrie & Formen',
+          chars: '△ ▲ ▽ ▼ ◁ ▷ □ ■ ▢ ○ ● ◎ ◌ ◯ ⬡ ⬢ ⬟ ⟁ ⟂ ∥ ∦ ∠ ∡ ∢ ∟ ⌀ ⌖ ⌘'.split(' ')
         }
       ];
 
       let activeCatIdx = 0;
       let lastFocused = null;
       document.addEventListener('focusin', (e) => {
-        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+        if (
+          e.target &&
+          (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)
+        ) {
           lastFocused = e.target;
         }
       });
@@ -2435,6 +2499,12 @@
           b.addEventListener('mousedown', (e) => e.preventDefault());
           b.addEventListener('click', () => {
             if (!lastFocused) return;
+            if (lastFocused.isContentEditable) {
+              lastFocused.focus();
+              document.execCommand('insertText', false, sym);
+              lastFocused.dispatchEvent(new Event('input', { bubbles: true }));
+              return;
+            }
             const start = lastFocused.selectionStart ?? lastFocused.value.length;
             const end = lastFocused.selectionEnd ?? lastFocused.value.length;
             lastFocused.value = lastFocused.value.slice(0, start) + sym + lastFocused.value.slice(end);
