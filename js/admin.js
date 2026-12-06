@@ -1527,87 +1527,177 @@
     }
 
     if (id === 'H5P.CoursePresentation') {
-      const wrap = document.createElement('div');
-      wrap.className = 'form-field';
-      const lbl = document.createElement('label');
-      lbl.textContent = 'Folien gestalten (PowerPoint-Stil · unterstützt $...$ LaTeX & "- " Aufzählungen)';
-      wrap.appendChild(lbl);
+      if (!Array.isArray(data.slides) || data.slides.length === 0) {
+        data.slides = [{ layout: 'title', theme: 'dark', title: 'Neue Präsentation', subtitle: '', content: '', image: '' }];
+      }
+      if (typeof block._activeSlide !== 'number' || block._activeSlide >= data.slides.length) {
+        block._activeSlide = 0;
+      }
 
-      (data.slides || []).forEach((sl, i) => {
-        const slideBox = document.createElement('div');
-        slideBox.className = 'block-card';
-        slideBox.style.marginBottom = '0.75rem';
+      const ppt = document.createElement('div');
+      ppt.className = 'ppt-editor';
 
-        const topRow = document.createElement('div');
-        topRow.className = 'block-card-header';
-        const sLbl = document.createElement('span');
-        sLbl.className = 'block-type-label';
-        sLbl.textContent = `Folie ${i + 1}`;
-        const del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'block-ctrl-btn';
-        del.textContent = 'Entfernen';
-        del.addEventListener('click', () => {
-          data.slides.splice(i, 1);
-          renderBlocks(allBlocks);
-          scheduleAutoSave();
-        });
-        topRow.append(sLbl, del);
-        slideBox.appendChild(topRow);
+      const renderPpt = () => {
+        ppt.innerHTML = '';
+        const sl = data.slides[block._activeSlide];
 
-        const cfgRow = document.createElement('div');
-        cfgRow.className = 'pair-editor-row';
-        cfgRow.style.gridTemplateColumns = '1fr 1fr 1fr';
+        // Top PowerPoint toolbar
+        const toolbar = document.createElement('div');
+        toolbar.className = 'ppt-toolbar';
+
+        const leftGrp = document.createElement('div');
+        leftGrp.className = 'ppt-toolbar-group';
 
         const layoutSel = document.createElement('select');
         layoutSel.innerHTML =
-          '<option value="standard">Layout: Standard</option><option value="title">Layout: Titelfolie</option><option value="split">Layout: Text + Bild</option>';
+          '<option value="standard">Standard</option><option value="title">Titelfolie</option><option value="split">Text + Bild</option>';
         layoutSel.value = sl.layout || 'standard';
         layoutSel.addEventListener('change', (e) => {
           sl.layout = e.target.value;
-          scheduleAutoSave();
-        });
-
-        const themeSel = document.createElement('select');
-        themeSel.innerHTML =
-          '<option value="light">Design: Papierweiß</option><option value="tinted">Design: Sanftes Grün</option><option value="dark">Design: Waldgrün</option>';
-        themeSel.value = sl.theme || 'light';
-        themeSel.addEventListener('change', (e) => {
-          sl.theme = e.target.value;
+          renderPpt();
           scheduleAutoSave();
         });
 
         const fontSel = document.createElement('select');
         fontSel.innerHTML =
-          '<option value="">Schrift: Standard</option><option value="sans">Sans-Serif</option><option value="serif">Serif (Lehrbuch)</option><option value="mono">Monospace</option>';
-        fontSel.value = sl.font || '';
+          '<option value="sans">Sans-Serif</option><option value="serif">Serif</option><option value="mono">Monospace</option>';
+        fontSel.value = sl.font || 'sans';
         fontSel.addEventListener('change', (e) => {
           sl.font = e.target.value;
+          renderPpt();
           scheduleAutoSave();
         });
 
-        cfgRow.append(layoutSel, themeSel, fontSel);
-        slideBox.appendChild(cfgRow);
+        leftGrp.append(layoutSel, fontSel);
 
-        slideBox.appendChild(createInputField('Folientitel', sl.title || '', (v) => (sl.title = v), `Folie ${i + 1}`));
-        slideBox.appendChild(createInputField('Untertitel / Zwischenüberschrift (optional)', sl.subtitle || '', (v) => (sl.subtitle = v)));
-        slideBox.appendChild(createTextareaField('Inhalt (Zeilen mit "- " werden zu Aufzählungspunkten)', sl.content || '', (v) => (sl.content = v)));
-        slideBox.appendChild(createInputField('Bild-URL (optional, für Layout "Text + Bild")', sl.image || '', (v) => (sl.image = v), 'https://… oder assets/…'));
+        // Theme color swatches
+        ['light', 'tinted', 'dark'].forEach((t) => {
+          const sw = document.createElement('button');
+          sw.type = 'button';
+          sw.className = `ppt-swatch ppt-swatch-${t}${(sl.theme || 'light') === t ? ' is-active' : ''}`;
+          sw.title = t === 'light' ? 'Papierweiß' : t === 'tinted' ? 'Sanftes Grün' : 'Waldgrün';
+          sw.addEventListener('click', () => {
+            sl.theme = t;
+            renderPpt();
+            scheduleAutoSave();
+          });
+          leftGrp.appendChild(sw);
+        });
 
-        wrap.appendChild(slideBox);
-      });
+        const rightGrp = document.createElement('div');
+        rightGrp.className = 'ppt-toolbar-group';
 
-      const addBtn = document.createElement('button');
-      addBtn.type = 'button';
-      addBtn.className = 'inserter-btn';
-      addBtn.textContent = '+ Neue Folie hinzufügen';
-      addBtn.addEventListener('click', () => {
-        data.slides.push({ layout: 'standard', theme: 'light', title: `Folie ${data.slides.length + 1}`, content: '', image: '' });
-        renderBlocks(allBlocks);
-        scheduleAutoSave();
-      });
-      wrap.appendChild(addBtn);
-      card.appendChild(wrap);
+        const delSlideBtn = document.createElement('button');
+        delSlideBtn.type = 'button';
+        delSlideBtn.className = 'block-ctrl-btn';
+        delSlideBtn.textContent = 'Folie löschen';
+        delSlideBtn.disabled = data.slides.length <= 1;
+        delSlideBtn.addEventListener('click', () => {
+          data.slides.splice(block._activeSlide, 1);
+          block._activeSlide = Math.max(0, block._activeSlide - 1);
+          renderPpt();
+          scheduleAutoSave();
+        });
+
+        rightGrp.appendChild(delSlideBtn);
+        toolbar.append(leftGrp, rightGrp);
+        ppt.appendChild(toolbar);
+
+        // Workspace: Thumbs left + WYSIWYG 16:9 Stage right
+        const ws = document.createElement('div');
+        ws.className = 'ppt-workspace';
+
+        const thumbs = document.createElement('div');
+        thumbs.className = 'ppt-thumbs';
+
+        data.slides.forEach((s, i) => {
+          const th = document.createElement('button');
+          th.type = 'button';
+          th.className = `ppt-thumb theme-${s.theme || 'light'}${i === block._activeSlide ? ' is-active' : ''}`;
+          const num = document.createElement('span');
+          num.className = 'ppt-thumb-num';
+          num.textContent = String(i + 1);
+          const tit = document.createElement('span');
+          tit.textContent = s.title || 'Ohne Titel';
+          th.append(num, tit);
+          th.addEventListener('click', () => {
+            block._activeSlide = i;
+            renderPpt();
+          });
+          thumbs.appendChild(th);
+        });
+
+        const addSlideBtn = document.createElement('button');
+        addSlideBtn.type = 'button';
+        addSlideBtn.className = 'inserter-btn';
+        addSlideBtn.textContent = '+ Folie';
+        addSlideBtn.addEventListener('click', () => {
+          data.slides.push({
+            layout: 'standard',
+            theme: 'light',
+            font: 'sans',
+            title: `Folie ${data.slides.length + 1}`,
+            subtitle: '',
+            content: '- Erster Punkt',
+            image: ''
+          });
+          block._activeSlide = data.slides.length - 1;
+          renderPpt();
+          scheduleAutoSave();
+        });
+        thumbs.appendChild(addSlideBtn);
+
+        const stageWrap = document.createElement('div');
+        stageWrap.className = 'ppt-stage-wrap';
+
+        const stage = document.createElement('div');
+        stage.className = `ppt-stage layout-${sl.layout || 'standard'} theme-${sl.theme || 'light'} font-${sl.font || 'sans'}`;
+
+        const titleInp = document.createElement('input');
+        titleInp.type = 'text';
+        titleInp.className = 'ppt-stage-title';
+        titleInp.value = sl.title || '';
+        titleInp.placeholder = 'Folientitel eingeben …';
+        titleInp.addEventListener('input', (e) => {
+          sl.title = e.target.value;
+          scheduleAutoSave();
+        });
+
+        const subInp = document.createElement('input');
+        subInp.type = 'text';
+        subInp.className = 'ppt-stage-sub';
+        subInp.value = sl.subtitle || '';
+        subInp.placeholder = 'Untertitel (optional) …';
+        subInp.addEventListener('input', (e) => {
+          sl.subtitle = e.target.value;
+          scheduleAutoSave();
+        });
+
+        const bodyTa = document.createElement('textarea');
+        bodyTa.className = 'ppt-stage-body';
+        bodyTa.value = sl.content || '';
+        bodyTa.placeholder = 'Inhalt tippen ("- " für Aufzählungspunkte, $...$ für LaTeX) …';
+        bodyTa.addEventListener('input', (e) => {
+          sl.content = e.target.value;
+          scheduleAutoSave();
+        });
+
+        stage.append(titleInp, subInp, bodyTa);
+        stageWrap.appendChild(stage);
+
+        if ((sl.layout || 'standard') === 'split') {
+          const imgField = createInputField('Bild-URL für rechte Folienhälfte', sl.image || '', (v) => (sl.image = v), 'https://… oder assets/…');
+          imgField.style.marginTop = '0.75rem';
+          imgField.style.marginBottom = '0';
+          stageWrap.appendChild(imgField);
+        }
+
+        ws.append(thumbs, stageWrap);
+        ppt.appendChild(ws);
+      };
+
+      renderPpt();
+      card.appendChild(ppt);
       return;
     }
 
