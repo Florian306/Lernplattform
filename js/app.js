@@ -181,49 +181,74 @@
     }
 
     dom.subjectModulesGrid.innerHTML = '';
+    dom.subjectModulesGrid.className = '';
+
+    // Group chapters by optional section heading
+    const groups = new Map();
     subject.chapters.forEach((chapter) => {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'subject-tile';
-      card.disabled = !chapter.file;
+      const secName = (chapter.section || '').trim() || 'Module';
+      if (!groups.has(secName)) groups.set(secName, []);
+      groups.get(secName).push(chapter);
+    });
 
-      const body = document.createElement('div');
-      const head = document.createElement('div');
-      head.className = 'subject-tile-head';
-
-      const badge = document.createElement('span');
-      badge.className = 'subject-tile-symbol';
-      badge.textContent = chapter.number;
-
-      const title = document.createElement('h3');
-      title.className = 'subject-tile-title';
-      title.textContent = chapter.title;
-
-      head.append(badge, title);
-      body.appendChild(head);
-
-      const footer = document.createElement('div');
-      footer.className = 'subject-tile-footer';
-
-      const pts = document.createElement('span');
-      pts.textContent = `${chapter.points || 10} Punkte`;
-
-      const status = document.createElement('span');
-      status.className = 'subject-tile-action';
-      status.textContent = !chapter.file
-        ? 'In Vorbereitung'
-        : isLessonCompleted(chapter.id)
-          ? '✓ Erledigt'
-          : 'Modul öffnen →';
-
-      footer.append(pts, status);
-      card.append(body, footer);
-
-      if (chapter.file) {
-        card.addEventListener('click', () => loadLesson(chapter.file));
+    groups.forEach((chaptersInGroup, secName) => {
+      if (groups.size > 1 || secName !== 'Module') {
+        const heading = document.createElement('h2');
+        heading.className = 'home-section-heading';
+        heading.style.marginTop = '1.75rem';
+        heading.textContent = secName;
+        dom.subjectModulesGrid.appendChild(heading);
       }
 
-      dom.subjectModulesGrid.appendChild(card);
+      const grid = document.createElement('div');
+      grid.className = 'subject-grid';
+
+      chaptersInGroup.forEach((chapter) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'subject-tile';
+        card.disabled = !chapter.file;
+
+        const body = document.createElement('div');
+        const head = document.createElement('div');
+        head.className = 'subject-tile-head';
+
+        const badge = document.createElement('span');
+        badge.className = 'subject-tile-symbol';
+        badge.textContent = chapter.number;
+
+        const title = document.createElement('h3');
+        title.className = 'subject-tile-title';
+        title.textContent = chapter.title;
+
+        head.append(badge, title);
+        body.appendChild(head);
+
+        const footer = document.createElement('div');
+        footer.className = 'subject-tile-footer';
+
+        const pts = document.createElement('span');
+        pts.textContent = `${chapter.points || 10} Punkte`;
+
+        const status = document.createElement('span');
+        status.className = 'subject-tile-action';
+        status.textContent = !chapter.file
+          ? 'In Vorbereitung'
+          : isLessonCompleted(chapter.id)
+            ? '✓ Erledigt'
+            : 'Modul öffnen →';
+
+        footer.append(pts, status);
+        card.append(body, footer);
+
+        if (chapter.file) {
+          card.addEventListener('click', () => loadLesson(chapter.file));
+        }
+
+        grid.appendChild(card);
+      });
+
+      dom.subjectModulesGrid.appendChild(grid);
     });
 
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -2241,8 +2266,18 @@
         l.setAttribute('y1', 0);
         l.setAttribute('x2', cx + x * scale);
         l.setAttribute('y2', 240);
-        l.setAttribute('stroke', x === 0 ? '#999' : '#ECECEC');
+        l.setAttribute('stroke', x === 0 ? '#777' : '#ECECEC');
         svg.appendChild(l);
+        if (x !== 0 && x % 2 === 0) {
+          const t = document.createElementNS(svgNS, 'text');
+          t.setAttribute('x', cx + x * scale);
+          t.setAttribute('y', cy + 13);
+          t.setAttribute('text-anchor', 'middle');
+          t.setAttribute('font-size', '9');
+          t.setAttribute('fill', '#666');
+          t.textContent = String(x);
+          svg.appendChild(t);
+        }
       }
       for (let y = -3; y <= 3; y++) {
         const l = document.createElementNS(svgNS, 'line');
@@ -2250,9 +2285,38 @@
         l.setAttribute('y1', cy - y * scale);
         l.setAttribute('x2', 400);
         l.setAttribute('y2', cy - y * scale);
-        l.setAttribute('stroke', y === 0 ? '#999' : '#ECECEC');
+        l.setAttribute('stroke', y === 0 ? '#777' : '#ECECEC');
         svg.appendChild(l);
+        if (y !== 0) {
+          const t = document.createElementNS(svgNS, 'text');
+          t.setAttribute('x', cx - 6);
+          t.setAttribute('y', cy - y * scale + 3);
+          t.setAttribute('text-anchor', 'end');
+          t.setAttribute('font-size', '9');
+          t.setAttribute('fill', '#666');
+          t.textContent = String(y);
+          svg.appendChild(t);
+        }
       }
+
+      const xLbl = document.createElementNS(svgNS, 'text');
+      xLbl.setAttribute('x', '392');
+      xLbl.setAttribute('y', cy - 6);
+      xLbl.setAttribute('text-anchor', 'end');
+      xLbl.setAttribute('font-size', '11');
+      xLbl.setAttribute('font-weight', '600');
+      xLbl.setAttribute('fill', '#1E1E1E');
+      xLbl.textContent = 'x';
+      svg.appendChild(xLbl);
+
+      const yLbl = document.createElementNS(svgNS, 'text');
+      yLbl.setAttribute('x', cx + 8);
+      yLbl.setAttribute('y', '13');
+      yLbl.setAttribute('font-size', '11');
+      yLbl.setAttribute('font-weight', '600');
+      yLbl.setAttribute('fill', '#1E1E1E');
+      yLbl.textContent = 'y';
+      svg.appendChild(yLbl);
 
       const pts = [];
       for (let x = -6.5; x <= 6.5; x += 0.15) {
@@ -2513,16 +2577,27 @@
       const cy = 120;
       const scale = 25;
 
-      // Grid lines
+      // Grid lines & axis labels
       for (let x = -7; x <= 7; x++) {
         const line = document.createElementNS(svgNS, 'line');
         line.setAttribute('x1', cx + x * scale);
         line.setAttribute('y1', 0);
         line.setAttribute('x2', cx + x * scale);
         line.setAttribute('y2', 240);
-        line.setAttribute('stroke', x === 0 ? '#999999' : '#ECECEC');
+        line.setAttribute('stroke', x === 0 ? '#777777' : '#ECECEC');
         line.setAttribute('stroke-width', x === 0 ? '1.5' : '1');
         svg.appendChild(line);
+
+        if (x !== 0 && x % 2 === 0) {
+          const t = document.createElementNS(svgNS, 'text');
+          t.setAttribute('x', cx + x * scale);
+          t.setAttribute('y', cy + 13);
+          t.setAttribute('text-anchor', 'middle');
+          t.setAttribute('font-size', '9');
+          t.setAttribute('fill', '#666666');
+          t.textContent = String(x);
+          svg.appendChild(t);
+        }
       }
       for (let y = -4; y <= 4; y++) {
         const line = document.createElementNS(svgNS, 'line');
@@ -2530,10 +2605,40 @@
         line.setAttribute('y1', cy - y * scale);
         line.setAttribute('x2', 400);
         line.setAttribute('y2', cy - y * scale);
-        line.setAttribute('stroke', y === 0 ? '#999999' : '#ECECEC');
+        line.setAttribute('stroke', y === 0 ? '#777777' : '#ECECEC');
         line.setAttribute('stroke-width', y === 0 ? '1.5' : '1');
         svg.appendChild(line);
+
+        if (y !== 0 && y % 2 === 0) {
+          const t = document.createElementNS(svgNS, 'text');
+          t.setAttribute('x', cx - 6);
+          t.setAttribute('y', cy - y * scale + 3);
+          t.setAttribute('text-anchor', 'end');
+          t.setAttribute('font-size', '9');
+          t.setAttribute('fill', '#666666');
+          t.textContent = String(y);
+          svg.appendChild(t);
+        }
       }
+
+      const xLbl = document.createElementNS(svgNS, 'text');
+      xLbl.setAttribute('x', '392');
+      xLbl.setAttribute('y', cy - 6);
+      xLbl.setAttribute('text-anchor', 'end');
+      xLbl.setAttribute('font-size', '11');
+      xLbl.setAttribute('font-weight', '600');
+      xLbl.setAttribute('fill', '#1E1E1E');
+      xLbl.textContent = 'x';
+      svg.appendChild(xLbl);
+
+      const yLbl = document.createElementNS(svgNS, 'text');
+      yLbl.setAttribute('x', cx + 8);
+      yLbl.setAttribute('y', '13');
+      yLbl.setAttribute('font-size', '11');
+      yLbl.setAttribute('font-weight', '600');
+      yLbl.setAttribute('fill', '#1E1E1E');
+      yLbl.textContent = 'y';
+      svg.appendChild(yLbl);
 
       // Curve
       const pts = [];

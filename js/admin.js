@@ -60,6 +60,7 @@
     editorEmpty: document.getElementById('editor-empty-state'),
     editorActive: document.getElementById('editor-active-state'),
     edSubject: document.getElementById('ed-subject'),
+    edSection: document.getElementById('ed-section'),
     edNumber: document.getElementById('ed-number'),
     edPoints: document.getElementById('ed-points'),
     edTitle: document.getElementById('ed-title'),
@@ -453,6 +454,7 @@
       dom.edSubject.appendChild(opt);
     });
 
+    if (dom.edSection) dom.edSection.value = (meta && meta.chapter.section) || '';
     dom.edNumber.value = meta ? meta.chapter.number : '';
     dom.edPoints.value = lesson.points || 10;
     dom.edTitle.value = lesson.title || '';
@@ -2390,6 +2392,7 @@
         currentMeta.subject.chapters = currentMeta.subject.chapters.filter((c) => c.id !== lessonId);
         targetSubject.chapters.push(currentMeta.chapter);
       }
+      currentMeta.chapter.section = dom.edSection ? dom.edSection.value.trim() : '';
       currentMeta.chapter.number = newNumber;
       currentMeta.chapter.title = newTitle;
       currentMeta.chapter.points = newPoints;
@@ -2665,7 +2668,7 @@
       });
     }
 
-    [dom.edTitle, dom.edSummary, dom.edNumber, dom.edPoints].forEach((el) => {
+    [dom.edTitle, dom.edSummary, dom.edNumber, dom.edPoints, dom.edSection].filter(Boolean).forEach((el) => {
       el.addEventListener('input', scheduleAutoSave);
     });
     dom.edSubject.addEventListener('change', scheduleAutoSave);
