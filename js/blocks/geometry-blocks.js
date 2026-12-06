@@ -861,20 +861,23 @@
               .map((s) => Math.hypot(s.x2 - s.x1, s.y2 - s.y1) / 40)
               .sort((x, y) => x - y);
 
-            // Match each target side greedily within ±0.25 cm
+            // Strict tolerance (±0.12 cm) + require at least 2 compass circles for true SSS construction
             const used = new Set();
             let matched = 0;
             targetSides.forEach((tLen) => {
-              const idx = drawnLens.findIndex((dLen, i) => !used.has(i) && Math.abs(dLen - tLen) <= 0.25);
+              const idx = drawnLens.findIndex((dLen, i) => !used.has(i) && Math.abs(dLen - tLen) <= 0.12);
               if (idx >= 0) {
                 used.add(idx);
                 matched++;
               }
             });
-            ok = matched === 3;
+            const hasCompass = circs.length >= 2;
+            ok = matched === 3 && hasCompass;
             msg = ok
-              ? `Dreieck (${targetSides.join(' cm, ')} cm) perfekt konstruiert!`
-              : `${matched} von 3 Seitenlängen (${targetSides.join(' / ')} cm) stimmen bereits.`;
+              ? `Dreieck (${targetSides.join(' cm, ')} cm) sauber mit Zirkel & Lineal konstruiert!`
+              : !hasCompass
+                ? 'Konstruiere den dritten Eckpunkt mit 2 Zirkelkreisen (nicht nur freihändig schätzen!).'
+                : `${matched} von 3 Seitenlängen (${targetSides.join(' / ')} cm, ±0,12 cm) stimmen exakt.`;
           } else if (checkMode === 'bisector') {
             // Check: at least 2 segments (base + perpendicular) and 2 circles of similar radius
             const hasTwoCircles = circs.length >= 2;
