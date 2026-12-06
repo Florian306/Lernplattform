@@ -501,12 +501,24 @@
       sel.innerHTML =
         '<option value="bisector">Mittelsenkrechte (Strecke + 2 Zirkelkreise + Senkrechte)</option>' +
         '<option value="triangle_sss">Dreieck konstruieren (SSS: 3 Seitenlängen a, b, c in cm)</option>' +
+        '<option value="angle_bisector">Winkelhalbierende (2 Schenkel + Zirkelkreise + Halbierende)</option>' +
+        '<option value="thales">Thaleskreis (Durchmesser + Kreis + rechtwinkliges Dreieck)</option>' +
+        '<option value="drop_perp">Lot fällen (Gerade + Zirkelkreise + 90°-Lot)</option>' +
         '<option value="segment_len">Strecke mit Ziel-Länge (in cm)</option>' +
         '<option value="circle_rad">Kreis mit Ziel-Radius r (in cm)</option>' +
         '<option value="free">Freies Zeichnen (ohne Prüfung)</option>';
       const buildDefaultTask = (mode) => {
         if (mode === 'triangle_sss') {
           return `Konstruiere ein Dreieck mit den Seitenlängen a = ${block.sideA ?? 5} cm, b = ${block.sideB ?? 4} cm und c = ${block.sideC ?? 3} cm mit Zirkel und Lineal.`;
+        }
+        if (mode === 'angle_bisector') {
+          return 'Zeichne zwei Schenkel eines Winkels und konstruiere mit dem Zirkel die exakte Winkelhalbierende.';
+        }
+        if (mode === 'thales') {
+          return 'Konstruiere ein rechtwinkliges Dreieck mit Hilfe des Thaleskreises (Strecke AB, Kreis über AB, Punkt C auf dem Kreisrand).';
+        }
+        if (mode === 'drop_perp') {
+          return 'Zeichne eine Gerade und einen Punkt P darüber und fälle mit dem Zirkel das Lot (90°) von P auf die Gerade.';
         }
         if (mode === 'segment_len') {
           return `Zeichne mit dem Lineal eine Strecke AB der Länge ${block.targetValue ?? 4} cm.`;
@@ -878,6 +890,53 @@
               : !hasCompass
                 ? 'Konstruiere den dritten Eckpunkt mit 2 Zirkelkreisen (nicht nur freihändig schätzen!).'
                 : `${matched} von 3 Seitenlängen (${targetSides.join(' / ')} cm, ±0,12 cm) stimmen exakt.`;
+          } else if (checkMode === 'angle_bisector') {
+            const hasCircles = circs.length >= 2;
+            const hasThreeRays = segs.length >= 3;
+            ok = hasCircles && hasThreeRays;
+            msg = ok
+              ? 'Winkelhalbierende sauber mit Zirkel & Lineal konstruiert!'
+              : !hasCircles
+                ? 'Nutze mindestens 2 Zirkelkreise, um den Schnittpunkt der Winkelhalbierenden zu konstruieren.'
+                : 'Zeichne beide Schenkel und die Winkelhalbierende als dritte Strecke.';
+          } else if (checkMode === 'thales') {
+            const hasCircle = circs.length >= 1;
+            let hasRightAngle = false;
+            if (segs.length >= 3) {
+              for (let a = 0; a < segs.length; a++) {
+                for (let b = a + 1; b < segs.length; b++) {
+                  const ax = segs[a].x2 - segs[a].x1, ay = segs[a].y2 - segs[a].y1;
+                  const bx = segs[b].x2 - segs[b].x1, by = segs[b].y2 - segs[b].y1;
+                  const la = Math.hypot(ax, ay) || 1, lb = Math.hypot(bx, by) || 1;
+                  if (Math.abs((ax * bx + ay * by) / (la * lb)) < 0.12) hasRightAngle = true;
+                }
+              }
+            }
+            ok = hasCircle && hasRightAngle;
+            msg = ok
+              ? 'Thaleskreis & rechtwinkliges Dreieck (90°) perfekt konstruiert!'
+              : !hasCircle
+                ? 'Zeichne zuerst den Thaleskreis mit dem Zirkel über der Strecke AB.'
+                : 'Verbinde einen Punkt C auf dem Kreisrand mit A und B (ergibt einen 90°-Winkel).';
+          } else if (checkMode === 'drop_perp') {
+            const hasCircles = circs.length >= 2;
+            let hasPerp = false;
+            if (segs.length >= 2) {
+              const base = segs[0];
+              const bx = base.x2 - base.x1, by = base.y2 - base.y1;
+              const bLen = Math.hypot(bx, by) || 1;
+              for (let k = 1; k < segs.length; k++) {
+                const sx = segs[k].x2 - segs[k].x1, sy = segs[k].y2 - segs[k].y1;
+                const sLen = Math.hypot(sx, sy) || 1;
+                if (Math.abs((bx * sx + by * sy) / (bLen * sLen)) < 0.12) hasPerp = true;
+              }
+            }
+            ok = hasCircles && hasPerp;
+            msg = ok
+              ? 'Lot (90°-Senkrechte) sauber mit dem Zirkel gefällt!'
+              : !hasCircles
+                ? 'Konstruiere zuerst die Hilfskreise mit dem Zirkel.'
+                : 'Zeichne die senkrechte Lot-Strecke (90°) auf die Ausgangsgerade.';
           } else if (checkMode === 'bisector') {
             // Check: at least 2 segments (base + perpendicular) and 2 circles of similar radius
             const hasTwoCircles = circs.length >= 2;
@@ -946,6 +1005,12 @@
           '<strong>So konstruierst du eine Mittelsenkrechte:</strong><br>1. Zeichne mit dem <strong>Lineal</strong> eine Strecke AB.<br>2. Wähle den <strong>Zirkel</strong>, stich in A ein und ziehe einen Kreis (Radius größer als halbe Strecke).<br>3. Stich in B ein und ziehe einen <strong>gleich großen</strong> Kreis.<br>4. Verbinde die beiden Schnittpunkte der Kreise mit dem <strong>Lineal</strong>.',
         triangle_sss:
           `<strong>So konstruierst du ein Dreieck (SSS):</strong><br>1. Zeichne zuerst eine Seite (z. B. ${block.sideA ?? 5} cm) mit dem <strong>Lineal</strong>.<br>2. Ziehe mit dem <strong>Zirkel</strong> um den linken Endpunkt einen Kreis mit Radius ${block.sideB ?? 4} cm.<br>3. Ziehe um den rechten Endpunkt einen Kreis mit Radius ${block.sideC ?? 3} cm.<br>4. Verbinde beide Endpunkte mit dem <strong>Schnittpunkt</strong> der Kreise!`,
+        angle_bisector:
+          '<strong>So konstruierst du eine Winkelhalbierende:</strong><br>1. Zeichne zwei Schenkel ab einem gemeinsamen Scheitelpunkt S.<br>2. Ziehe mit dem <strong>Zirkel</strong> einen Kreis um S (schneidet beide Schenkel).<br>3. Ziehe um beide Schnittpunkte je einen gleich großen Kreis.<br>4. Verbinde S mit dem Schnittpunkt dieser beiden Kreise.',
+        thales:
+          '<strong>So konstruierst du mit dem Thaleskreis:</strong><br>1. Zeichne eine Strecke AB (Durchmesser) mit dem <strong>Lineal</strong>.<br>2. Stich mit dem <strong>Zirkel</strong> genau in der Mitte von AB ein und ziehe den Kreis durch A und B.<br>3. Verbinde einen beliebigen Punkt C auf dem Kreisrand mit A und B — bei C entsteht automatisch ein 90°-Winkel!',
+        drop_perp:
+          '<strong>So fällst du ein Lot:</strong><br>1. Zeichne eine Gerade und setze einen Punkt P darüber.<br>2. Ziehe einen Zirkelkreis um P, der die Gerade in zwei Punkten schneidet.<br>3. Ziehe um beide Schnittpunkte je einen gleich großen Kreis und verbinde P mit deren Schnittpunkt.',
         segment_len: `Wähle das <strong>Lineal</strong>, klicke den Startpunkt an und ziehe bis genau <strong>${block.targetValue ?? 4} cm</strong> angezeigt wird.`,
         circle_rad: `Wähle den <strong>Zirkel</strong>, klicke den Mittelpunkt an und ziehe bis genau <strong>r = ${block.targetValue ?? 2.5} cm</strong> angezeigt wird.`,
         free: 'Nutze Punkt, Lineal und Zirkel frei. 2 Gitterkästchen entsprechen genau 1,0 cm.'
