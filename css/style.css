@@ -2169,10 +2169,52 @@ body.focus-mode .reading-progress-track {
 .ta-cat-1 { background-color: #E8F3EC; border-color: #97BEA6; color: #224234; }
 .ta-cat-2 { background-color: #FBF2E1; border-color: #DFC085; color: #744A0E; }
 .ta-cat-3 { background-color: #F9EAEB; border-color: #D9A6AA; color: #7C2424; }
+.ta-cat-4 { background-color: #EFEBF8; border-color: #B8A7DC; color: #473275; }
+.ta-cat-5 { background-color: #E5F4F4; border-color: #91C6C6; color: #1E5454; }
+.ta-cat-6 { background-color: #F5EFE6; border-color: #CEB99D; color: #5E4526; }
+.ta-cat-7 { background-color: #EFEFEF; border-color: #BBBBBB; color: #333333; }
 
 .ta-token.is-wrong {
   outline: 2px solid #8C2D2D;
   outline-offset: 1px;
+}
+
+/* Punctuation & Capitalization slots */
+.ortho-punct-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 24px;
+  padding: 0 3px;
+  margin: 0 1px;
+  font-family: var(--font-reading);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px dashed transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ortho-punct-slot:hover {
+  border-color: var(--accent);
+  background-color: var(--accent-subtle);
+}
+
+.ortho-punct-slot.has-mark {
+  color: var(--accent);
+  background-color: var(--accent-subtle);
+  border-style: solid;
+  border-color: var(--accent);
+}
+
+.ortho-punct-slot.is-wrong {
+  color: #8C2D2D;
+  background-color: #FAF0F0;
+  border-style: solid;
+  border-color: #8C2D2D;
 }
 
 /* Clean print / PDF worksheet mode */

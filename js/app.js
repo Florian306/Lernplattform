@@ -1003,6 +1003,8 @@
         wrapper.appendChild(createCalcQuizElement(block));
       } else if (block.type === 'text_analysis') {
         wrapper.appendChild(createTextAnalysisElement(block));
+      } else if (block.type === 'ortho_quiz') {
+        wrapper.appendChild(createOrthoQuizElement(block));
       } else if (block.type === 'geometry') {
         wrapper.appendChild(createTangentGeometryElement(block));
       } else if (block.type === 'mermaid' && block.code) {
@@ -2530,14 +2532,178 @@
     return wrap;
   }
 
+  function createOrthoQuizElement(block) {
+    const mode = block.orthoMode || 'casing';
+    const sentence = String(block.sentence || '').trim();
+
+    const box = document.createElement('div');
+    box.className = 'inline-h5p-block';
+
+    const header = document.createElement('div');
+    header.className = 'inline-h5p-header';
+    const title = document.createElement('h3');
+    title.className = 'inline-h5p-title';
+    title.textContent = block.title || (mode === 'casing' ? 'Groß- & Kleinschreibung' : 'Komma- & Punktsetzung');
+    const badge = document.createElement('span');
+    badge.className = 'inline-h5p-badge';
+    badge.textContent = mode === 'casing' ? 'Groß / Klein' : 'Zeichensetzung';
+    header.append(title, badge);
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'inline-h5p-body';
+
+    const prompt = document.createElement('p');
+    prompt.className = 'ix-question';
+    prompt.textContent =
+      mode === 'casing'
+        ? 'Klicke alle Wörter an, die großgeschrieben werden müssen:'
+        : 'Klicke zwischen die Wörter, um Komma (,) oder Punkt (.) zu setzen (mehrfach klicken zum Wechseln):';
+    body.appendChild(prompt);
+
+    const textBox = document.createElement('div');
+    textBox.className = 'ta-text-box';
+
+    const actions = document.createElement('div');
+    actions.className = 'ix-actions';
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'btn-secondary';
+    checkBtn.textContent = 'Überprüfen';
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'sidebar-toggle';
+    resetBtn.textContent = 'Zurücksetzen';
+    const fb = document.createElement('span');
+    fb.className = 'ix-feedback';
+
+    if (mode === 'casing') {
+      const tokens = sentence.split(/(\s+)/);
+      const wordItems = [];
+
+      tokens.forEach((tok) => {
+        if (/^\s+$/.test(tok)) {
+          textBox.appendChild(document.createTextNode(tok));
+          return;
+        }
+        const m = tok.match(/^([A-Za-zÄÖÜäöüß]+)([^A-Za-zÄÖÜäöüß]*)$/);
+        if (!m) {
+          textBox.appendChild(document.createTextNode(tok));
+          return;
+        }
+        const word = m[1];
+        const punct = m[2] || '';
+        const shouldBeUpper = word[0] === word[0].toUpperCase() && word[0] !== word[0].toLowerCase();
+        const lowerWord = word[0].toLowerCase() + word.slice(1);
+        const upperWord = word[0].toUpperCase() + word.slice(1);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ta-token';
+        btn.textContent = lowerWord;
+
+        const item = { btn, shouldBeUpper, isUpper: false, lowerWord, upperWord };
+        btn.addEventListener('click', () => {
+          item.isUpper = !item.isUpper;
+          btn.textContent = item.isUpper ? item.upperWord : item.lowerWord;
+          btn.classList.toggle('ta-cat-1', item.isUpper);
+          btn.classList.remove('is-wrong');
+        });
+        wordItems.push(item);
+        textBox.appendChild(btn);
+        if (punct) textBox.appendChild(document.createTextNode(punct));
+      });
+
+      checkBtn.addEventListener('click', () => {
+        let right = 0;
+        wordItems.forEach((item) => {
+          const ok = item.isUpper === item.shouldBeUpper;
+          item.btn.classList.toggle('is-wrong', !ok);
+          if (ok) right++;
+        });
+        const allOk = right === wordItems.length;
+        fb.className = `ix-feedback ${allOk ? 'is-ok' : 'is-err'}`;
+        fb.textContent = allOk ? 'Alles richtig groß- und kleingeschrieben!' : `${right} von ${wordItems.length} Wörtern richtig.`;
+        if (allOk) awardActiveLesson();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        wordItems.forEach((item) => {
+          item.isUpper = false;
+          item.btn.textContent = item.lowerWord;
+          item.btn.classList.remove('ta-cat-1', 'is-wrong');
+        });
+        fb.textContent = '';
+      });
+    } else {
+      const rawWords = sentence.split(/\s+/).filter(Boolean);
+      const slots = [];
+      const cycle = ['', ',', '.'];
+
+      rawWords.forEach((raw, idx) => {
+        const m = raw.match(/^(.+?)([,\.]?)$/);
+        const cleanWord = m ? m[1] : raw;
+        const targetPunct = m ? m[2] : '';
+
+        textBox.appendChild(document.createTextNode(cleanWord));
+
+        const slotBtn = document.createElement('button');
+        slotBtn.type = 'button';
+        slotBtn.className = 'ortho-punct-slot';
+        slotBtn.textContent = '·';
+        slotBtn.title = 'Klicken für Komma (,) oder Punkt (.)';
+
+        const slotObj = { btn: slotBtn, target: targetPunct, val: '' };
+        slotBtn.addEventListener('click', () => {
+          const nextIdx = (cycle.indexOf(slotObj.val) + 1) % cycle.length;
+          slotObj.val = cycle[nextIdx];
+          slotBtn.textContent = slotObj.val || '·';
+          slotBtn.classList.toggle('has-mark', Boolean(slotObj.val));
+          slotBtn.classList.remove('is-wrong');
+        });
+        slots.push(slotObj);
+        textBox.appendChild(slotBtn);
+        if (idx < rawWords.length - 1) textBox.appendChild(document.createTextNode(' '));
+      });
+
+      checkBtn.addEventListener('click', () => {
+        let wrong = 0;
+        slots.forEach((s) => {
+          const ok = s.val === s.target;
+          s.btn.classList.toggle('is-wrong', !ok);
+          if (!ok) wrong++;
+        });
+        const allOk = wrong === 0;
+        fb.className = `ix-feedback ${allOk ? 'is-ok' : 'is-err'}`;
+        fb.textContent = allOk ? 'Alle Satzzeichen sitzen perfekt!' : `${wrong} Stelle(n) stimmen noch nicht.`;
+        if (allOk) awardActiveLesson();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        slots.forEach((s) => {
+          s.val = '';
+          s.btn.textContent = '·';
+          s.btn.classList.remove('has-mark', 'is-wrong');
+        });
+        fb.textContent = '';
+      });
+    }
+
+    body.appendChild(textBox);
+    actions.append(checkBtn, resetBtn, fb);
+    body.appendChild(actions);
+    box.appendChild(body);
+    return box;
+  }
+
   function createTextAnalysisElement(block) {
     const categories = String(block.categories || 'Nomen, Verb, Adjektiv')
       .split(',')
       .map((c) => c.trim())
       .filter(Boolean)
-      .slice(0, 4);
+      .slice(0, 8);
 
-    const dotColors = ['#2A5C82', '#2D4A3E', '#9C6914', '#8C2D2D'];
+    const dotColors = ['#2A5C82', '#2D4A3E', '#9C6914', '#8C2D2D', '#5B4394', '#246B6B', '#7A5B34', '#555555'];
     let activeCatIdx = 0;
 
     const box = document.createElement('div');
@@ -2610,14 +2776,16 @@
       }
 
       const contentSpan = document.createElement('span');
-      // Parse [phrase](Category) and plain words
-      const regex = /\[([^\]]+)\]\(([^)]+)\)|([^\s\[\]]+)|(\s+)/g;
+      // Parse [phrase](Category), plain words, standalone punctuation, and spaces
+      const regex = /\[([^\]]+)\]\(([^)]+)\)|([.,!?;:]+)|([^\s\[\].,!?;:]+)|(\s+)/g;
       let match;
       while ((match = regex.exec(lineText)) !== null) {
-        if (match[4]) {
-          contentSpan.appendChild(document.createTextNode(match[4]));
+        if (match[5]) {
+          contentSpan.appendChild(document.createTextNode(match[5]));
+        } else if (match[3]) {
+          contentSpan.appendChild(document.createTextNode(match[3]));
         } else {
-          const phrase = match[1] || match[3];
+          const phrase = match[1] || match[4];
           const targetCat = match[2] ? match[2].trim() : null;
           const targetIdx = targetCat ? categories.findIndex((c) => c.toLowerCase() === targetCat.toLowerCase()) : -1;
 
@@ -2628,7 +2796,10 @@
 
           const obj = { btn: tokBtn, targetIdx, selectedIdx: -1 };
           tokBtn.addEventListener('click', () => {
-            tokBtn.classList.remove('ta-cat-0', 'ta-cat-1', 'ta-cat-2', 'ta-cat-3', 'is-wrong');
+            tokBtn.classList.remove(
+              'ta-cat-0', 'ta-cat-1', 'ta-cat-2', 'ta-cat-3',
+              'ta-cat-4', 'ta-cat-5', 'ta-cat-6', 'ta-cat-7', 'is-wrong'
+            );
             if (activeCatIdx === -1 || obj.selectedIdx === activeCatIdx) {
               obj.selectedIdx = -1;
             } else {

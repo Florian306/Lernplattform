@@ -604,6 +604,7 @@
       chem_balance: 'Chemie: Reaktionsgleichung ausgleichen',
       calc_quiz: 'Rechenaufgabe mit gestuften Tipps',
       text_analysis: 'Deutsch: Text- & Satzanalyse',
+      ortho_quiz: 'Deutsch: Rechtschreibung & Kommasetzung',
       geometry: 'Tangente & Kurve (Interaktiv)',
       mermaid: 'Fluss- / Baumdiagramm (Mermaid)',
       three3d: '3D-Körper (Drehbar)',
@@ -907,9 +908,9 @@
         presetRow.style.marginBottom = '0.65rem';
         [
           {
-            label: 'Wortarten',
-            cats: 'Nomen, Verb, Adjektiv',
-            text: 'Der [alte](Adjektiv) [Hund](Nomen) [bellt](Verb) im [großen](Adjektiv) [Garten](Nomen).'
+            label: 'Wortarten (6)',
+            cats: 'Nomen, Verb, Adjektiv, Artikel, Präposition, Pronomen',
+            text: '[Der](Artikel) [alte](Adjektiv) [Hund](Nomen) [bellt](Verb) [im](Präposition) [großen](Adjektiv) [Garten](Nomen).'
           },
           {
             label: 'Satzglieder',
@@ -936,7 +937,7 @@
         });
         card.appendChild(presetRow);
 
-        card.appendChild(createInputField('Kategorien (mit Komma trennen, bis zu 4)', block.categories || 'Nomen, Verb, Adjektiv', (v) => (block.categories = v)));
+        card.appendChild(createInputField('Kategorien (mit Komma trennen, bis zu 8)', block.categories || 'Nomen, Verb, Adjektiv', (v) => (block.categories = v)));
         card.appendChild(
           createTextareaField(
             'Text mit Markierungen im Format [Wort oder Wortgruppe](Kategorie)',
@@ -956,6 +957,32 @@
         });
         lnLabel.append(lnChk, document.createTextNode('Zeilennummern anzeigen (z. B. für Gedichte)'));
         card.appendChild(lnLabel);
+      } else if (block.type === 'ortho_quiz') {
+        card.appendChild(createInputField('Titel der Übung', block.title || '', (v) => (block.title = v), 'z. B. Kommasetzung üben'));
+
+        const modeWrap = document.createElement('div');
+        modeWrap.className = 'form-field';
+        const lbl = document.createElement('label');
+        lbl.textContent = 'Übungs-Modus';
+        const sel = document.createElement('select');
+        sel.innerHTML =
+          '<option value="casing">Groß- & Kleinschreibung (Wörter anklicken zum Großschreiben)</option>' +
+          '<option value="punctuation">Komma- & Punktsetzung (Satzzeichen zwischen Wörtern setzen)</option>';
+        sel.value = block.orthoMode || 'casing';
+        sel.addEventListener('change', (e) => {
+          block.orthoMode = e.target.value;
+          scheduleAutoSave();
+        });
+        modeWrap.append(lbl, sel);
+        card.appendChild(modeWrap);
+
+        card.appendChild(
+          createTextareaField(
+            'Korrekter Lösungssatz (einfach ganz normal richtig schreiben)',
+            block.sentence || 'Ich weiß, dass der alte Hund schnell durch den großen Garten läuft.',
+            (v) => (block.sentence = v)
+          )
+        );
       } else if (block.type === 'definition') {
         card.appendChild(createInputField('Begriff', block.term || '', (v) => (block.term = v), 'z. B. Steigung'));
         card.appendChild(createTextareaField('Definition', block.text || '', (v) => (block.text = v)));
@@ -2550,7 +2577,8 @@
         b.type === 'image_labels' ||
         b.type === 'chem_balance' ||
         b.type === 'calc_quiz' ||
-        b.type === 'text_analysis'
+        b.type === 'text_analysis' ||
+        b.type === 'ortho_quiz'
     );
     const textAll = blocks
       .map((b) => [b.text, b.itemsText, b.left, b.right, b.code].filter(Boolean).join(' '))
@@ -2956,6 +2984,14 @@
             categories: 'Nomen, Verb, Adjektiv',
             text: 'Der [alte](Adjektiv) [Hund](Nomen) [bellt](Verb) im [großen](Adjektiv) [Garten](Nomen).',
             lineNumbers: false
+          });
+        }
+        if (type === 'ortho_quiz') {
+          blocks.push({
+            type: 'ortho_quiz',
+            title: 'Groß- & Kleinschreibung',
+            orthoMode: 'casing',
+            sentence: 'Der alte Hund läuft schnell durch den großen Garten.'
           });
         }
         if (type === 'definition') blocks.push({ type: 'definition', term: '', text: '' });
