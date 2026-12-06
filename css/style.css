@@ -2969,3 +2969,94 @@ select:focus {
   border-color: var(--accent);
   box-shadow: var(--focus-ring);
 }
+
+/* ==========================================================================
+   Campus Startpage Upgrade (Hero surface, Highlights strip, Search polish)
+   ========================================================================== */
+.home-hero-grid {
+  padding: 2rem 2.1rem;
+  background: linear-gradient(135deg, #FFFFFF 0%, #F4F7F5 100%);
+  border: 1px solid #E2E7E4;
+  border-radius: 14px;
+  box-shadow: var(--shadow-subtle);
+  margin-bottom: 1.5rem;
+}
+
+.home-kicker {
+  display: inline-block;
+  padding: 0.22rem 0.65rem;
+  background: var(--accent-subtle);
+  color: var(--accent);
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin-bottom: 0.85rem;
+}
+
+.home-progress-card {
+  background: #FFFFFF;
+  border: 1px solid #E3E6E4;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(16, 24, 20, 0.04);
+}
+
+.home-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.75rem;
+}
+
+.home-highlight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  background: #FFFFFF;
+  border: 1px solid #E5E7E6;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-subtle);
+}
+
+.home-highlight-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-subtle);
+  color: var(--accent);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.home-highlight-item strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  margin-bottom: 0.2rem;
+}
+
+.home-highlight-item p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.home-search-input {
+  background-color: #FFFFFF;
+  border-radius: 10px;
+  box-shadow: var(--shadow-subtle);
+  padding: 0.72rem 1rem;
+}
+
+@media (max-width: 720px) {
+  .home-hero-grid {
+    padding: 1.35rem 1.2rem;
+  }
+}
