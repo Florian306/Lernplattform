@@ -74,10 +74,10 @@
   ];
 
   var CURRENTS_DATA = [
-    { name: "Golfstrom (warm)", warm: true, coords: [[25, -80], [35, -72], [45, -45], [55, -18], [66, 8]] },
-    { name: "Humboldtstrom (kalt)", warm: false, coords: [[-45, -76], [-30, -73], [-15, -78], [-3, -82]] },
-    { name: "Kuroshio (warm)", warm: true, coords: [[18, 124], [28, 130], [36, 142], [40, 160]] },
-    { name: "Benguelastrom (kalt)", warm: false, coords: [[-34, 17], [-22, 12], [-10, 10]] }
+    { name: "Golfstrom (warm)", warm: true, coords: [[25, -80], [32, -77], [38, -68], [43, -52], [48, -32], [53, -18], [59, -6], [65, 5], [70, 18]] },
+    { name: "Humboldtstrom (kalt)", warm: false, coords: [[-45, -76], [-35, -74], [-24, -73], [-15, -77], [-6, -82], [-2, -88]] },
+    { name: "Kuroshio (warm)", warm: true, coords: [[18, 123], [24, 126], [30, 132], [35, 141], [38, 152], [40, 165]] },
+    { name: "Benguelastrom (kalt)", warm: false, coords: [[-34, 17], [-26, 13], [-18, 11], [-10, 10], [-4, 6]] }
   ];
 
   function haversineKm(lat1, lon1, lat2, lon2) {
@@ -102,27 +102,29 @@
 
   function createResourceIcon(L, cat) {
     var styles = {
-      oil: { color: "#1E293B", shape: "▲", label: "Erdöl/Gas" },
-      coal: { color: "#44403C", shape: "■", label: "Kohle" },
-      ore: { color: "#B45309", shape: "◆", label: "Erze/Metalle" },
-      tech: { color: "#0F766E", shape: "⬢", label: "Lithium/Seltene Erden" }
+      oil: { color: "#FFFFFF", bg: "#1E293B", shape: "💧", text: "Öl" },
+      coal: { color: "#FFFFFF", bg: "#57534E", shape: "■", text: "C" },
+      ore: { color: "#FFFFFF", bg: "#B45309", shape: "◆", text: "Erz" },
+      tech: { color: "#FFFFFF", bg: "#0F766E", shape: "⬢", text: "Li" }
     };
     var s = styles[cat] || styles.ore;
     return L.divIcon({
       className: "atlas-res-icon",
-      html: '<div style="width:20px;height:20px;display:flex;align-items:center;justify-content:center;background:#FFFFFF;border:1.5px solid ' + s.color + ';border-radius:4px;color:' + s.color + ';font-size:12px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,0.22);">' + s.shape + '</div>',
-      iconSize: [20, 20],
-      iconAnchor: [10, 10]
+      html: '<div style="padding:1px 5px;min-width:22px;height:20px;display:inline-flex;align-items:center;justify-content:center;background:' + s.bg + ';border:1.5px solid #FFFFFF;border-radius:4px;color:' + s.color + ';font-size:10px;font-weight:700;letter-spacing:0.01em;box-shadow:0 1px 3px rgba(0,0,0,0.3);">' + s.text + '</div>',
+      iconSize: [24, 20],
+      iconAnchor: [12, 10]
     });
   }
 
-  function createTopoIcon(L, kind) {
-    var sym = kind === "Gebirge" ? "⛰" : (kind === "Wüste" ? "☀" : "≈");
+  function createTopoIcon(L, kind, name) {
+    var bg = kind === "Gebirge" ? "#FEF3C7" : (kind === "Wüste" ? "#FFEDD5" : "#E0F2FE");
+    var border = kind === "Gebirge" ? "#92400E" : (kind === "Wüste" ? "#C2410C" : "#0369A1");
+    var color = border;
     return L.divIcon({
       className: "atlas-topo-icon",
-      html: '<div style="padding:1px 5px;background:rgba(255,255,255,0.92);border:1px solid #2D4A3E;border-radius:3px;color:#1E1E1E;font-size:11px;font-weight:600;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,0.15);">' + sym + '</div>',
-      iconSize: [22, 18],
-      iconAnchor: [11, 9]
+      html: '<div style="padding:1px 6px;background:' + bg + ';border:1px solid ' + border + ';border-radius:10px;color:' + color + ';font-size:10px;font-weight:700;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,0.18);">' + name + '</div>',
+      iconSize: [null, 18],
+      iconAnchor: [24, 9]
     });
   }
 
@@ -314,20 +316,30 @@
     });
     groups.tectonics = tecGroup;
 
-    // 3. Climate zones
+    // 3. Climate zones (clear latitude bands + labels)
     var cliGroup = L.layerGroup();
     var zones = [
-      { name: "Polare Zone (Nord)", bounds: [[66.5, -180], [85, 180]], color: "#60A5FA" },
-      { name: "Gemäßigte Zone (Nord)", bounds: [[40, -180], [66.5, 180]], color: "#4ADE80" },
-      { name: "Subtropen (Nord)", bounds: [[23.5, -180], [40, 180]], color: "#FBBF24" },
-      { name: "Tropen (Äquatorialzone)", bounds: [[-23.5, -180], [23.5, 180]], color: "#F87171" },
-      { name: "Subtropen (Süd)", bounds: [[-40, -180], [-23.5, 180]], color: "#FBBF24" },
-      { name: "Gemäßigte Zone (Süd)", bounds: [[-66.5, -180], [-40, 180]], color: "#4ADE80" },
-      { name: "Polare Zone (Süd)", bounds: [[-85, -180], [-66.5, 180]], color: "#60A5FA" }
+      { name: "Polare Zone", lat: 74, bounds: [[66.5, -180], [85, 180]], color: "#3B82F6", op: 0.14 },
+      { name: "Gemäßigte Zone", lat: 52, bounds: [[40, -180], [66.5, 180]], color: "#22C55E", op: 0.12 },
+      { name: "Subtropen", lat: 31, bounds: [[23.5, -180], [40, 180]], color: "#F59E0B", op: 0.16 },
+      { name: "Tropen (Äquator)", lat: 0, bounds: [[-23.5, -180], [23.5, 180]], color: "#EF4444", op: 0.13 },
+      { name: "Subtropen", lat: -31, bounds: [[-40, -180], [-23.5, 180]], color: "#F59E0B", op: 0.16 },
+      { name: "Gemäßigte Zone", lat: -52, bounds: [[-66.5, -180], [-40, 180]], color: "#22C55E", op: 0.12 },
+      { name: "Polare Zone", lat: -74, bounds: [[-85, -180], [-66.5, 180]], color: "#3B82F6", op: 0.14 }
     ];
     zones.forEach(function (z) {
-      L.rectangle(z.bounds, { color: z.color, weight: 0.5, fillColor: z.color, fillOpacity: 0.16, interactive: false }).addTo(cliGroup);
+      L.rectangle(z.bounds, { color: z.color, weight: 1, dashArray: "4 4", fillColor: z.color, fillOpacity: z.op, interactive: false }).addTo(cliGroup);
+      L.marker([z.lat, -155], {
+        interactive: false,
+        icon: L.divIcon({
+          className: "atlas-zone-lbl",
+          html: '<div style="padding:1px 6px;background:rgba(255,255,255,0.88);border-left:3px solid ' + z.color + ';border-radius:3px;font-size:10px;font-weight:700;color:#1E1E1E;white-space:nowrap;">' + z.name + '</div>',
+          iconSize: [null, 16]
+        })
+      }).addTo(cliGroup);
     });
+    // Equator line
+    L.polyline([[0, -180], [0, 180]], { color: "#DC2626", weight: 1.5, opacity: 0.65, interactive: false }).addTo(cliGroup);
     groups.climate = cliGroup;
 
     // 4. Ocean currents
@@ -342,7 +354,7 @@
     // 5. Topography
     var topoGroup = L.layerGroup();
     TOPO_FEATURES.forEach(function (t) {
-      L.marker([t.lat, t.lon], { icon: createTopoIcon(L, t.kind) })
+      L.marker([t.lat, t.lon], { icon: createTopoIcon(L, t.kind, t.name) })
         .bindPopup("<strong>" + t.name + "</strong> (" + t.kind + ")<br>" + t.info)
         .addTo(topoGroup);
     });
@@ -359,7 +371,12 @@
         }
       });
       if (layerCheckboxes.resources.checked) {
-        legendItems.push("<span><b>▲</b> Erdöl/Gas</span>", "<span><b>■</b> Kohle</span>", "<span style='color:#B45309'><b>◆</b> Erze/Metalle</span>", "<span style='color:#0F766E'><b>⬢</b> Lithium/Seltene Erden</span>");
+        legendItems.push(
+          "<span style='padding:0 4px;background:#1E293B;color:#fff;border-radius:3px;font-weight:700;'>Öl</span> Erdöl/Gas",
+          "<span style='padding:0 4px;background:#57534E;color:#fff;border-radius:3px;font-weight:700;'>C</span> Kohle",
+          "<span style='padding:0 4px;background:#B45309;color:#fff;border-radius:3px;font-weight:700;'>Erz</span> Erze/Metalle",
+          "<span style='padding:0 4px;background:#0F766E;color:#fff;border-radius:3px;font-weight:700;'>Li</span> Lithium/Seltene Erden"
+        );
       }
       if (layerCheckboxes.tectonics.checked) {
         legendItems.push("<span style='color:#B91C1C'><b>---</b> Subduktion/Kollision</span>", "<span style='color:#D97706'><b>---</b> Grabenbruch/Rücken</span>");
@@ -371,7 +388,11 @@
         legendItems.push("<span style='color:#DC2626'><b>—</b> Warme Strömung</span>", "<span style='color:#2563EB'><b>—</b> Kalte Strömung</span>");
       }
       if (layerCheckboxes.topo.checked) {
-        legendItems.push("<span><b>⛰</b> Gebirge</span>", "<span><b>☀</b> Wüste</span>", "<span><b>≈</b> Fluss/Tiefland</span>");
+        legendItems.push(
+          "<span style='padding:0 5px;background:#FEF3C7;border:1px solid #92400E;color:#92400E;border-radius:8px;font-weight:700;'>Gebirge</span>",
+          "<span style='padding:0 5px;background:#FFEDD5;border:1px solid #C2410C;color:#C2410C;border-radius:8px;font-weight:700;'>Wüste</span>",
+          "<span style='padding:0 5px;background:#E0F2FE;border:1px solid #0369A1;color:#0369A1;border-radius:8px;font-weight:700;'>Fluss</span>"
+        );
       }
       legendBox.innerHTML = legendItems.length ? "<strong>Legende:</strong> " + legendItems.join(" ") : "<em>Aktiviere oben einen Atlas-Layer, um thematische Daten einzublenden.</em>";
     }
