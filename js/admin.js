@@ -1721,7 +1721,63 @@
           scheduleAutoSave();
         });
 
-        leftGrp.append(layoutSel, fontSel, alignSel);
+        const makePptFmtBtn = (label, cmd, title, css) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'block-ctrl-btn';
+          b.textContent = label;
+          b.title = title;
+          if (css) b.style.cssText = css;
+          b.addEventListener('mousedown', (e) => e.preventDefault());
+          b.addEventListener('click', () => {
+            document.execCommand(cmd, false, null);
+            const activeBody = ppt.querySelector('.ppt-stage-body[contenteditable="true"]');
+            if (activeBody) {
+              sl.contentHtml = activeBody.innerHTML;
+              sl.content = activeBody.innerText || '';
+              scheduleAutoSave();
+            }
+          });
+          return b;
+        };
+
+        const inlineFontSel = document.createElement('select');
+        [
+          { label: 'Auswahl-Schrift', val: '' },
+          { label: 'Georgia', val: 'Georgia' },
+          { label: 'Sans-Serif', val: 'Segoe UI' },
+          { label: 'Palatino', val: 'Palatino Linotype' },
+          { label: 'Trebuchet', val: 'Trebuchet MS' },
+          { label: 'Monospace', val: 'Consolas' }
+        ].forEach((fc) => {
+          const opt = document.createElement('option');
+          opt.value = fc.val;
+          opt.textContent = fc.label;
+          if (fc.val) opt.style.fontFamily = fc.val;
+          inlineFontSel.appendChild(opt);
+        });
+        inlineFontSel.addEventListener('change', (e) => {
+          if (!e.target.value) return;
+          document.execCommand('fontName', false, e.target.value);
+          const activeBody = ppt.querySelector('.ppt-stage-body[contenteditable="true"]');
+          if (activeBody) {
+            sl.contentHtml = activeBody.innerHTML;
+            sl.content = activeBody.innerText || '';
+            scheduleAutoSave();
+          }
+          e.target.value = '';
+        });
+
+        leftGrp.append(
+          layoutSel,
+          fontSel,
+          alignSel,
+          makePptFmtBtn('B', 'bold', 'Fett', 'font-weight:700;'),
+          makePptFmtBtn('I', 'italic', 'Kursiv', 'font-style:italic;'),
+          makePptFmtBtn('U', 'underline', 'Unterstrichen', 'text-decoration:underline;'),
+          makePptFmtBtn('S', 'strikeThrough', 'Durchgestrichen', 'text-decoration:line-through;'),
+          inlineFontSel
+        );
 
         // 5 Theme color swatches
         ['light', 'cream', 'tinted', 'slate', 'dark'].forEach((t) => {
@@ -1865,12 +1921,17 @@
           scheduleAutoSave();
         });
 
-        const bodyTa = document.createElement('textarea');
-        bodyTa.className = 'ppt-stage-body';
-        bodyTa.value = sl.content || '';
-        bodyTa.placeholder = 'Inhalt tippen ("- " für Aufzählungspunkte, $...$ für LaTeX) …';
-        bodyTa.addEventListener('input', (e) => {
-          sl.content = e.target.value;
+        const bodyTa = document.createElement('div');
+        bodyTa.className = 'ppt-stage-body wp-richtext';
+        bodyTa.contentEditable = 'true';
+        if (sl.contentHtml) {
+          bodyTa.innerHTML = sl.contentHtml;
+        } else {
+          bodyTa.textContent = sl.content || '';
+        }
+        bodyTa.addEventListener('input', () => {
+          sl.contentHtml = bodyTa.innerHTML;
+          sl.content = bodyTa.innerText || '';
           scheduleAutoSave();
         });
 

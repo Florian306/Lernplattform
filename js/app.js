@@ -1735,26 +1735,33 @@
           textCol.appendChild(subEl);
         }
 
-        const lines = (s.content || '').split('\n').map((l) => l.trim()).filter(Boolean);
-        const bullets = lines.filter((l) => l.startsWith('- '));
-        const paras = lines.filter((l) => !l.startsWith('- '));
+        if (s.contentHtml) {
+          const richDiv = document.createElement('div');
+          richDiv.className = 'ix-slide-content';
+          richDiv.innerHTML = sanitizeInlineHtml(s.contentHtml);
+          textCol.appendChild(richDiv);
+        } else {
+          const lines = (s.content || '').split('\n').map((l) => l.trim()).filter(Boolean);
+          const bullets = lines.filter((l) => l.startsWith('- '));
+          const paras = lines.filter((l) => !l.startsWith('- '));
 
-        paras.forEach((line) => {
-          const p = document.createElement('p');
-          p.className = 'ix-slide-content';
-          p.textContent = line;
-          textCol.appendChild(p);
-        });
-
-        if (bullets.length > 0) {
-          const ul = document.createElement('ul');
-          ul.className = 'ix-slide-list';
-          bullets.forEach((b) => {
-            const li = document.createElement('li');
-            li.textContent = b.slice(2).trim();
-            ul.appendChild(li);
+          paras.forEach((line) => {
+            const p = document.createElement('p');
+            p.className = 'ix-slide-content';
+            p.textContent = line;
+            textCol.appendChild(p);
           });
-          textCol.appendChild(ul);
+
+          if (bullets.length > 0) {
+            const ul = document.createElement('ul');
+            ul.className = 'ix-slide-list';
+            bullets.forEach((b) => {
+              const li = document.createElement('li');
+              li.textContent = b.slice(2).trim();
+              ul.appendChild(li);
+            });
+            textCol.appendChild(ul);
+          }
         }
 
         if (layout === 'split' && s.image) {
