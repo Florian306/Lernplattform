@@ -2522,12 +2522,63 @@
 
   function createGraphQuizElement(block) {
     const mode = block.quizMode || 'match_graph';
+    const fnType = block.fnType || 'linear';
     const targetM = Number(block.targetM ?? 2);
     const targetB = Number(block.targetB ?? -1);
 
-    const fmtFormula = (m, b) => {
+    const fnMeta = {
+      linear: {
+        eval: (x, a, b) => a * x + b,
+        term: 'x',
+        p1Name: 'Steigung m',
+        p1Short: 'm',
+        p2Name: 'y-Achsenabschnitt b',
+        help: '<strong>Linear f(x) = m · x + b:</strong><br>• <strong>b</strong> ist der Schnittpunkt mit der y-Achse (0 | b).<br>• <strong>m</strong> ist die Steigung (1 Schritt nach rechts → m Schritte hoch/runter).'
+      },
+      quadratic: {
+        eval: (x, a, b) => a * x * x + b,
+        term: 'x²',
+        p1Name: 'Streckung a',
+        p1Short: 'a',
+        p2Name: 'y-Verschiebung b',
+        help: '<strong>Parabel f(x) = a · x² + b:</strong><br>• <strong>b</strong> verschiebt den Scheitelpunkt (0 | b) auf der y-Achse.<br>• <strong>a</strong> bestimmt Öffnung & Streckung (a &gt; 0 nach oben, a &lt; 0 nach unten).'
+      },
+      cubic: {
+        eval: (x, a, b) => a * x * x * x + b,
+        term: 'x³',
+        p1Name: 'Streckung a',
+        p1Short: 'a',
+        p2Name: 'y-Verschiebung b',
+        help: '<strong>Kubisch f(x) = a · x³ + b:</strong><br>• <strong>b</strong> ist der Sattelpunkt auf der y-Achse (0 | b).<br>• <strong>a</strong> bestimmt Verlauf und Steilheit der S-Kurve.'
+      },
+      sine: {
+        eval: (x, a, b) => a * Math.sin(x) + b,
+        term: 'sin(x)',
+        p1Name: 'Amplitude a',
+        p1Short: 'a',
+        p2Name: 'Mittellinie b',
+        help: '<strong>Sinus f(x) = a · sin(x) + b:</strong><br>• <strong>b</strong> ist die Mittellinie, um die die Welle schwingt (bei x = 0 ist y = b).<br>• <strong>a</strong> ist die Amplitude (maximaler Ausschlag nach oben/unten).'
+      },
+      exp: {
+        eval: (x, a, b) => a * Math.pow(2, x) + b,
+        term: '2ˣ',
+        p1Name: 'Faktor a',
+        p1Short: 'a',
+        p2Name: 'Asymptote b',
+        help: '<strong>Exponential f(x) = a · 2ˣ + b:</strong><br>• <strong>b</strong> ist die waagerechte Asymptote (Grenze nach links).<br>• Bei x = 0 gilt f(0) = a + b.'
+      }
+    }[fnType] || {
+      eval: (x, a, b) => a * x + b,
+      term: 'x',
+      p1Name: 'Parameter a',
+      p1Short: 'a',
+      p2Name: 'Verschiebung b',
+      help: 'Stelle zuerst die vertikale Verschiebung b und danach die Streckung/Steigung a ein.'
+    };
+
+    const fmtFormula = (a, b) => {
       const sign = b >= 0 ? '+' : '−';
-      return `f(x) = ${m}·x ${sign} ${Math.abs(b)}`;
+      return `f(x) = ${a}·${fnMeta.term} ${sign} ${Math.abs(b)}`;
     };
 
     const box = document.createElement('div');
@@ -2635,8 +2686,11 @@
       svg.appendChild(yLbl);
 
       const pts = [];
-      for (let x = -maxGridX - 2; x <= maxGridX + 2; x += 0.25) {
-        pts.push(`${(cx + x * scale).toFixed(1)},${(cy - (m * x + b) * scale).toFixed(1)}`);
+      for (let x = -maxGridX - 2; x <= maxGridX + 2; x += 0.15) {
+        const yVal = fnMeta.eval(x, m, b);
+        if (Math.abs(yVal) <= maxGridY + 8) {
+          pts.push(`${(cx + x * scale).toFixed(1)},${(cy - yVal * scale).toFixed(1)}`);
+        }
       }
       const poly = document.createElementNS(svgNS, 'polyline');
       poly.setAttribute('fill', 'none');
@@ -2681,8 +2735,8 @@
       const maxB = Math.max(6, Math.ceil(targetB + 3));
 
       sliders.append(
-        makeSl('Steigung m', minM, maxM, 0.5, curM, (v) => (curM = v)),
-        makeSl('y-Achsenabschnitt b', minB, maxB, 0.5, curB, (v) => (curB = v))
+        makeSl(fnMeta.p1Name, minM, maxM, 0.5, curM, (v) => (curM = v)),
+        makeSl(fnMeta.p2Name, minB, maxB, 0.5, curB, (v) => (curB = v))
       );
       body.appendChild(sliders);
     } else {
@@ -2692,9 +2746,9 @@
       mInp = document.createElement('input');
       mInp.type = 'text';
       mInp.className = 'ix-blank-input';
-      mInp.placeholder = 'm';
+      mInp.placeholder = fnMeta.p1Short;
       eqRow.appendChild(mInp);
-      eqRow.appendChild(document.createTextNode(' · x + '));
+      eqRow.appendChild(document.createTextNode(` · ${fnMeta.term} + `));
       bInp = document.createElement('input');
       bInp.type = 'text';
       bInp.className = 'ix-blank-input';
@@ -2744,12 +2798,10 @@
     helpBox.style.marginBottom = '0';
     helpBox.hidden = true;
     helpBox.innerHTML =
-      '<strong>Bestandteile von f(x) = m · x + b:</strong><br>' +
-      '• <strong>b (y-Achsenabschnitt):</strong> Wo die Gerade die senkrechte y-Achse schneidet (bei x = 0).<br>' +
-      '• <strong>m (Steigung):</strong> Wie weit der Graph pro 1 Schritt nach rechts nach oben (m &gt; 0) oder unten (m &lt; 0) geht.<br><br>' +
-      '<strong>Schritt-für-Schritt-Tipp (für jede Aufgabe):</strong><br>' +
-      '1. <strong>Zuerst b</strong> an der y-Achse einstellen bzw. ablesen.<br>' +
-      '2. <strong>Danach m</strong> prüfen: Vom Schnittpunkt (0 | b) einen Schritt nach rechts gehen und schauen, wie weit es hoch oder runter geht.';
+      `${fnMeta.help}<br><br>` +
+      '<strong>Universelle 2-Schritte-Strategie:</strong><br>' +
+      `1. <strong>Zuerst b (${fnMeta.p2Name})</strong> an der y-Achse einstellen bzw. ablesen.<br>` +
+      `2. <strong>Danach ${fnMeta.p1Short} (${fnMeta.p1Name})</strong> anpassen, bis Form und Verlauf exakt passen.`;
 
     helpBtn.addEventListener('click', () => {
       helpBox.hidden = !helpBox.hidden;

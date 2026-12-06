@@ -994,12 +994,31 @@
         modeWrap.append(lbl, sel);
         card.appendChild(modeWrap);
 
+        const fnWrap = document.createElement('div');
+        fnWrap.className = 'form-field';
+        const fnLbl = document.createElement('label');
+        fnLbl.textContent = 'Funktionstyp';
+        const fnSel = document.createElement('select');
+        fnSel.innerHTML =
+          '<option value="linear">Linear: f(x) = a · x + b</option>' +
+          '<option value="quadratic">Quadratisch (Parabel): f(x) = a · x² + b</option>' +
+          '<option value="cubic">Kubisch: f(x) = a · x³ + b</option>' +
+          '<option value="sine">Sinus: f(x) = a · sin(x) + b</option>' +
+          '<option value="exp">Exponential: f(x) = a · 2ˣ + b</option>';
+        fnSel.value = block.fnType || 'linear';
+        fnSel.addEventListener('change', (e) => {
+          block.fnType = e.target.value;
+          scheduleAutoSave();
+        });
+        fnWrap.append(fnLbl, fnSel);
+        card.appendChild(fnWrap);
+
         const paramRow = document.createElement('div');
         paramRow.className = 'pair-editor-row';
         paramRow.style.gridTemplateColumns = '1fr 1fr';
         paramRow.append(
-          createInputField('Ziel-Steigung m (z. B. 2 oder -0.5)', String(block.targetM ?? 2), (v) => (block.targetM = Number(v.replace(',', '.')) || 0)),
-          createInputField('Ziel-y-Achsenabschnitt b (z. B. -1)', String(block.targetB ?? -1), (v) => (block.targetB = Number(v.replace(',', '.')) || 0))
+          createInputField('Parameter a (Steigung / Streckung)', String(block.targetM ?? 2), (v) => (block.targetM = Number(v.replace(',', '.')) || 0)),
+          createInputField('Parameter b (y-Verschiebung)', String(block.targetB ?? -1), (v) => (block.targetB = Number(v.replace(',', '.')) || 0))
         );
         card.appendChild(paramRow);
       } else if (block.type === 'geometry') {
