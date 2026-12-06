@@ -1768,16 +1768,73 @@
           e.target.value = '';
         });
 
+        const valignSel = document.createElement('select');
+        valignSel.title = 'Vertikale Position';
+        valignSel.innerHTML =
+          '<option value="top">Oben</option><option value="center">Mitte</option><option value="bottom">Unten</option>';
+        valignSel.value = sl.valign || (sl.layout === 'title' ? 'center' : 'top');
+        valignSel.addEventListener('change', (e) => {
+          sl.valign = e.target.value;
+          renderPpt();
+          scheduleAutoSave();
+        });
+
+        const imgBtn = document.createElement('label');
+        imgBtn.className = 'block-ctrl-btn';
+        imgBtn.style.cursor = 'pointer';
+        imgBtn.textContent = sl.image ? 'Bild ändern' : '+ Bild';
+        const imgFileInp = document.createElement('input');
+        imgFileInp.type = 'file';
+        imgFileInp.accept = 'image/*';
+        imgFileInp.hidden = true;
+        imgFileInp.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            sl.image = String(reader.result || '');
+            if (!sl.imgPos) sl.imgPos = 'right';
+            renderPpt();
+            scheduleAutoSave();
+          };
+          reader.readAsDataURL(file);
+        });
+        imgBtn.appendChild(imgFileInp);
+
         leftGrp.append(
           layoutSel,
           fontSel,
           alignSel,
+          valignSel,
           makePptFmtBtn('B', 'bold', 'Fett', 'font-weight:700;'),
           makePptFmtBtn('I', 'italic', 'Kursiv', 'font-style:italic;'),
           makePptFmtBtn('U', 'underline', 'Unterstrichen', 'text-decoration:underline;'),
           makePptFmtBtn('S', 'strikeThrough', 'Durchgestrichen', 'text-decoration:line-through;'),
-          inlineFontSel
+          inlineFontSel,
+          imgBtn
         );
+
+        if (sl.image) {
+          const posSel = document.createElement('select');
+          posSel.title = 'Bildposition';
+          posSel.innerHTML = '<option value="right">Bild: Rechts</option><option value="left">Bild: Links</option><option value="bottom">Bild: Unten</option>';
+          posSel.value = sl.imgPos || 'right';
+          posSel.addEventListener('change', (e) => {
+            sl.imgPos = e.target.value;
+            renderPpt();
+            scheduleAutoSave();
+          });
+          const rmImg = document.createElement('button');
+          rmImg.type = 'button';
+          rmImg.className = 'block-ctrl-btn';
+          rmImg.textContent = 'Bild ×';
+          rmImg.addEventListener('click', () => {
+            sl.image = '';
+            renderPpt();
+            scheduleAutoSave();
+          });
+          leftGrp.append(posSel, rmImg);
+        }
 
         // 5 Theme color swatches
         ['light', 'cream', 'tinted', 'slate', 'dark'].forEach((t) => {
@@ -1899,7 +1956,8 @@
         stageWrap.className = 'ppt-stage-wrap';
 
         const stage = document.createElement('div');
-        stage.className = `ppt-stage layout-${sl.layout || 'standard'} theme-${sl.theme || 'light'} font-${sl.font || 'sans'} align-${sl.align || 'left'}`;
+        const vAlign = sl.valign || (sl.layout === 'title' ? 'center' : 'top');
+        stage.className = `ppt-stage layout-${sl.layout || 'standard'} theme-${sl.theme || 'light'} font-${sl.font || 'sans'} align-${sl.align || 'left'} valign-${vAlign}`;
 
         const titleInp = document.createElement('input');
         titleInp.type = 'text';
@@ -1983,7 +2041,29 @@
           colsGrid.append(bodyTa, rightTa);
           stage.appendChild(colsGrid);
         } else {
-          stage.append(titleInp, subInp, bodyTa);
+          if (sl.image && (sl.imgPos || 'right') !== 'bottom') {
+            const splitGrid = document.createElement('div');
+            splitGrid.className = 'ppt-split-grid';
+            const textSide = document.createElement('div');
+            textSide.append(titleInp, subInp, bodyTa);
+            const imgEl = document.createElement('img');
+            imgEl.src = sl.image;
+            imgEl.className = 'ix-slide-img';
+            if (sl.imgPos === 'left') {
+              splitGrid.append(imgEl, textSide);
+            } else {
+              splitGrid.append(textSide, imgEl);
+            }
+            stage.appendChild(splitGrid);
+          } else {
+            stage.append(titleInp, subInp, bodyTa);
+            if (sl.image) {
+              const imgEl = document.createElement('img');
+              imgEl.src = sl.image;
+              imgEl.className = 'ix-slide-img-bottom';
+              stage.appendChild(imgEl);
+            }
+          }
         }
 
         stageWrap.appendChild(stage);

@@ -1719,7 +1719,8 @@
         const layout = s.layout || 'standard';
         const theme = s.theme || 'light';
 
-        stage.className = `ix-slide-stage layout-${layout} theme-${theme}${s.font ? ` font-${s.font}` : ''}${s.align ? ` align-${s.align}` : ''}`;
+        const vAlign = s.valign || (layout === 'title' ? 'center' : 'top');
+        stage.className = `ix-slide-stage layout-${layout} theme-${theme}${s.font ? ` font-${s.font}` : ''}${s.align ? ` align-${s.align}` : ''} valign-${vAlign}`;
         stage.innerHTML = '';
 
         const textCol = document.createElement('div');
@@ -1764,9 +1765,9 @@
           }
         }
 
-        if (layout === 'split' && s.image) {
+        if (s.image && (layout === 'split' || (s.imgPos || 'right') !== 'bottom')) {
           const split = document.createElement('div');
-          split.className = 'ix-slide-split';
+          split.className = `ix-slide-split${s.imgPos === 'left' ? ' img-left' : ''}`;
           const img = document.createElement('img');
           img.className = 'ix-slide-img';
           img.src = s.image;
@@ -1786,6 +1787,13 @@
           stage.appendChild(cols);
         } else {
           stage.appendChild(textCol);
+          if (s.image) {
+            const img = document.createElement('img');
+            img.className = 'ix-slide-img-bottom';
+            img.src = s.image;
+            img.alt = s.title || 'Folienbild';
+            stage.appendChild(img);
+          }
         }
 
         const num = document.createElement('span');

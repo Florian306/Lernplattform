@@ -1782,6 +1782,33 @@ body.focus-mode .reading-progress-track {
   border-radius: 3px;
 }
 
+.ix-slide-stage.valign-top,
+.ppt-stage.valign-top { justify-content: flex-start; }
+
+.ix-slide-stage.valign-center,
+.ppt-stage.valign-center { justify-content: center; }
+
+.ix-slide-stage.valign-bottom,
+.ppt-stage.valign-bottom { justify-content: flex-end; }
+
+.ix-slide-split.img-left {
+  direction: rtl;
+}
+
+.ix-slide-split.img-left > * {
+  direction: ltr;
+}
+
+.ix-slide-img-bottom {
+  display: block;
+  max-width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  margin: 1rem auto 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+}
+
 .ix-slide-subtitle {
   margin: -0.45rem 0 0.9rem 0;
   font-size: 0.95rem;
