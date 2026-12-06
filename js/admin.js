@@ -599,6 +599,7 @@
       chart: 'Statistik-Diagramm (Chart.js)',
       plotter: 'Funktionsplotter (Interaktiv)',
       graph_quiz: 'Graph-Übung (Interaktiv mit Prüfung)',
+      image_labels: 'Bild beschriften / Hotspots',
       geometry: 'Tangente & Kurve (Interaktiv)',
       mermaid: 'Fluss- / Baumdiagramm (Mermaid)',
       three3d: '3D-Körper (Drehbar)',
@@ -1032,6 +1033,113 @@
           createInputField(p2Lbl, String(block.targetB ?? -1), (v) => (block.targetB = Number(v.replace(',', '.')) || 0))
         );
         card.appendChild(paramRow);
+      } else if (block.type === 'image_labels') {
+        if (!Array.isArray(block.pins)) block.pins = [];
+        card.appendChild(createInputField('Titel der Übung', block.title || '', (v) => (block.title = v), 'z. B. Aufbau der Zelle beschriften'));
+
+        const modeWrap = document.createElement('div');
+        modeWrap.className = 'form-field';
+        const mLbl = document.createElement('label');
+        mLbl.textContent = 'Modus';
+        const mSel = document.createElement('select');
+        mSel.innerHTML =
+          '<option value="quiz">Quiz: Lernende müssen die Punkte beschriften (mit Prüfung & Punkten)</option><option value="info">Info: Interaktive Hotspots zum Anklicken</option>';
+        mSel.value = block.labelMode || 'quiz';
+        mSel.addEventListener('change', (e) => {
+          block.labelMode = e.target.value;
+          scheduleAutoSave();
+        });
+        modeWrap.append(mLbl, mSel);
+        card.appendChild(modeWrap);
+
+        const uploadWrap = document.createElement('div');
+        uploadWrap.className = 'form-field';
+        const uLbl = document.createElement('label');
+        uLbl.textContent = 'Bild vom PC hochladen (danach direkt ins Bild klicken, um Punkte zu setzen)';
+        const fInp = document.createElement('input');
+        fInp.type = 'file';
+        fInp.accept = 'image/*';
+        fInp.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            block.src = String(reader.result || '');
+            renderBlocks(blocks);
+            scheduleAutoSave();
+          };
+          reader.readAsDataURL(file);
+        });
+        uploadWrap.append(uLbl, fInp);
+        card.appendChild(uploadWrap);
+
+        if (block.src) {
+          const stage = document.createElement('div');
+          stage.className = 'img-label-stage';
+          stage.style.cursor = 'crosshair';
+
+          const img = document.createElement('img');
+          img.src = block.src;
+          img.alt = 'Klicken zum Punkt setzen';
+          stage.appendChild(img);
+
+          block.pins.forEach((pin, idx) => {
+            const dot = document.createElement('span');
+            dot.className = 'img-pin';
+            dot.style.left = `${pin.x}%`;
+            dot.style.top = `${pin.y}%`;
+            dot.textContent = String(idx + 1);
+            stage.appendChild(dot);
+          });
+
+          stage.addEventListener('click', (e) => {
+            const rect = img.getBoundingClientRect();
+            const x = Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10;
+            const y = Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10;
+            if (x < 0 || x > 100 || y < 0 || y > 100) return;
+            block.pins.push({ x, y, label: '', info: '' });
+            renderBlocks(blocks);
+            scheduleAutoSave();
+          });
+
+          card.appendChild(stage);
+
+          block.pins.forEach((pin, idx) => {
+            const row = document.createElement('div');
+            row.className = 'pair-editor-row';
+
+            const lblInp = document.createElement('input');
+            lblInp.type = 'text';
+            lblInp.value = pin.label || '';
+            lblInp.placeholder = `Punkt ${idx + 1}: Begriff (Lösung)`;
+            lblInp.addEventListener('input', (e) => {
+              pin.label = e.target.value;
+              scheduleAutoSave();
+            });
+
+            const infoInp = document.createElement('input');
+            infoInp.type = 'text';
+            infoInp.value = pin.info || '';
+            infoInp.placeholder = 'Optionale Erklärung (für Info-Modus)';
+            infoInp.addEventListener('input', (e) => {
+              pin.info = e.target.value;
+              scheduleAutoSave();
+            });
+
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'block-ctrl-btn';
+            del.textContent = '×';
+            del.addEventListener('click', () => {
+              block.pins.splice(idx, 1);
+              renderBlocks(blocks);
+              scheduleAutoSave();
+            });
+
+            row.append(lblInp, infoInp, del);
+            card.appendChild(row);
+          });
+        }
       } else if (block.type === 'geometry') {
         card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Tangente & Steigung erkunden'));
         const fnWrap = document.createElement('div');
@@ -2268,7 +2376,7 @@
   function updateDidacticBar(blocks) {
     if (!dom.edDidacticBar) return;
     const count = blocks.length;
-    const hasExercise = blocks.some((b) => b.type === 'h5p' || b.type === 'graph_quiz');
+    const hasExercise = blocks.some((b) => b.type === 'h5p' || b.type === 'graph_quiz' || b.type === 'image_labels');
     const textAll = blocks
       .map((b) => [b.text, b.itemsText, b.left, b.right, b.code].filter(Boolean).join(' '))
       .join(' ');
@@ -2674,7 +2782,8 @@
         if (type === 'video') blocks.push({ type: 'video', src: '', caption: '' });
         if (type === 'chart') blocks.push({ type: 'chart', chartType: 'bar', title: '', dataText: 'x = 0: 2\nx = 1: 5\nx = 2: 8\nx = 3: 11' });
         if (type === 'plotter') blocks.push({ type: 'plotter', title: 'Funktionsgraph erkunden', mode: 'linear' });
-        if (type === 'graph_quiz') blocks.push({ type: 'graph_quiz', title: 'Gerade einstellen', quizMode: 'match_graph', targetM: 2, targetB: -1 });
+        if (type === 'graph_quiz') blocks.push({ type: 'graph_quiz', title: 'Gerade einstellen', quizMode: 'match_graph', fnType: 'linear', targetM: 2, targetB: -1 });
+        if (type === 'image_labels') blocks.push({ type: 'image_labels', title: 'Bild beschriften', labelMode: 'quiz', src: '', pins: [] });
         if (type === 'geometry') blocks.push({ type: 'geometry', title: 'Tangente & Ableitung erkunden', fn: 'parabola' });
         if (type === 'mermaid') {
           blocks.push({

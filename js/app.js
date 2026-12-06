@@ -993,6 +993,8 @@
         wrapper.appendChild(createInteractivePlotterElement(block));
       } else if (block.type === 'graph_quiz') {
         wrapper.appendChild(createGraphQuizElement(block));
+      } else if (block.type === 'image_labels') {
+        wrapper.appendChild(createImageLabelsElement(block));
       } else if (block.type === 'geometry') {
         wrapper.appendChild(createTangentGeometryElement(block));
       } else if (block.type === 'mermaid' && block.code) {
@@ -2518,6 +2520,139 @@
 
     render3D();
     return wrap;
+  }
+
+  function createImageLabelsElement(block) {
+    const mode = block.labelMode || 'quiz';
+    const pins = Array.isArray(block.pins) ? block.pins : [];
+
+    const box = document.createElement('div');
+    box.className = 'inline-h5p-block';
+
+    const header = document.createElement('div');
+    header.className = 'inline-h5p-header';
+    const title = document.createElement('h3');
+    title.className = 'inline-h5p-title';
+    title.textContent = block.title || 'Bild beschriften';
+    const badge = document.createElement('span');
+    badge.className = 'inline-h5p-badge';
+    badge.textContent = mode === 'quiz' ? 'Bild-Quiz' : 'Bild-Hotspots';
+    header.append(title, badge);
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'inline-h5p-body';
+
+    if (!block.src) {
+      const hint = document.createElement('p');
+      hint.className = 'h5p-placeholder-text';
+      hint.textContent = 'Lade im Admin-Editor ein Bild hoch und setze Punkte darauf.';
+      body.appendChild(hint);
+      box.appendChild(body);
+      return box;
+    }
+
+    const stage = document.createElement('div');
+    stage.className = 'img-label-stage';
+    const img = document.createElement('img');
+    img.src = block.src;
+    img.alt = block.title || 'Interaktives Bild';
+    stage.appendChild(img);
+
+    const pinBtns = [];
+    const inputs = [];
+    const infoBox = document.createElement('div');
+    infoBox.className = 'callout-block';
+    infoBox.style.marginTop = '0.75rem';
+    infoBox.style.marginBottom = '0';
+    infoBox.hidden = true;
+
+    pins.forEach((pin, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'img-pin';
+      btn.style.left = `${pin.x}%`;
+      btn.style.top = `${pin.y}%`;
+      btn.textContent = String(idx + 1);
+      btn.addEventListener('click', () => {
+        pinBtns.forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        if (mode === 'quiz' && inputs[idx]) {
+          inputs[idx].focus();
+        } else if (mode === 'info') {
+          infoBox.hidden = false;
+          infoBox.innerHTML = '';
+          const st = document.createElement('strong');
+          st.textContent = `${idx + 1}. ${pin.label || 'Punkt'}`;
+          infoBox.appendChild(st);
+          if (pin.info) {
+            infoBox.appendChild(document.createElement('br'));
+            infoBox.appendChild(document.createTextNode(pin.info));
+          }
+        }
+      });
+      pinBtns.push(btn);
+      stage.appendChild(btn);
+    });
+
+    body.appendChild(stage);
+
+    if (mode === 'quiz' && pins.length > 0) {
+      const grid = document.createElement('div');
+      grid.className = 'img-label-inputs';
+
+      pins.forEach((pin, idx) => {
+        const row = document.createElement('div');
+        row.className = 'img-label-row';
+        const num = document.createElement('span');
+        num.className = 'img-label-num';
+        num.textContent = String(idx + 1);
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'ix-blank-input';
+        inp.style.width = '100%';
+        inp.placeholder = `Begriff für Punkt ${idx + 1}`;
+        inputs.push(inp);
+        row.append(num, inp);
+        grid.appendChild(row);
+      });
+      body.appendChild(grid);
+
+      const actions = document.createElement('div');
+      actions.className = 'ix-actions';
+      const checkBtn = document.createElement('button');
+      checkBtn.type = 'button';
+      checkBtn.className = 'btn-secondary';
+      checkBtn.textContent = 'Überprüfen';
+      const fb = document.createElement('span');
+      fb.className = 'ix-feedback';
+
+      checkBtn.addEventListener('click', () => {
+        let right = 0;
+        pins.forEach((pin, idx) => {
+          const ok = inputs[idx].value.trim().toLowerCase() === (pin.label || '').trim().toLowerCase();
+          inputs[idx].classList.toggle('is-correct', ok);
+          inputs[idx].classList.toggle('is-wrong', !ok);
+          pinBtns[idx].classList.toggle('is-wrong', !ok);
+          if (ok) right++;
+        });
+        const allRight = right === pins.length;
+        fb.className = `ix-feedback ${allRight ? 'is-ok' : 'is-err'}`;
+        fb.textContent = allRight ? 'Alle Punkte richtig beschriftet!' : `${right} von ${pins.length} richtig.`;
+        if (allRight) awardActiveLesson();
+      });
+
+      actions.append(checkBtn, fb);
+      body.appendChild(actions);
+    } else if (mode === 'info') {
+      const hint = document.createElement('p');
+      hint.className = 'h5p-placeholder-text';
+      hint.textContent = 'Klicke auf einen nummerierten Punkt im Bild, um die Erklärung anzuzeigen.';
+      body.append(hint, infoBox);
+    }
+
+    box.appendChild(body);
+    return box;
   }
 
   function createGraphQuizElement(block) {
