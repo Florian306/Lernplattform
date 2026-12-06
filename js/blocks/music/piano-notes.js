@@ -29,46 +29,47 @@
     'a-Moll': ['A4', 'C5', 'E4']
   };
 
-  // Shared acoustic-like piano synth (harmonics + lowpass envelope)
+  // Shared crystal-clear piano synth (per-harmonic decay + dynamics compressor)
   let audioCtx = null;
-  function playPianoNote(freq, startOffset = 0, dur = 1.1, vol = 0.24) {
+  let compressor = null;
+  function playPianoNote(freq, startOffset = 0, dur = 1.3, vol = 0.28) {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
+      if (!audioCtx) {
+        audioCtx = new AC();
+        compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-14, audioCtx.currentTime);
+        compressor.knee.setValueAtTime(18, audioCtx.currentTime);
+        compressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+        compressor.connect(audioCtx.destination);
+      }
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const t0 = audioCtx.currentTime + startOffset;
 
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(Math.min(4200, freq * 8), t0);
-      filter.frequency.exponentialRampToValueAtTime(Math.max(600, freq * 2.2), t0 + dur * 0.85);
-
-      const master = audioCtx.createGain();
-      master.gain.setValueAtTime(0.0001, t0);
-      master.gain.linearRampToValueAtTime(vol, t0 + 0.008);
-      master.gain.exponentialRampToValueAtTime(vol * 0.38, t0 + 0.22);
-      master.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-
-      filter.connect(master);
-      master.connect(audioCtx.destination);
-
       const harmonics = [
-        { mult: 1, gain: 1.0 },
-        { mult: 2, gain: 0.42 },
-        { mult: 3, gain: 0.2 },
-        { mult: 4, gain: 0.09 }
+        { mult: 1, gain: 1.0, decay: dur },
+        { mult: 2, gain: 0.45, decay: dur * 0.72 },
+        { mult: 3, gain: 0.22, decay: dur * 0.5 },
+        { mult: 4, gain: 0.10, decay: dur * 0.34 },
+        { mult: 5, gain: 0.04, decay: dur * 0.22 }
       ];
+
       harmonics.forEach((h) => {
         const osc = audioCtx.createOscillator();
         const g = audioCtx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq * h.mult, t0);
-        g.gain.setValueAtTime(h.gain, t0);
+
+        const peak = vol * h.gain * 0.65;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(peak, t0 + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(0.08, h.decay));
+
         osc.connect(g);
-        g.connect(filter);
+        g.connect(compressor);
         osc.start(t0);
-        osc.stop(t0 + dur + 0.04);
+        osc.stop(t0 + Math.max(0.1, h.decay) + 0.03);
       });
     } catch (_) { /* ignore audio errors */ }
   }
