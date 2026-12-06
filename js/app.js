@@ -2602,8 +2602,8 @@
     prompt.className = 'ix-question';
     prompt.textContent =
       mode === 'match_graph'
-        ? `Stelle die Gerade so ein, dass sie zu ${fmtFormula(targetM, targetB)} passt:`
-        : 'Lies die Steigung m und den y-Achsenabschnitt b aus dem Graphen ab:';
+        ? `Stelle den Graphen so ein, dass er zu ${fmtFormula(targetM, targetB)} passt:`
+        : `Lies ${fnMeta.p1Name} und ${fnMeta.p2Name} aus dem Graphen ab:`;
     body.appendChild(prompt);
 
     const svgNS = 'http://www.w3.org/2000/svg';
@@ -2783,7 +2783,7 @@
       fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
       fb.textContent = ok
         ? `Richtig! ${fmtFormula(targetM, targetB)} stimmt exakt.`
-        : 'Noch nicht ganz — prüfe Steigung m und y-Achsenabschnitt b.';
+        : `Noch nicht ganz — prüfe ${fnMeta.p1Name} und ${fnMeta.p2Name}.`;
       if (ok) awardActiveLesson();
     });
 
