@@ -500,6 +500,7 @@
       const sel = document.createElement('select');
       sel.innerHTML =
         '<option value="bisector">Mittelsenkrechte (Strecke + 2 Zirkelkreise + Senkrechte)</option>' +
+        '<option value="triangle_sss">Dreieck konstruieren (SSS: 3 Seitenlängen a, b, c in cm)</option>' +
         '<option value="segment_len">Strecke mit Ziel-Länge (in cm)</option>' +
         '<option value="circle_rad">Kreis mit Ziel-Radius r (in cm)</option>' +
         '<option value="free">Freies Zeichnen (ohne Prüfung)</option>';
@@ -520,6 +521,16 @@
             (v) => (block.targetValue = Number(v.replace(',', '.')) || 4)
           )
         );
+      } else if (sel.value === 'triangle_sss') {
+        const triRow = document.createElement('div');
+        triRow.className = 'pair-editor-row';
+        triRow.style.gridTemplateColumns = '1fr 1fr 1fr';
+        triRow.append(
+          helpers.createInputField('Seite a (cm)', String(block.sideA ?? 5), (v) => (block.sideA = Number(v.replace(',', '.')) || 5)),
+          helpers.createInputField('Seite b (cm)', String(block.sideB ?? 4), (v) => (block.sideB = Number(v.replace(',', '.')) || 4)),
+          helpers.createInputField('Seite c (cm)', String(block.sideC ?? 3), (v) => (block.sideC = Number(v.replace(',', '.')) || 3))
+        );
+        card.appendChild(triRow);
       }
     },
     renderPlayer(block, blockKey, ctx) {
@@ -813,6 +824,30 @@
             const targetCm = Number(block.targetValue ?? 2.5);
             ok = circs.some((c) => Math.abs(c.r / 40 - targetCm) <= 0.25);
             msg = ok ? `Kreis mit Radius r = ${targetCm} cm richtig konstruiert!` : `Noch keinen Kreis mit r = ${targetCm} cm (±0,25 cm) gefunden.`;
+          } else if (checkMode === 'triangle_sss') {
+            const targetSides = [
+              Number(block.sideA ?? 5),
+              Number(block.sideB ?? 4),
+              Number(block.sideC ?? 3)
+            ].sort((x, y) => x - y);
+            const drawnLens = segs
+              .map((s) => Math.hypot(s.x2 - s.x1, s.y2 - s.y1) / 40)
+              .sort((x, y) => x - y);
+
+            // Match each target side greedily within ±0.25 cm
+            const used = new Set();
+            let matched = 0;
+            targetSides.forEach((tLen) => {
+              const idx = drawnLens.findIndex((dLen, i) => !used.has(i) && Math.abs(dLen - tLen) <= 0.25);
+              if (idx >= 0) {
+                used.add(idx);
+                matched++;
+              }
+            });
+            ok = matched === 3;
+            msg = ok
+              ? `Dreieck (${targetSides.join(' cm, ')} cm) perfekt konstruiert!`
+              : `${matched} von 3 Seitenlängen (${targetSides.join(' / ')} cm) stimmen bereits.`;
           } else if (checkMode === 'bisector') {
             // Check: at least 2 segments (base + perpendicular) and 2 circles of similar radius
             const hasTwoCircles = circs.length >= 2;
@@ -867,8 +902,29 @@
         draw();
       });
 
-      actions.append(undoBtn, clearBtn, info);
-      body.appendChild(actions);
+      const helpBtn = document.createElement('button');
+      helpBtn.type = 'button';
+      helpBtn.className = 'sidebar-toggle';
+      helpBtn.textContent = '? Anleitung';
+      const helpBox = document.createElement('div');
+      helpBox.className = 'callout-block';
+      helpBox.style.marginTop = '0.9rem';
+      helpBox.style.marginBottom = '0';
+      helpBox.hidden = true;
+      const guides = {
+        bisector:
+          '<strong>So konstruierst du eine Mittelsenkrechte:</strong><br>1. Zeichne mit dem <strong>Lineal</strong> eine Strecke AB.<br>2. Wähle den <strong>Zirkel</strong>, stich in A ein und ziehe einen Kreis (Radius größer als halbe Strecke).<br>3. Stich in B ein und ziehe einen <strong>gleich großen</strong> Kreis.<br>4. Verbinde die beiden Schnittpunkte der Kreise mit dem <strong>Lineal</strong>.',
+        triangle_sss:
+          `<strong>So konstruierst du ein Dreieck (SSS):</strong><br>1. Zeichne zuerst eine Seite (z. B. ${block.sideA ?? 5} cm) mit dem <strong>Lineal</strong>.<br>2. Ziehe mit dem <strong>Zirkel</strong> um den linken Endpunkt einen Kreis mit Radius ${block.sideB ?? 4} cm.<br>3. Ziehe um den rechten Endpunkt einen Kreis mit Radius ${block.sideC ?? 3} cm.<br>4. Verbinde beide Endpunkte mit dem <strong>Schnittpunkt</strong> der Kreise!`,
+        segment_len: `Wähle das <strong>Lineal</strong>, klicke den Startpunkt an und ziehe bis genau <strong>${block.targetValue ?? 4} cm</strong> angezeigt wird.`,
+        circle_rad: `Wähle den <strong>Zirkel</strong>, klicke den Mittelpunkt an und ziehe bis genau <strong>r = ${block.targetValue ?? 2.5} cm</strong> angezeigt wird.`,
+        free: 'Nutze Punkt, Lineal und Zirkel frei. 2 Gitterkästchen entsprechen genau 1,0 cm.'
+      };
+      helpBox.innerHTML = guides[checkMode] || guides.free;
+      helpBtn.addEventListener('click', () => (helpBox.hidden = !helpBox.hidden));
+
+      actions.append(undoBtn, clearBtn, helpBtn, info);
+      body.append(actions, helpBox);
       box.appendChild(body);
       draw();
       return box;
