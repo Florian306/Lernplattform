@@ -607,6 +607,7 @@
       ortho_quiz: 'Deutsch: Rechtschreibung & Kommasetzung',
       wortfeld: 'Deutsch: Wortfeld & Wortfamilie',
       feldermodell: 'Deutsch: Feldermodell (Vorfeld / Satzklammer)',
+      sentence_transform: 'Deutsch: Satz schreiben & korrigieren',
       geometry: 'Tangente & Kurve (Interaktiv)',
       mermaid: 'Fluss- / Baumdiagramm (Mermaid)',
       three3d: '3D-Körper (Drehbar)',
@@ -1087,6 +1088,56 @@
         card.appendChild(createInputField('3. Mittelfeld (MF)', block.mf || '', (v) => (block.mf = v)));
         card.appendChild(createInputField('4. Rechte Satzklammer (RSK)', block.rsk || '', (v) => (block.rsk = v)));
         card.appendChild(createInputField('5. Nachfeld (NF) — optional leer lassen', block.nf || '', (v) => (block.nf = v)));
+      } else if (block.type === 'sentence_transform') {
+        card.appendChild(createInputField('Titel der Aufgabe', block.title || '', (v) => (block.title = v), 'z. B. Aktiv in Passiv umformen'));
+
+        const presetRow = document.createElement('div');
+        presetRow.className = 'wp-doc-meta';
+        presetRow.style.marginBottom = '0.65rem';
+        [
+          {
+            label: 'Aktiv → Passiv',
+            prompt: 'Forme den Satz ins Passiv (Präsens) um: „Der Hund jagt die Katze.“',
+            solutions: 'Die Katze wird vom Hund gejagt. / Die Katze wird von dem Hund gejagt.',
+            tip: 'Das Akkusativobjekt („die Katze“) wird zum neuen Subjekt. Nutze „werden“ + Partizip II.'
+          },
+          {
+            label: 'Indirekte Rede',
+            prompt: 'Setze in die indirekte Rede (Konjunktiv I): Er sagt: „Ich habe heute keine Zeit.“',
+            solutions: 'Er sagt, er habe heute keine Zeit. / Er sagt, dass er heute keine Zeit habe.',
+            tip: 'Aus „ich“ wird „er“, aus „habe“ bleibt im Konjunktiv I „habe“.'
+          },
+          {
+            label: 'Präteritum',
+            prompt: 'Setze den Satz ins Präteritum: „Sie schreibt einen langen Brief.“',
+            solutions: 'Sie schrieb einen langen Brief.',
+            tip: '„schreiben“ ist ein starkes Verb (schreiben – schrieb – geschrieben).'
+          }
+        ].forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'inserter-btn';
+          btn.textContent = `Vorlage: ${p.label}`;
+          btn.addEventListener('click', () => {
+            block.prompt = p.prompt;
+            block.solutions = p.solutions;
+            block.tip = p.tip;
+            renderBlocks(blocks);
+            scheduleAutoSave();
+          });
+          presetRow.appendChild(btn);
+        });
+        card.appendChild(presetRow);
+
+        card.appendChild(createTextareaField('Aufgabenstellung / Ausgangssatz', block.prompt || '', (v) => (block.prompt = v)));
+        card.appendChild(
+          createTextareaField(
+            'Korrekte Lösungssätze (mehrere gültige Varianten mit / trennen — Groß-/Kleinschreibung & Satzzeichen werden streng geprüft)',
+            block.solutions || '',
+            (v) => (block.solutions = v)
+          )
+        );
+        card.appendChild(createInputField('Optionaler Tipp', block.tip || '', (v) => (block.tip = v)));
       } else if (block.type === 'definition') {
         card.appendChild(createInputField('Begriff', block.term || '', (v) => (block.term = v), 'z. B. Steigung'));
         card.appendChild(createTextareaField('Definition', block.text || '', (v) => (block.text = v)));
@@ -2684,7 +2735,8 @@
         b.type === 'text_analysis' ||
         b.type === 'ortho_quiz' ||
         b.type === 'wortfeld' ||
-        b.type === 'feldermodell'
+        b.type === 'feldermodell' ||
+        b.type === 'sentence_transform'
     );
     const textAll = blocks
       .map((b) => [b.text, b.itemsText, b.left, b.right, b.code].filter(Boolean).join(' '))
@@ -3118,6 +3170,15 @@
             mf: 'der alte Hund den ganzen Tag',
             rsk: 'geschlafen',
             nf: 'wie ein Stein'
+          });
+        }
+        if (type === 'sentence_transform') {
+          blocks.push({
+            type: 'sentence_transform',
+            title: 'Aktiv in Passiv umformen',
+            prompt: 'Forme den Satz ins Passiv (Präsens) um: „Der Hund jagt die Katze.“',
+            solutions: 'Die Katze wird vom Hund gejagt. / Die Katze wird von dem Hund gejagt.',
+            tip: 'Das Akkusativobjekt („die Katze“) wird zum neuen Subjekt. Nutze „werden“ + Partizip II.'
           });
         }
         if (type === 'definition') blocks.push({ type: 'definition', term: '', text: '' });

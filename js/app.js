@@ -1009,6 +1009,8 @@
         wrapper.appendChild(createWortfeldElement(block));
       } else if (block.type === 'feldermodell') {
         wrapper.appendChild(createFeldermodellElement(block));
+      } else if (block.type === 'sentence_transform') {
+        wrapper.appendChild(createSentenceTransformElement(block));
       } else if (block.type === 'geometry') {
         wrapper.appendChild(createTangentGeometryElement(block));
       } else if (block.type === 'mermaid' && block.code) {
@@ -2534,6 +2536,146 @@
 
     render3D();
     return wrap;
+  }
+
+  function createSentenceTransformElement(block) {
+    const solutions = String(block.solutions || '')
+      .split('/')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const box = document.createElement('div');
+    box.className = 'inline-h5p-block';
+
+    const header = document.createElement('div');
+    header.className = 'inline-h5p-header';
+    const title = document.createElement('h3');
+    title.className = 'inline-h5p-title';
+    title.textContent = block.title || 'Satz umformen';
+    const badge = document.createElement('span');
+    badge.className = 'inline-h5p-badge';
+    badge.textContent = 'Satz schreiben';
+    header.append(title, badge);
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'inline-h5p-body';
+
+    const prompt = document.createElement('p');
+    prompt.className = 'ix-question';
+    prompt.textContent = block.prompt || '';
+    body.appendChild(prompt);
+
+    const ta = document.createElement('textarea');
+    ta.className = 'lesson-notes-input';
+    ta.style.minHeight = '70px';
+    ta.style.marginBottom = '0.9rem';
+    ta.placeholder = 'Schreibe hier deinen vollständigen Satz (auf Groß-/Kleinschreibung und Satzzeichen achten) …';
+    body.appendChild(ta);
+
+    const actions = document.createElement('div');
+    actions.className = 'ix-actions';
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'btn-secondary';
+    checkBtn.textContent = 'Überprüfen & bewerten';
+
+    const tipBtn = block.tip ? document.createElement('button') : null;
+    const tipBox = document.createElement('div');
+    tipBox.className = 'callout-block';
+    tipBox.style.marginTop = '0.85rem';
+    tipBox.style.marginBottom = '0';
+    tipBox.hidden = true;
+    if (tipBtn) {
+      tipBtn.type = 'button';
+      tipBtn.className = 'sidebar-toggle';
+      tipBtn.textContent = '? Tipp';
+      tipBox.textContent = block.tip;
+      tipBtn.addEventListener('click', () => (tipBox.hidden = !tipBox.hidden));
+    }
+
+    const fb = document.createElement('span');
+    fb.className = 'ix-feedback';
+
+    const diffBox = document.createElement('div');
+    diffBox.className = 'st-diff-box';
+    diffBox.hidden = true;
+
+    checkBtn.addEventListener('click', () => {
+      const userText = ta.value.trim().replace(/\s+/g, ' ');
+      if (!userText || solutions.length === 0) return;
+
+      const userWords = userText.split(' ');
+      let bestScore = -1;
+      let bestTarget = solutions[0].split(/\s+/);
+
+      // Pick the solution variant with the highest exact word match
+      solutions.forEach((sol) => {
+        const tWords = sol.split(/\s+/);
+        let score = 0;
+        tWords.forEach((w, i) => {
+          if (userWords[i] === w) score++;
+        });
+        if (score > bestScore) {
+          bestScore = score;
+          bestTarget = tWords;
+        }
+      });
+
+      const maxPts = bestTarget.length;
+      const earnedPts = Math.max(0, bestScore - Math.max(0, userWords.length - bestTarget.length));
+      const allExact = userText === bestTarget.join(' ');
+
+      diffBox.hidden = false;
+      diffBox.innerHTML = '';
+
+      const maxLen = Math.max(bestTarget.length, userWords.length);
+      for (let i = 0; i < maxLen; i++) {
+        if (i > 0) diffBox.appendChild(document.createTextNode(' '));
+        const u = userWords[i];
+        const t = bestTarget[i];
+
+        if (u === t) {
+          const sp = document.createElement('span');
+          sp.className = 'st-word-ok';
+          sp.textContent = u;
+          diffBox.appendChild(sp);
+        } else if (u && t) {
+          const sp = document.createElement('span');
+          sp.className = 'st-word-err';
+          const del = document.createElement('del');
+          del.textContent = u;
+          sp.append(del, document.createTextNode(`→ ${t}`));
+          diffBox.appendChild(sp);
+        } else if (!u && t) {
+          const sp = document.createElement('span');
+          sp.className = 'st-word-miss';
+          sp.textContent = `+ ${t}`;
+          diffBox.appendChild(sp);
+        } else if (u && !t) {
+          const sp = document.createElement('span');
+          sp.className = 'st-word-err';
+          const del = document.createElement('del');
+          del.textContent = u;
+          sp.appendChild(del);
+          diffBox.appendChild(sp);
+        }
+      }
+
+      fb.className = `ix-feedback ${allExact ? 'is-ok' : 'is-err'}`;
+      fb.textContent = allExact
+        ? `Fehlerfrei! ${maxPts} / ${maxPts} Punkten.`
+        : `${earnedPts} / ${maxPts} Punkten — Fehler sind unten markiert.`;
+      if (allExact) awardActiveLesson();
+    });
+
+    actions.append(checkBtn);
+    if (tipBtn) actions.append(tipBtn);
+    actions.append(fb);
+    body.append(actions, diffBox);
+    if (tipBtn) body.appendChild(tipBox);
+    box.appendChild(body);
+    return box;
   }
 
   function createFeldermodellElement(block) {
