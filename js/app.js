@@ -995,6 +995,8 @@
         wrapper.appendChild(createGraphQuizElement(block));
       } else if (block.type === 'image_labels') {
         wrapper.appendChild(createImageLabelsElement(block));
+      } else if (block.type === 'chem_balance') {
+        wrapper.appendChild(createChemBalanceElement(block));
       } else if (block.type === 'geometry') {
         wrapper.appendChild(createTangentGeometryElement(block));
       } else if (block.type === 'mermaid' && block.code) {
@@ -2520,6 +2522,135 @@
 
     render3D();
     return wrap;
+  }
+
+  function createChemBalanceElement(block) {
+    const parseSide = (str) =>
+      String(str || '')
+        .split('+')
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part) => {
+          const m = part.match(/^(\d+)\s+(.+)$/);
+          return m ? { coeff: Number(m[1]), formula: m[2].trim() } : { coeff: 1, formula: part };
+        });
+
+    const formatFormulaHtml = (formula) =>
+      formula
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/([A-Za-z\)])(\d+)/g, '$1<sub>$2</sub>');
+
+    const leftTerms = parseSide(block.left || '2 H2 + 1 O2');
+    const rightTerms = parseSide(block.right || '2 H2O');
+    const allTerms = [...leftTerms, ...rightTerms];
+
+    const box = document.createElement('div');
+    box.className = 'inline-h5p-block';
+
+    const header = document.createElement('div');
+    header.className = 'inline-h5p-header';
+    const title = document.createElement('h3');
+    title.className = 'inline-h5p-title';
+    title.textContent = block.title || 'Reaktionsgleichung ausgleichen';
+    const badge = document.createElement('span');
+    badge.className = 'inline-h5p-badge';
+    badge.textContent = 'Chemie-Übung';
+    header.append(title, badge);
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'inline-h5p-body';
+
+    const prompt = document.createElement('p');
+    prompt.className = 'ix-question';
+    prompt.textContent = 'Trage die passenden Koeffizienten ein (ein leeres Feld steht für 1):';
+    body.appendChild(prompt);
+
+    const eqRow = document.createElement('div');
+    eqRow.className = 'chem-eq-row';
+    const inputs = [];
+
+    const appendSide = (terms) => {
+      terms.forEach((term, i) => {
+        if (i > 0) {
+          const plus = document.createElement('span');
+          plus.textContent = '+';
+          eqRow.appendChild(plus);
+        }
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.min = '1';
+        inp.className = 'chem-coeff-input';
+        inp.placeholder = '1';
+        inp.setAttribute('aria-label', `Koeffizient für ${term.formula}`);
+        inputs.push({ inp, target: term.coeff });
+
+        const fSpan = document.createElement('span');
+        fSpan.innerHTML = formatFormulaHtml(term.formula);
+
+        eqRow.append(inp, fSpan);
+      });
+    };
+
+    appendSide(leftTerms);
+    const arrow = document.createElement('span');
+    arrow.className = 'chem-arrow';
+    arrow.textContent = '⟶';
+    eqRow.appendChild(arrow);
+    appendSide(rightTerms);
+    body.appendChild(eqRow);
+
+    const actions = document.createElement('div');
+    actions.className = 'ix-actions';
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'btn-secondary';
+    checkBtn.textContent = 'Überprüfen';
+    const tipBtn = document.createElement('button');
+    tipBtn.type = 'button';
+    tipBtn.className = 'sidebar-toggle';
+    tipBtn.textContent = '? Tipp';
+    const fb = document.createElement('span');
+    fb.className = 'ix-feedback';
+
+    const tipBox = document.createElement('div');
+    tipBox.className = 'callout-block';
+    tipBox.style.marginTop = '1rem';
+    tipBox.style.marginBottom = '0';
+    tipBox.hidden = true;
+    tipBox.textContent =
+      'Tipp: Auf beiden Seiten des Pfeils muss von jedem Element exakt dieselbe Anzahl an Atomen stehen. Beginne mit dem komplexesten Molekül und gleiche einfache Elemente (wie O₂ oder H₂) zuletzt aus.';
+    tipBtn.addEventListener('click', () => (tipBox.hidden = !tipBox.hidden));
+
+    checkBtn.addEventListener('click', () => {
+      const vals = inputs.map(({ inp }) => (inp.value.trim() === '' ? 1 : Number(inp.value.trim())));
+      const exact = inputs.every(({ target }, i) => vals[i] === target);
+
+      // Check if proportional multiple (e.g. 4, 2, 4 instead of 2, 1, 2)
+      const ratio = vals[0] / allTerms[0].coeff;
+      const isMultiple = !exact && ratio > 1 && Number.isInteger(ratio) && inputs.every(({ target }, i) => vals[i] === target * ratio);
+
+      inputs.forEach(({ inp, target }, i) => {
+        const ok = vals[i] === target;
+        inp.classList.toggle('is-correct', ok);
+        inp.classList.toggle('is-wrong', !ok);
+      });
+
+      fb.className = `ix-feedback ${exact ? 'is-ok' : 'is-err'}`;
+      fb.textContent = exact
+        ? 'Perfekt ausgeglichen!'
+        : isMultiple
+          ? 'Reaktion ist ausgeglichen — du kannst alle Zahlen aber noch durch ' + ratio + ' kürzen!'
+          : 'Noch nicht ausgeglichen — zähle die Atome links und rechts nach.';
+
+      if (exact) awardActiveLesson();
+    });
+
+    actions.append(checkBtn, tipBtn, fb);
+    body.append(actions, tipBox);
+    box.appendChild(body);
+    return box;
   }
 
   function normalizeAnswer(str) {

@@ -600,6 +600,7 @@
       plotter: 'Funktionsplotter (Interaktiv)',
       graph_quiz: 'Graph-Übung (Interaktiv mit Prüfung)',
       image_labels: 'Bild beschriften / Hotspots',
+      chem_balance: 'Chemie: Reaktionsgleichung ausgleichen',
       geometry: 'Tangente & Kurve (Interaktiv)',
       mermaid: 'Fluss- / Baumdiagramm (Mermaid)',
       three3d: '3D-Körper (Drehbar)',
@@ -1189,6 +1190,39 @@
             card.appendChild(row);
           });
         }
+      } else if (block.type === 'chem_balance') {
+        card.appendChild(createInputField('Titel der Übung', block.title || '', (v) => (block.title = v), 'z. B. Knallgasreaktion ausgleichen'));
+
+        const presetRow = document.createElement('div');
+        presetRow.className = 'wp-doc-meta';
+        presetRow.style.marginBottom = '0.65rem';
+        [
+          { label: 'Knallgas', left: '2 H2 + 1 O2', right: '2 H2O' },
+          { label: 'Fotosynthese', left: '6 CO2 + 6 H2O', right: '1 C6H12O6 + 6 O2' },
+          { label: 'Eisenoxid', left: '4 Fe + 3 O2', right: '2 Fe2O3' }
+        ].forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'inserter-btn';
+          btn.textContent = `Vorlage: ${p.label}`;
+          btn.addEventListener('click', () => {
+            block.left = p.left;
+            block.right = p.right;
+            renderBlocks(blocks);
+            scheduleAutoSave();
+          });
+          presetRow.appendChild(btn);
+        });
+        card.appendChild(presetRow);
+
+        const eqRow = document.createElement('div');
+        eqRow.className = 'pair-editor-row';
+        eqRow.style.gridTemplateColumns = '1fr 1fr';
+        eqRow.append(
+          createInputField('Edukte (links, inkl. Lösung z. B. 2 H2 + 1 O2)', block.left || '', (v) => (block.left = v)),
+          createInputField('Produkte (rechts, inkl. Lösung z. B. 2 H2O)', block.right || '', (v) => (block.right = v))
+        );
+        card.appendChild(eqRow);
       } else if (block.type === 'geometry') {
         card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Tangente & Steigung erkunden'));
         const fnWrap = document.createElement('div');
@@ -2425,7 +2459,9 @@
   function updateDidacticBar(blocks) {
     if (!dom.edDidacticBar) return;
     const count = blocks.length;
-    const hasExercise = blocks.some((b) => b.type === 'h5p' || b.type === 'graph_quiz' || b.type === 'image_labels');
+    const hasExercise = blocks.some(
+      (b) => b.type === 'h5p' || b.type === 'graph_quiz' || b.type === 'image_labels' || b.type === 'chem_balance'
+    );
     const textAll = blocks
       .map((b) => [b.text, b.itemsText, b.left, b.right, b.code].filter(Boolean).join(' '))
       .join(' ');
@@ -2833,6 +2869,7 @@
         if (type === 'plotter') blocks.push({ type: 'plotter', title: 'Funktionsgraph erkunden', mode: 'linear' });
         if (type === 'graph_quiz') blocks.push({ type: 'graph_quiz', title: 'Gerade einstellen', quizMode: 'match_graph', fnType: 'linear', targetM: 2, targetB: -1 });
         if (type === 'image_labels') blocks.push({ type: 'image_labels', title: 'Bild beschriften', labelMode: 'quiz', src: '', pins: [] });
+        if (type === 'chem_balance') blocks.push({ type: 'chem_balance', title: 'Reaktionsgleichung ausgleichen', left: '2 H2 + 1 O2', right: '2 H2O' });
         if (type === 'geometry') blocks.push({ type: 'geometry', title: 'Tangente & Ableitung erkunden', fn: 'parabola' });
         if (type === 'mermaid') {
           blocks.push({

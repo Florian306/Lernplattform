@@ -1934,6 +1934,57 @@ body.focus-mode .reading-progress-track {
   font-weight: 700;
 }
 
+/* Chemistry equation balancer */
+.chem-eq-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 1.25rem 1rem;
+  margin-bottom: 1.15rem;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-family: var(--font-reading);
+  font-size: 1.2rem;
+}
+
+.chem-coeff-input {
+  width: 44px;
+  padding: 0.25rem 0.3rem;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.chem-coeff-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.chem-coeff-input.is-correct {
+  border-color: var(--accent);
+  background-color: var(--accent-subtle);
+}
+
+.chem-coeff-input.is-wrong {
+  border-color: #8C2D2D;
+  background-color: #FAF0F0;
+}
+
+.chem-arrow {
+  padding: 0 0.45rem;
+  font-size: 1.35rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
 /* Clean print / PDF worksheet mode */
 @media print {
   .site-header,
