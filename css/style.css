@@ -2217,6 +2217,56 @@ body.focus-mode .reading-progress-track {
   border-color: #8C2D2D;
 }
 
+/* Topological Sentence Model (Feldermodell) */
+.fm-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.fm-col {
+  min-height: 100px;
+  padding: 0.65rem 0.55rem;
+  background-color: var(--bg-page);
+  border: 1.5px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.fm-col.is-bracket {
+  background-color: var(--accent-subtle);
+  border-color: #B4C8BC;
+}
+
+.fm-col.is-dragover {
+  border-color: var(--accent);
+  background-color: var(--accent-subtle);
+}
+
+.fm-col-title {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.fm-col.is-bracket .fm-col-title {
+  color: var(--accent);
+}
+
+@media (max-width: 760px) {
+  .fm-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Clean print / PDF worksheet mode */
 @media print {
   .site-header,

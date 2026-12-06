@@ -606,6 +606,7 @@
       text_analysis: 'Deutsch: Text- & Satzanalyse',
       ortho_quiz: 'Deutsch: Rechtschreibung & Kommasetzung',
       wortfeld: 'Deutsch: Wortfeld & Wortfamilie',
+      feldermodell: 'Deutsch: Feldermodell (Vorfeld / Satzklammer)',
       geometry: 'Tangente & Kurve (Interaktiv)',
       mermaid: 'Fluss- / Baumdiagramm (Mermaid)',
       three3d: '3D-Körper (Drehbar)',
@@ -1040,6 +1041,52 @@
             (v) => (block.badWords = v)
           )
         );
+      } else if (block.type === 'feldermodell') {
+        card.appendChild(createInputField('Titel der Übung', block.title || '', (v) => (block.title = v), 'z. B. Satz im Feldermodell einordnen'));
+
+        const presetRow = document.createElement('div');
+        presetRow.className = 'wp-doc-meta';
+        presetRow.style.marginBottom = '0.65rem';
+        [
+          {
+            label: 'Hauptsatz',
+            vf: 'Heute',
+            lsk: 'hat',
+            mf: 'der alte Hund den ganzen Tag',
+            rsk: 'geschlafen',
+            nf: 'wie ein Stein'
+          },
+          {
+            label: 'Nebensatz',
+            vf: '',
+            lsk: 'weil',
+            mf: 'wir fleißig für die Arbeit',
+            rsk: 'gelernt haben',
+            nf: ''
+          }
+        ].forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'inserter-btn';
+          btn.textContent = `Vorlage: ${p.label}`;
+          btn.addEventListener('click', () => {
+            block.vf = p.vf;
+            block.lsk = p.lsk;
+            block.mf = p.mf;
+            block.rsk = p.rsk;
+            block.nf = p.nf;
+            renderBlocks(blocks);
+            scheduleAutoSave();
+          });
+          presetRow.appendChild(btn);
+        });
+        card.appendChild(presetRow);
+
+        card.appendChild(createInputField('1. Vorfeld (VF) — optional leer lassen', block.vf || '', (v) => (block.vf = v)));
+        card.appendChild(createInputField('2. Linke Satzklammer (LSK)', block.lsk || '', (v) => (block.lsk = v)));
+        card.appendChild(createInputField('3. Mittelfeld (MF)', block.mf || '', (v) => (block.mf = v)));
+        card.appendChild(createInputField('4. Rechte Satzklammer (RSK)', block.rsk || '', (v) => (block.rsk = v)));
+        card.appendChild(createInputField('5. Nachfeld (NF) — optional leer lassen', block.nf || '', (v) => (block.nf = v)));
       } else if (block.type === 'definition') {
         card.appendChild(createInputField('Begriff', block.term || '', (v) => (block.term = v), 'z. B. Steigung'));
         card.appendChild(createTextareaField('Definition', block.text || '', (v) => (block.text = v)));
@@ -2636,7 +2683,8 @@
         b.type === 'calc_quiz' ||
         b.type === 'text_analysis' ||
         b.type === 'ortho_quiz' ||
-        b.type === 'wortfeld'
+        b.type === 'wortfeld' ||
+        b.type === 'feldermodell'
     );
     const textAll = blocks
       .map((b) => [b.text, b.itemsText, b.left, b.right, b.code].filter(Boolean).join(' '))
@@ -3059,6 +3107,17 @@
             baseWord: 'gehen',
             goodWords: 'schleichen, schlendern, rennen, marschieren, stolpern, hüpfen',
             badWords: 'flüstern, sitzen, schlafen'
+          });
+        }
+        if (type === 'feldermodell') {
+          blocks.push({
+            type: 'feldermodell',
+            title: 'Feldermodell bestimmen',
+            vf: 'Heute',
+            lsk: 'hat',
+            mf: 'der alte Hund den ganzen Tag',
+            rsk: 'geschlafen',
+            nf: 'wie ein Stein'
           });
         }
         if (type === 'definition') blocks.push({ type: 'definition', term: '', text: '' });

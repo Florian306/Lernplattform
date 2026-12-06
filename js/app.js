@@ -1007,6 +1007,8 @@
         wrapper.appendChild(createOrthoQuizElement(block));
       } else if (block.type === 'wortfeld') {
         wrapper.appendChild(createWortfeldElement(block));
+      } else if (block.type === 'feldermodell') {
+        wrapper.appendChild(createFeldermodellElement(block));
       } else if (block.type === 'geometry') {
         wrapper.appendChild(createTangentGeometryElement(block));
       } else if (block.type === 'mermaid' && block.code) {
@@ -2532,6 +2534,171 @@
 
     render3D();
     return wrap;
+  }
+
+  function createFeldermodellElement(block) {
+    const fieldDefs = [
+      { key: 'vf', label: 'Vorfeld', bracket: false },
+      { key: 'lsk', label: 'Linke Satzklammer', bracket: true },
+      { key: 'mf', label: 'Mittelfeld', bracket: false },
+      { key: 'rsk', label: 'Rechte Satzklammer', bracket: true },
+      { key: 'nf', label: 'Nachfeld', bracket: false }
+    ];
+
+    const parts = fieldDefs
+      .filter((f) => String(block[f.key] || '').trim().length > 0)
+      .map((f, idx) => ({ cid: `fm-${idx}`, text: String(block[f.key]).trim(), targetKey: f.key }));
+
+    const shuffled = [...parts].sort(() => Math.random() - 0.5);
+    const placed = new Map();
+
+    const box = document.createElement('div');
+    box.className = 'inline-h5p-block';
+
+    const header = document.createElement('div');
+    header.className = 'inline-h5p-header';
+    const title = document.createElement('h3');
+    title.className = 'inline-h5p-title';
+    title.textContent = block.title || 'Feldermodell bestimmen';
+    const badge = document.createElement('span');
+    badge.className = 'inline-h5p-badge';
+    badge.textContent = 'Feldermodell';
+    header.append(title, badge);
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'inline-h5p-body';
+
+    const prompt = document.createElement('p');
+    prompt.className = 'ix-question';
+    prompt.textContent = 'Ziehe die Satzbausteine in die richtigen Felder des topologischen Satzmodells:';
+    body.appendChild(prompt);
+
+    const bank = document.createElement('div');
+    bank.className = 'ix-word-bank';
+    const grid = document.createElement('div');
+    grid.className = 'fm-grid';
+
+    const renderFm = (checked) => {
+      bank.innerHTML = '';
+      shuffled.forEach((p) => {
+        if (placed.has(p.cid)) return;
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'ix-word-chip';
+        chip.draggable = true;
+        chip.textContent = p.text;
+        chip.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', p.cid));
+        chip.addEventListener('click', () => {
+          const emptyCol = fieldDefs.find((f) => ![...placed.values()].includes(f.key));
+          if (emptyCol) {
+            placed.set(p.cid, emptyCol.key);
+            renderFm(false);
+          }
+        });
+        bank.appendChild(chip);
+      });
+
+      grid.innerHTML = '';
+      fieldDefs.forEach((f) => {
+        const col = document.createElement('div');
+        col.className = `fm-col${f.bracket ? ' is-bracket' : ''}`;
+        const colTitle = document.createElement('p');
+        colTitle.className = 'fm-col-title';
+        colTitle.textContent = f.label;
+        col.appendChild(colTitle);
+
+        col.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          col.classList.add('is-dragover');
+        });
+        col.addEventListener('dragleave', () => col.classList.remove('is-dragover'));
+        col.addEventListener('drop', (e) => {
+          e.preventDefault();
+          col.classList.remove('is-dragover');
+          const cid = e.dataTransfer.getData('text/plain');
+          if (cid) {
+            placed.set(cid, f.key);
+            renderFm(false);
+          }
+        });
+
+        shuffled
+          .filter((p) => placed.get(p.cid) === f.key)
+          .forEach((p) => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'ix-word-chip';
+            chip.style.width = '100%';
+            chip.textContent = p.text;
+            if (checked) {
+              const ok = p.targetKey === f.key;
+              chip.style.borderColor = ok ? 'var(--accent)' : '#8C2D2D';
+              chip.style.backgroundColor = ok ? 'var(--accent-subtle)' : '#FAF0F0';
+            }
+            chip.addEventListener('click', () => {
+              placed.delete(p.cid);
+              renderFm(false);
+            });
+            col.appendChild(chip);
+          });
+
+        grid.appendChild(col);
+      });
+    };
+
+    renderFm(false);
+    body.append(bank, grid);
+
+    const actions = document.createElement('div');
+    actions.className = 'ix-actions';
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'btn-secondary';
+    checkBtn.textContent = 'Überprüfen';
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'sidebar-toggle';
+    resetBtn.textContent = 'Zurücksetzen';
+    const helpBtn = document.createElement('button');
+    helpBtn.type = 'button';
+    helpBtn.className = 'sidebar-toggle';
+    helpBtn.textContent = '? Hilfe';
+    const fb = document.createElement('span');
+    fb.className = 'ix-feedback';
+
+    const helpBox = document.createElement('div');
+    helpBox.className = 'callout-block';
+    helpBox.style.marginTop = '1rem';
+    helpBox.style.marginBottom = '0';
+    helpBox.hidden = true;
+    helpBox.innerHTML =
+      '<strong>Tipp zum Feldermodell:</strong><br>' +
+      '• <strong>Linke &amp; Rechte Satzklammer:</strong> Zuerst das gebeugte Verb (oder die Konjunktion im Nebensatz) in die LSK und die restlichen Verbteile in die RSK setzen.<br>' +
+      '• <strong>Vorfeld:</strong> Genau ein Satzglied vor der LSK (im Nebensatz leer).<br>' +
+      '• <strong>Mittelfeld:</strong> Alles zwischen den beiden Satzklammern.<br>' +
+      '• <strong>Nachfeld:</strong> Ausgeklammerte Zusätze oder Vergleiche hinter der RSK.';
+    helpBtn.addEventListener('click', () => (helpBox.hidden = !helpBox.hidden));
+
+    checkBtn.addEventListener('click', () => {
+      renderFm(true);
+      const right = parts.filter((p) => placed.get(p.cid) === p.targetKey).length;
+      const ok = parts.length > 0 && right === parts.length;
+      fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
+      fb.textContent = ok ? 'Perfekt ins Feldermodell eingeordnet!' : `${right} von ${parts.length} Bausteinen im richtigen Feld.`;
+      if (ok) awardActiveLesson();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      placed.clear();
+      fb.textContent = '';
+      renderFm(false);
+    });
+
+    actions.append(checkBtn, resetBtn, helpBtn, fb);
+    body.append(actions, helpBox);
+    box.appendChild(body);
+    return box;
   }
 
   function createWortfeldElement(block) {
