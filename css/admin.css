@@ -1262,6 +1262,40 @@
   color: rgba(255, 255, 255, 0.55);
 }
 
+.symbol-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.6rem 0.85rem;
+  margin: -1.1rem 0 1.5rem 0;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.symbol-bar[hidden] {
+  display: none;
+}
+
+.symbol-btn {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 0.35rem;
+  font-family: var(--font-reading);
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.symbol-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background-color: var(--accent-subtle);
+}
+
 @media (max-width: 720px) {
   .ppt-workspace {
     grid-template-columns: 1fr;
@@ -1274,6 +1308,40 @@
   .ppt-thumb {
     min-width: 110px;
   }
+}
+
+.symbol-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.6rem 0.85rem;
+  margin: -1.1rem 0 1.5rem 0;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.symbol-bar[hidden] {
+  display: none;
+}
+
+.symbol-btn {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 0.35rem;
+  font-family: var(--font-reading);
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.symbol-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background-color: var(--accent-subtle);
 }
 
 @media (max-width: 720px) {

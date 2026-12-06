@@ -126,11 +126,14 @@
                 </div>
                 <div class="wp-doc-actions">
                   <span id="wp-autosave-badge" class="wp-meta-unit">Automatisch gespeichert</span>
+                  <button type="button" id="symbol-bar-toggle" class="sidebar-toggle" title="Mathe- & Sonderzeichen einfügen">Ω Zeichen</button>
                   <button type="button" id="ed-preview-toggle" class="sidebar-toggle">Vorschau</button>
                   <button type="button" id="delete-lesson-btn" class="btn-danger">Löschen</button>
                   <button type="button" id="save-lesson-btn" class="btn-primary">Speichern</button>
                 </div>
               </div>
+
+              <div id="symbol-bar" class="symbol-bar" hidden aria-label="Sonderzeichen einfügen"></div>
 
               <div class="wp-canvas">
                 <input type="text" id="ed-title" class="wp-title-input" placeholder="Titel der Lerneinheit hinzufügen …">
@@ -215,6 +218,18 @@
                       </button>
                       <button type="button" class="wp-inserter-tile" data-add-block="plotter" data-label="Funktionsplotter Graph Koordinatensystem Mathe">
                         <strong>f(x)</strong><span>Funktionsplotter</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile" data-add-block="geometry" data-label="Geometrie Tangente Ableitung Kurve Interaktiv">
+                        <strong>∠</strong><span>Tangente &amp; Kurve</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile" data-add-block="mermaid" data-label="Mermaid Flussdiagramm Baumdiagramm Ablauf">
+                        <strong>⑂</strong><span>Flussdiagramm</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile" data-add-block="three3d" data-label="3D Körper Würfel Pyramide Geometrie">
+                        <strong>⬡</strong><span>3D-Körper</span>
+                      </button>
+                      <button type="button" class="wp-inserter-tile" data-add-block="audio" data-label="Audio Wellenform WaveSurfer Sprache">
+                        <strong>♪</strong><span>Audio-Wellenform</span>
                       </button>
                       <button type="button" class="wp-inserter-tile" data-add-block="table" data-label="Tabelle Daten">
                         <strong>⊞</strong><span>Tabelle</span>

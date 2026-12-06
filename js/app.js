@@ -824,6 +824,14 @@
         wrapper.appendChild(createSvgChartElement(block));
       } else if (block.type === 'plotter') {
         wrapper.appendChild(createInteractivePlotterElement(block));
+      } else if (block.type === 'geometry') {
+        wrapper.appendChild(createTangentGeometryElement(block));
+      } else if (block.type === 'mermaid' && block.code) {
+        wrapper.appendChild(createMermaidElement(block));
+      } else if (block.type === 'three3d') {
+        wrapper.appendChild(create3DSolidElement(block));
+      } else if (block.type === 'audio') {
+        wrapper.appendChild(createWaveSurferElement(block));
       } else if (block.type === 'formula') {
         wrapper.appendChild(createFormulaElement(block));
       } else if (block.type === 'h5p') {
@@ -1871,6 +1879,333 @@
 
   // --- Math & H5P integration hooks ---
 
+  const loadedScripts = new Map();
+
+  function loadScriptOnce(src) {
+    if (loadedScripts.has(src)) return loadedScripts.get(src);
+    const promise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error(`Failed to load ${src}`));
+      document.head.appendChild(s);
+    });
+    loadedScripts.set(src, promise);
+    return promise;
+  }
+
+  function createMermaidElement(block) {
+    const wrap = document.createElement('figure');
+    wrap.className = 'chart-block';
+
+    if (block.title) {
+      const cap = document.createElement('figcaption');
+      cap.className = 'chart-title';
+      cap.textContent = block.title;
+      wrap.appendChild(cap);
+    }
+
+    const target = document.createElement('div');
+    target.style.textAlign = 'center';
+    target.textContent = 'Diagramm wird gerendert …';
+    wrap.appendChild(target);
+
+    loadScriptOnce('assets/libs/mermaid.min.js')
+      .then(async () => {
+        if (!window.mermaid) return;
+        window.mermaid.initialize({
+          startOnLoad: false,
+          theme: 'base',
+          themeVariables: {
+            primaryColor: '#EEF3F0',
+            primaryTextColor: '#1E1E1E',
+            primaryBorderColor: '#2D4A3E',
+            lineColor: '#2D4A3E',
+            secondaryColor: '#FAFAFA',
+            tertiaryColor: '#FFFFFF'
+          }
+        });
+        const id = `mmd-${Math.random().toString(36).slice(2, 9)}`;
+        const { svg } = await window.mermaid.render(id, block.code);
+        target.innerHTML = svg;
+      })
+      .catch(() => {
+        target.textContent = 'Mermaid-Diagramm konnte nicht geladen werden.';
+      });
+
+    return wrap;
+  }
+
+  function createWaveSurferElement(block) {
+    const wrap = document.createElement('div');
+    wrap.className = 'plotter-block';
+
+    const header = document.createElement('div');
+    header.className = 'plotter-header';
+    const title = document.createElement('strong');
+    title.textContent = block.title || 'Hörbeispiel';
+    header.appendChild(title);
+    wrap.appendChild(header);
+
+    if (!block.src) {
+      const hint = document.createElement('p');
+      hint.className = 'h5p-placeholder-text';
+      hint.textContent = 'Trage im Admin-Editor eine Audio-URL (MP3/WAV) ein.';
+      wrap.appendChild(hint);
+      return wrap;
+    }
+
+    const waveEl = document.createElement('div');
+    waveEl.style.marginBottom = '0.85rem';
+    wrap.appendChild(waveEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'ix-actions';
+    const playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.className = 'btn-secondary';
+    playBtn.textContent = '▶ Abspielen';
+    actions.appendChild(playBtn);
+    wrap.appendChild(actions);
+
+    if (block.transcript) {
+      const det = document.createElement('details');
+      det.className = 'ix-accordion-item';
+      det.style.marginTop = '1rem';
+      const sum = document.createElement('summary');
+      sum.textContent = 'Transkript / Aufgabe anzeigen';
+      const p = document.createElement('p');
+      p.textContent = block.transcript;
+      det.append(sum, p);
+      wrap.appendChild(det);
+    }
+
+    loadScriptOnce('assets/libs/wavesurfer.min.js').then(() => {
+      if (!window.WaveSurfer) return;
+      const ws = window.WaveSurfer.create({
+        container: waveEl,
+        waveColor: '#C5D1CA',
+        progressColor: '#2D4A3E',
+        cursorColor: '#1E1E1E',
+        height: 64,
+        barWidth: 2,
+        barGap: 2,
+        url: block.src
+      });
+      playBtn.addEventListener('click', () => ws.playPause());
+      ws.on('play', () => (playBtn.textContent = '❚❚ Pause'));
+      ws.on('pause', () => (playBtn.textContent = '▶ Abspielen'));
+      ws.on('finish', () => (playBtn.textContent = '▶ Abspielen'));
+    });
+
+    return wrap;
+  }
+
+  function createTangentGeometryElement(block) {
+    const fnType = block.fn || 'parabola';
+    const evalFn = (x) =>
+      fnType === 'cubic' ? 0.15 * x * x * x - x : fnType === 'sine' ? 2 * Math.sin(x) : 0.5 * x * x;
+    const evalDeriv = (x) =>
+      fnType === 'cubic' ? 0.45 * x * x - 1 : fnType === 'sine' ? 2 * Math.cos(x) : x;
+
+    let x0 = 1;
+    const wrap = document.createElement('div');
+    wrap.className = 'plotter-block';
+
+    const header = document.createElement('div');
+    header.className = 'plotter-header';
+    const title = document.createElement('strong');
+    title.textContent = block.title || 'Tangente & Steigung';
+    const readout = document.createElement('span');
+    readout.className = 'plotter-formula';
+    header.append(title, readout);
+    wrap.appendChild(header);
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 400 240');
+    svg.setAttribute('class', 'plotter-svg');
+    wrap.appendChild(svg);
+
+    const sliderLabel = document.createElement('label');
+    sliderLabel.className = 'plotter-slider-field';
+    const lblText = document.createElement('span');
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '-4';
+    slider.max = '4';
+    slider.step = '0.2';
+    slider.value = String(x0);
+    sliderLabel.append(lblText, slider);
+    wrap.appendChild(sliderLabel);
+
+    const draw = () => {
+      svg.innerHTML = '';
+      const cx = 200;
+      const cy = 120;
+      const scale = 30;
+
+      for (let x = -6; x <= 6; x++) {
+        const l = document.createElementNS(svgNS, 'line');
+        l.setAttribute('x1', cx + x * scale);
+        l.setAttribute('y1', 0);
+        l.setAttribute('x2', cx + x * scale);
+        l.setAttribute('y2', 240);
+        l.setAttribute('stroke', x === 0 ? '#999' : '#ECECEC');
+        svg.appendChild(l);
+      }
+      for (let y = -3; y <= 3; y++) {
+        const l = document.createElementNS(svgNS, 'line');
+        l.setAttribute('x1', 0);
+        l.setAttribute('y1', cy - y * scale);
+        l.setAttribute('x2', 400);
+        l.setAttribute('y2', cy - y * scale);
+        l.setAttribute('stroke', y === 0 ? '#999' : '#ECECEC');
+        svg.appendChild(l);
+      }
+
+      const pts = [];
+      for (let x = -6.5; x <= 6.5; x += 0.15) {
+        pts.push(`${(cx + x * scale).toFixed(1)},${(cy - evalFn(x) * scale).toFixed(1)}`);
+      }
+      const curve = document.createElementNS(svgNS, 'polyline');
+      curve.setAttribute('fill', 'none');
+      curve.setAttribute('stroke', '#2D4A3E');
+      curve.setAttribute('stroke-width', '2.5');
+      curve.setAttribute('points', pts.join(' '));
+      svg.appendChild(curve);
+
+      const y0 = evalFn(x0);
+      const m = evalDeriv(x0);
+      const tLine = document.createElementNS(svgNS, 'line');
+      tLine.setAttribute('x1', cx + (x0 - 2.5) * scale);
+      tLine.setAttribute('y1', cy - (y0 - 2.5 * m) * scale);
+      tLine.setAttribute('x2', cx + (x0 + 2.5) * scale);
+      tLine.setAttribute('y2', cy - (y0 + 2.5 * m) * scale);
+      tLine.setAttribute('stroke', '#8C2D2D');
+      tLine.setAttribute('stroke-width', '2');
+      tLine.setAttribute('stroke-dasharray', '5,4');
+      svg.appendChild(tLine);
+
+      const dot = document.createElementNS(svgNS, 'circle');
+      dot.setAttribute('cx', cx + x0 * scale);
+      dot.setAttribute('cy', cy - y0 * scale);
+      dot.setAttribute('r', '5');
+      dot.setAttribute('fill', '#8C2D2D');
+      svg.appendChild(dot);
+
+      lblText.textContent = `Berührpunkt verschieben: x₀ = ${x0.toFixed(1)}`;
+      readout.textContent = `f(${x0.toFixed(1)}) = ${y0.toFixed(2)} · Steigung f'(${x0.toFixed(1)}) = ${m.toFixed(2)}`;
+    };
+
+    slider.addEventListener('input', () => {
+      x0 = Number(slider.value);
+      draw();
+    });
+
+    draw();
+    return wrap;
+  }
+
+  function create3DSolidElement(block) {
+    const shapes = {
+      cube: {
+        v: [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],
+        e: [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]
+      },
+      pyramid: {
+        v: [[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1],[0,-1.2,0]],
+        e: [[0,1],[1,2],[2,3],[3,0],[0,4],[1,4],[2,4],[3,4]]
+      },
+      octahedron: {
+        v: [[1.3,0,0],[-1.3,0,0],[0,1.3,0],[0,-1.3,0],[0,0,1.3],[0,0,-1.3]],
+        e: [[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[4,3],[3,5],[5,2]]
+      },
+      prism: {
+        v: [[-1,1,-1],[1,1,-1],[0,-0.8,-1],[-1,1,1],[1,1,1],[0,-0.8,1]],
+        e: [[0,1],[1,2],[2,0],[3,4],[4,5],[5,3],[0,3],[1,4],[2,5]]
+      }
+    };
+
+    const geom = shapes[block.shape] || shapes.cube;
+    const wrap = document.createElement('div');
+    wrap.className = 'plotter-block';
+
+    const header = document.createElement('div');
+    header.className = 'plotter-header';
+    const title = document.createElement('strong');
+    title.textContent = block.title || '3D-Körper';
+    const hint = document.createElement('span');
+    hint.className = 'wp-meta-unit';
+    hint.textContent = 'Mit der Maus ziehen zum Drehen';
+    header.append(title, hint);
+    wrap.appendChild(header);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 440;
+    canvas.height = 240;
+    canvas.className = 'plotter-svg';
+    canvas.style.cursor = 'grab';
+    wrap.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    let rx = 0.45;
+    let ry = 0.65;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    const render3D = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const projected = geom.v.map(([x, y, z]) => {
+        const cy = Math.cos(ry), sy = Math.sin(ry);
+        const cx = Math.cos(rx), sx = Math.sin(rx);
+        const x1 = x * cy - z * sy;
+        const z1 = x * sy + z * cy;
+        const y2 = y * cx - z1 * sx;
+        const z2 = y * sx + z1 * cx;
+        const scale = 240 / (4.2 + z2);
+        return [canvas.width / 2 + x1 * scale, canvas.height / 2 + y2 * scale];
+      });
+
+      ctx.strokeStyle = '#2D4A3E';
+      ctx.lineWidth = 2;
+      geom.e.forEach(([a, b]) => {
+        ctx.beginPath();
+        ctx.moveTo(projected[a][0], projected[a][1]);
+        ctx.lineTo(projected[b][0], projected[b][1]);
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = '#2D4A3E';
+      projected.forEach(([px, py]) => {
+        ctx.beginPath();
+        ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      ry += (e.clientX - lastX) * 0.012;
+      rx += (e.clientY - lastY) * 0.012;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      render3D();
+    });
+    canvas.addEventListener('pointerup', () => (dragging = false));
+
+    render3D();
+    return wrap;
+  }
+
   function createInteractivePlotterElement(block) {
     const isQuad = block.mode === 'quadratic';
     let p1 = isQuad ? 0.5 : 1;
@@ -1994,6 +2329,44 @@
       .map((parts) => ({ label: parts[0].trim(), value: Number(parts[1].trim()) }));
 
     if (points.length === 0) return container;
+
+    // Render with Chart.js (hover tooltips, bar/line/pie/doughnut)
+    const canvas = document.createElement('canvas');
+    canvas.style.maxHeight = '280px';
+    container.appendChild(canvas);
+
+    loadScriptOnce('assets/libs/chart.umd.min.js').then(() => {
+      if (!window.Chart) return;
+      const palette = ['#2D4A3E', '#4F7363', '#7A9B8C', '#A6BFB3', '#C9DAD1', '#595959'];
+      new window.Chart(canvas, {
+        type: block.chartType || 'bar',
+        data: {
+          labels: points.map((p) => p.label),
+          datasets: [
+            {
+              label: block.title || 'Werte',
+              data: points.map((p) => p.value),
+              backgroundColor:
+                block.chartType === 'pie' || block.chartType === 'doughnut' ? palette : '#2D4A3E',
+              borderColor: '#2D4A3E',
+              borderWidth: 2,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: block.chartType === 'pie' || block.chartType === 'doughnut' }
+          }
+        }
+      });
+    });
+
+    return container;
+  }
+
+  function _unusedSvgChartFallback() {
 
     const width = 560;
     const height = 220;

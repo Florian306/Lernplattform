@@ -70,6 +70,8 @@
     edDidacticBar: document.getElementById('ed-didactic-bar'),
     edPreviewToggle: document.getElementById('ed-preview-toggle'),
     edPreviewPane: document.getElementById('editor-preview-pane'),
+    symbolBarToggle: document.getElementById('symbol-bar-toggle'),
+    symbolBar: document.getElementById('symbol-bar'),
     blocksContainer: document.getElementById('blocks-container'),
     inserterToggle: document.getElementById('wp-inserter-toggle'),
     inserterPopover: document.getElementById('wp-inserter-popover'),
@@ -592,8 +594,12 @@
       divider: 'Trennlinie',
       image: 'Bild',
       video: 'Video',
-      chart: 'Diagramm',
+      chart: 'Statistik-Diagramm (Chart.js)',
       plotter: 'Funktionsplotter (Interaktiv)',
+      geometry: 'Tangente & Kurve (Interaktiv)',
+      mermaid: 'Fluss- / Baumdiagramm (Mermaid)',
+      three3d: '3D-Körper (Drehbar)',
+      audio: 'Audio-Wellenform (WaveSurfer)',
       table: 'Tabelle',
       formula: 'LaTeX-Formel',
       h5p: 'H5P-Modul'
@@ -867,7 +873,8 @@
         const lbl = document.createElement('label');
         lbl.textContent = 'Diagrammtyp';
         const sel = document.createElement('select');
-        sel.innerHTML = '<option value="bar">Balkendiagramm</option><option value="line">Liniendiagramm</option>';
+        sel.innerHTML =
+          '<option value="bar">Balkendiagramm</option><option value="line">Liniendiagramm</option><option value="doughnut">Ringdiagramm</option><option value="pie">Kreisdiagramm</option>';
         sel.value = block.chartType || 'bar';
         sel.addEventListener('change', (e) => (block.chartType = e.target.value));
         typeWrap.append(lbl, sel);
@@ -897,6 +904,58 @@
         });
         modeWrap.append(lbl, sel);
         card.appendChild(modeWrap);
+      } else if (block.type === 'geometry') {
+        card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Tangente & Steigung erkunden'));
+        const fnWrap = document.createElement('div');
+        fnWrap.className = 'form-field';
+        const lbl = document.createElement('label');
+        lbl.textContent = 'Kurve (Punkt ist live verschiebbar)';
+        const sel = document.createElement('select');
+        sel.innerHTML =
+          '<option value="parabola">Parabel: f(x) = 0.5 · x²</option><option value="cubic">Kubisch: f(x) = 0.15 · x³ − x</option><option value="sine">Sinus: f(x) = 2 · sin(x)</option>';
+        sel.value = block.fn || 'parabola';
+        sel.addEventListener('change', (e) => { block.fn = e.target.value; scheduleAutoSave(); });
+        fnWrap.append(lbl, sel);
+        card.appendChild(fnWrap);
+      } else if (block.type === 'mermaid') {
+        card.appendChild(createInputField('Diagramm-Titel', block.title || '', (v) => (block.title = v), 'z. B. Entscheidungsbaum'));
+        const presetRow = document.createElement('div');
+        presetRow.className = 'wp-doc-meta';
+        presetRow.style.marginBottom = '0.5rem';
+        [
+          { label: 'Vorlage: Flussdiagramm', code: 'flowchart LR\n  A[Start] --> B{Bedingung?}\n  B -->|Ja| C[Ergebnis 1]\n  B -->|Nein| D[Ergebnis 2]' },
+          { label: 'Vorlage: Baumdiagramm', code: 'flowchart TD\n  Start((Urne)) -->|0.5| R[Rot]\n  Start -->|0.5| B[Blau]\n  R -->|0.5| RR[Rot-Rot]\n  R -->|0.5| RB[Rot-Blau]' }
+        ].forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'inserter-btn';
+          btn.textContent = p.label;
+          btn.addEventListener('click', () => {
+            block.code = p.code;
+            renderBlocks(blocks);
+            scheduleAutoSave();
+          });
+          presetRow.appendChild(btn);
+        });
+        card.appendChild(presetRow);
+        card.appendChild(createTextareaField('Mermaid-Code (einfache Textzeilen)', block.code || '', (v) => (block.code = v)));
+      } else if (block.type === 'three3d') {
+        card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. 3D-Körper drehen'));
+        const shWrap = document.createElement('div');
+        shWrap.className = 'form-field';
+        const lbl = document.createElement('label');
+        lbl.textContent = '3D-Körper auswählen';
+        const sel = document.createElement('select');
+        sel.innerHTML =
+          '<option value="cube">Würfel (Hexaeder)</option><option value="pyramid">Pyramide (quadratisch)</option><option value="octahedron">Oktaeder</option><option value="prism">Dreiecksprisma</option>';
+        sel.value = block.shape || 'cube';
+        sel.addEventListener('change', (e) => { block.shape = e.target.value; scheduleAutoSave(); });
+        shWrap.append(lbl, sel);
+        card.appendChild(shWrap);
+      } else if (block.type === 'audio') {
+        card.appendChild(createInputField('Titel der Hörübungs-Datei', block.title || '', (v) => (block.title = v), 'z. B. Hörverstehen Dialog 1'));
+        card.appendChild(createInputField('Audio-URL (MP3 / WAV / OGG)', block.src || '', (v) => (block.src = v), 'assets/audio/beispiel.mp3'));
+        card.appendChild(createTextareaField('Optionales Transkript / Aufgabe', block.transcript || '', (v) => (block.transcript = v)));
       } else if (block.type === 'table') {
         card.appendChild(
           createTextareaField(
@@ -2241,6 +2300,16 @@
         if (type === 'video') blocks.push({ type: 'video', src: '', caption: '' });
         if (type === 'chart') blocks.push({ type: 'chart', chartType: 'bar', title: '', dataText: 'x = 0: 2\nx = 1: 5\nx = 2: 8\nx = 3: 11' });
         if (type === 'plotter') blocks.push({ type: 'plotter', title: 'Funktionsgraph erkunden', mode: 'linear' });
+        if (type === 'geometry') blocks.push({ type: 'geometry', title: 'Tangente & Ableitung erkunden', fn: 'parabola' });
+        if (type === 'mermaid') {
+          blocks.push({
+            type: 'mermaid',
+            title: 'Ablaufdiagramm',
+            code: 'flowchart LR\n  A[Eingabe] --> B[Verarbeitung]\n  B --> C[Ergebnis]'
+          });
+        }
+        if (type === 'three3d') blocks.push({ type: 'three3d', title: '3D-Körper erkunden', shape: 'cube' });
+        if (type === 'audio') blocks.push({ type: 'audio', title: 'Hörbeispiel', src: '', transcript: '' });
         if (type === 'table') blocks.push({ type: 'table', tableText: 'x | f(x)\n0 | 2\n1 | 5\n2 | 8' });
         if (type === 'formula') blocks.push({ type: 'formula', latex: '', caption: '' });
         if (type === 'h5p') {
@@ -2288,6 +2357,43 @@
     dom.edSubject.addEventListener('change', scheduleAutoSave);
     dom.blocksContainer.addEventListener('input', scheduleAutoSave);
     dom.blocksContainer.addEventListener('change', scheduleAutoSave);
+
+    // Special characters & math symbols toolbar
+    if (dom.symbolBar && dom.symbolBarToggle) {
+      const symbols = [
+        'α', 'β', 'γ', 'δ', 'π', 'Δ', 'Σ', '∫', '√', '∞',
+        '≠', '≈', '≤', '≥', '±', '·', '×', '÷', '°',
+        '∈', '∉', '∅', '⊂', '∪', '∩', '⇒', '⇔', '→', '²', '³'
+      ];
+      let lastFocused = null;
+      document.addEventListener('focusin', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+          lastFocused = e.target;
+        }
+      });
+
+      symbols.forEach((sym) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'symbol-btn';
+        b.textContent = sym;
+        b.addEventListener('mousedown', (e) => e.preventDefault());
+        b.addEventListener('click', () => {
+          if (!lastFocused) return;
+          const start = lastFocused.selectionStart ?? lastFocused.value.length;
+          const end = lastFocused.selectionEnd ?? lastFocused.value.length;
+          lastFocused.value = lastFocused.value.slice(0, start) + sym + lastFocused.value.slice(end);
+          lastFocused.selectionStart = lastFocused.selectionEnd = start + sym.length;
+          lastFocused.dispatchEvent(new Event('input', { bubbles: true }));
+          lastFocused.focus();
+        });
+        dom.symbolBar.appendChild(b);
+      });
+
+      dom.symbolBarToggle.addEventListener('click', () => {
+        dom.symbolBar.hidden = !dom.symbolBar.hidden;
+      });
+    }
 
     if (dom.edPreviewToggle) {
       dom.edPreviewToggle.addEventListener('click', () => {
