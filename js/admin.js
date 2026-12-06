@@ -1083,16 +1083,53 @@
           img.alt = 'Klicken zum Punkt setzen';
           stage.appendChild(img);
 
+          const pinEls = [];
+          let draggingPinIdx = null;
+
           block.pins.forEach((pin, idx) => {
             const dot = document.createElement('span');
             dot.className = 'img-pin';
             dot.style.left = `${pin.x}%`;
             dot.style.top = `${pin.y}%`;
+            dot.style.cursor = 'grab';
+            dot.title = 'Ziehen zum genauen Verschieben';
             dot.textContent = String(idx + 1);
+
+            dot.addEventListener('pointerdown', (e) => {
+              e.stopPropagation();
+              draggingPinIdx = idx;
+              dot.setPointerCapture(e.pointerId);
+              dot.style.cursor = 'grabbing';
+              pinEls.forEach((p) => p.classList.remove('is-active'));
+              dot.classList.add('is-active');
+            });
+
+            dot.addEventListener('pointermove', (e) => {
+              if (draggingPinIdx !== idx) return;
+              const rect = img.getBoundingClientRect();
+              const nx = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10));
+              const ny = Math.max(0, Math.min(100, Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10));
+              pin.x = nx;
+              pin.y = ny;
+              dot.style.left = `${nx}%`;
+              dot.style.top = `${ny}%`;
+            });
+
+            dot.addEventListener('pointerup', (e) => {
+              if (draggingPinIdx !== idx) return;
+              e.stopPropagation();
+              draggingPinIdx = null;
+              dot.style.cursor = 'grab';
+              scheduleAutoSave();
+            });
+
+            dot.addEventListener('click', (e) => e.stopPropagation());
+            pinEls.push(dot);
             stage.appendChild(dot);
           });
 
           stage.addEventListener('click', (e) => {
+            if (e.target.classList.contains('img-pin')) return;
             const rect = img.getBoundingClientRect();
             const x = Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10;
             const y = Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10;
@@ -1108,10 +1145,15 @@
             const row = document.createElement('div');
             row.className = 'pair-editor-row';
 
+            const highlightPin = () => {
+              pinEls.forEach((p, i) => p.classList.toggle('is-active', i === idx));
+            };
+
             const lblInp = document.createElement('input');
             lblInp.type = 'text';
             lblInp.value = pin.label || '';
-            lblInp.placeholder = `Punkt ${idx + 1}: Begriff (Lösung)`;
+            lblInp.placeholder = `Punkt ${idx + 1}: Begriff (Synonyme mit / trennen)`;
+            lblInp.addEventListener('focus', highlightPin);
             lblInp.addEventListener('input', (e) => {
               pin.label = e.target.value;
               scheduleAutoSave();
@@ -1121,6 +1163,7 @@
             infoInp.type = 'text';
             infoInp.value = pin.info || '';
             infoInp.placeholder = 'Optionale Erklärung (für Info-Modus)';
+            infoInp.addEventListener('focus', highlightPin);
             infoInp.addEventListener('input', (e) => {
               pin.info = e.target.value;
               scheduleAutoSave();

@@ -2522,6 +2522,46 @@
     return wrap;
   }
 
+  function normalizeAnswer(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/ß/g, 'ss')
+      .replace(/[-_\s]+/g, '')
+      .trim();
+  }
+
+  function levenshtein(a, b) {
+    const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        dp[i][j] =
+          a[i - 1] === b[j - 1]
+            ? dp[i - 1][j - 1]
+            : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      }
+    }
+    return dp[a.length][b.length];
+  }
+
+  function isSmartMatch(userRaw, targetRaw) {
+    const user = normalizeAnswer(userRaw);
+    if (!user) return { ok: false, typo: false };
+    const variants = String(targetRaw || '')
+      .split('/')
+      .map((v) => normalizeAnswer(v))
+      .filter(Boolean);
+
+    for (const target of variants) {
+      if (user === target) return { ok: true, typo: false };
+      const maxDist = target.length >= 9 ? 2 : target.length >= 5 ? 1 : 0;
+      if (maxDist > 0 && levenshtein(user, target) <= maxDist) {
+        return { ok: true, typo: true };
+      }
+    }
+    return { ok: false, typo: false };
+  }
+
   function createImageLabelsElement(block) {
     const mode = block.labelMode || 'quiz';
     const pins = Array.isArray(block.pins) ? block.pins : [];
@@ -2612,6 +2652,12 @@
         inp.className = 'ix-blank-input';
         inp.style.width = '100%';
         inp.placeholder = `Begriff für Punkt ${idx + 1}`;
+        inp.addEventListener('focus', () => {
+          pinBtns.forEach((b, i) => b.classList.toggle('is-active', i === idx));
+        });
+        inp.addEventListener('blur', () => {
+          pinBtns[idx].classList.remove('is-active');
+        });
         inputs.push(inp);
         row.append(num, inp);
         grid.appendChild(row);
@@ -2629,16 +2675,22 @@
 
       checkBtn.addEventListener('click', () => {
         let right = 0;
+        let typoCount = 0;
         pins.forEach((pin, idx) => {
-          const ok = inputs[idx].value.trim().toLowerCase() === (pin.label || '').trim().toLowerCase();
-          inputs[idx].classList.toggle('is-correct', ok);
-          inputs[idx].classList.toggle('is-wrong', !ok);
-          pinBtns[idx].classList.toggle('is-wrong', !ok);
-          if (ok) right++;
+          const res = isSmartMatch(inputs[idx].value, pin.label);
+          inputs[idx].classList.toggle('is-correct', res.ok);
+          inputs[idx].classList.toggle('is-wrong', !res.ok);
+          pinBtns[idx].classList.toggle('is-wrong', !res.ok);
+          if (res.ok) right++;
+          if (res.typo) typoCount++;
         });
         const allRight = right === pins.length;
         fb.className = `ix-feedback ${allRight ? 'is-ok' : 'is-err'}`;
-        fb.textContent = allRight ? 'Alle Punkte richtig beschriftet!' : `${right} von ${pins.length} richtig.`;
+        fb.textContent = allRight
+          ? typoCount > 0
+            ? 'Alle Punkte richtig! (Kleine Tippfehler wurden toleriert)'
+            : 'Alle Punkte richtig beschriftet!'
+          : `${right} von ${pins.length} richtig.`;
         if (allRight) awardActiveLesson();
       });
 
