@@ -1081,10 +1081,10 @@
           const img = document.createElement('img');
           img.src = block.src;
           img.alt = 'Klicken zum Punkt setzen';
+          img.draggable = false;
           stage.appendChild(img);
 
           const pinEls = [];
-          let draggingPinIdx = null;
 
           block.pins.forEach((pin, idx) => {
             const dot = document.createElement('span');
@@ -1092,35 +1092,41 @@
             dot.style.left = `${pin.x}%`;
             dot.style.top = `${pin.y}%`;
             dot.style.cursor = 'grab';
+            dot.style.touchAction = 'none';
+            dot.draggable = false;
             dot.title = 'Ziehen zum genauen Verschieben';
             dot.textContent = String(idx + 1);
 
             dot.addEventListener('pointerdown', (e) => {
+              e.preventDefault();
               e.stopPropagation();
-              draggingPinIdx = idx;
-              dot.setPointerCapture(e.pointerId);
+              card.draggable = false;
               dot.style.cursor = 'grabbing';
               pinEls.forEach((p) => p.classList.remove('is-active'));
               dot.classList.add('is-active');
-            });
 
-            dot.addEventListener('pointermove', (e) => {
-              if (draggingPinIdx !== idx) return;
-              const rect = img.getBoundingClientRect();
-              const nx = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10));
-              const ny = Math.max(0, Math.min(100, Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10));
-              pin.x = nx;
-              pin.y = ny;
-              dot.style.left = `${nx}%`;
-              dot.style.top = `${ny}%`;
-            });
+              const onMove = (ev) => {
+                const rect = img.getBoundingClientRect();
+                const nx = Math.max(0, Math.min(100, Math.round(((ev.clientX - rect.left) / rect.width) * 1000) / 10));
+                const ny = Math.max(0, Math.min(100, Math.round(((ev.clientY - rect.top) / rect.height) * 1000) / 10));
+                pin.x = nx;
+                pin.y = ny;
+                dot.style.left = `${nx}%`;
+                dot.style.top = `${ny}%`;
+              };
 
-            dot.addEventListener('pointerup', (e) => {
-              if (draggingPinIdx !== idx) return;
-              e.stopPropagation();
-              draggingPinIdx = null;
-              dot.style.cursor = 'grab';
-              scheduleAutoSave();
+              const onUp = () => {
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                window.removeEventListener('pointercancel', onUp);
+                dot.style.cursor = 'grab';
+                card.draggable = true;
+                scheduleAutoSave();
+              };
+
+              window.addEventListener('pointermove', onMove);
+              window.addEventListener('pointerup', onUp);
+              window.addEventListener('pointercancel', onUp);
             });
 
             dot.addEventListener('click', (e) => e.stopPropagation());
