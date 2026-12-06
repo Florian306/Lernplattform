@@ -15,9 +15,9 @@
     { id: 'H5P.Summary', name: 'Summary', category: 'Lernen', desc: 'Die richtige Kernaussage aus mehreren Sätzen auswählen.' },
     { id: 'H5P.Accordion', name: 'Accordion', category: 'Struktur', desc: 'Aufklappbare Abschnitte für Zusatzinfos oder Glossare.' },
     { id: 'H5P.Timeline', name: 'Timeline', category: 'Struktur', desc: 'Vertikaler Zeitstrahl für historische oder fachliche Abläufe.' },
-    { id: 'H5P.DragQuestion', name: 'Drag & Drop (Extern .h5p)', category: 'Interaktiv', desc: 'Komplexe Bild-Drag-&-Drop-Pakete über h5p-standalone.' },
-    { id: 'H5P.InteractiveVideo', name: 'Interactive Video (Extern .h5p)', category: 'Medien', desc: 'Videos mit eingebetteten Fragen über h5p-standalone.' },
-    { id: 'H5P.CoursePresentation', name: 'Course Presentation (Extern .h5p)', category: 'Präsentation', desc: 'Folien mit integrierten Aufgaben über h5p-standalone.' }
+    { id: 'H5P.DragQuestion', name: 'Drag & Drop (Zuordnung)', category: 'Interaktiv', desc: 'Elemente per Drag & Drop den passenden Zielzonen zuordnen.' },
+    { id: 'H5P.InteractiveVideo', name: 'Interactive Video', category: 'Medien', desc: 'Video mit automatischen Haltepunkten und Zwischenfragen.' },
+    { id: 'H5P.CoursePresentation', name: 'Course Presentation', category: 'Präsentation', desc: 'Interaktive Lernfolien zum Durchblättern.' }
   ];
 
   const DEFAULT_ENABLED_H5P = [
@@ -968,6 +968,30 @@
         ]
       };
     }
+    if (moduleId === 'H5P.DragQuestion') {
+      return {
+        items: [
+          { label: 'm > 0', zone: 'Steigend' },
+          { label: 'm < 0', zone: 'Fallend' },
+          { label: 'm = 0', zone: 'Konstant' }
+        ]
+      };
+    }
+    if (moduleId === 'H5P.InteractiveVideo') {
+      return {
+        src: '',
+        checkpoints: [
+          { time: 5, question: 'Was wurde gerade erklärt?', correct: 'Die Steigung m' }
+        ]
+      };
+    }
+    if (moduleId === 'H5P.CoursePresentation') {
+      return {
+        slides: [
+          { title: 'Folie 1: Überblick', content: 'Erkläre hier den ersten Kernpunkt (inkl. $...$ LaTeX).' }
+        ]
+      };
+    }
     if (moduleId === 'H5P.Summary') {
       return {
         prompt: 'Wähle die korrekte Kernaussage:',
@@ -1335,9 +1359,170 @@
       return;
     }
 
+    if (id === 'H5P.DragQuestion') {
+      const wrap = document.createElement('div');
+      wrap.className = 'form-field';
+      const lbl = document.createElement('label');
+      lbl.textContent = 'Zuordnungen (Zieh-Element → Zielzone)';
+      wrap.appendChild(lbl);
+
+      (data.items || []).forEach((item, i) => {
+        const row = document.createElement('div');
+        row.className = 'pair-editor-row';
+
+        const elInp = document.createElement('input');
+        elInp.type = 'text';
+        elInp.value = item.label || '';
+        elInp.placeholder = 'Element (z. B. m > 0)';
+        elInp.addEventListener('input', (e) => (item.label = e.target.value));
+
+        const zoneInp = document.createElement('input');
+        zoneInp.type = 'text';
+        zoneInp.value = item.zone || '';
+        zoneInp.placeholder = 'Zielzone (z. B. Steigend)';
+        zoneInp.addEventListener('input', (e) => (item.zone = e.target.value));
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'block-ctrl-btn';
+        del.textContent = '×';
+        del.addEventListener('click', () => {
+          data.items.splice(i, 1);
+          renderBlocks(allBlocks);
+          scheduleAutoSave();
+        });
+
+        row.append(elInp, zoneInp, del);
+        wrap.appendChild(row);
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'inserter-btn';
+      addBtn.textContent = '+ Zuordnung hinzufügen';
+      addBtn.addEventListener('click', () => {
+        data.items.push({ label: '', zone: '' });
+        renderBlocks(allBlocks);
+        scheduleAutoSave();
+      });
+      wrap.appendChild(addBtn);
+      card.appendChild(wrap);
+      return;
+    }
+
+    if (id === 'H5P.InteractiveVideo') {
+      card.appendChild(createInputField('Video-URL (MP4/WebM)', data.src || '', (v) => (data.src = v), 'assets/video.mp4'));
+      const wrap = document.createElement('div');
+      wrap.className = 'form-field';
+      const lbl = document.createElement('label');
+      lbl.textContent = 'Haltepunkte (Sekunde · Frage · Richtige Antwort · Falsche Antwort)';
+      wrap.appendChild(lbl);
+
+      (data.checkpoints || []).forEach((cp, i) => {
+        const row = document.createElement('div');
+        row.className = 'timeline-editor-row';
+
+        const sec = document.createElement('input');
+        sec.type = 'number';
+        sec.min = '1';
+        sec.value = cp.time || 5;
+        sec.placeholder = 'Sek.';
+        sec.addEventListener('input', (e) => (cp.time = Number(e.target.value) || 1));
+
+        const q = document.createElement('input');
+        q.type = 'text';
+        q.value = cp.question || '';
+        q.placeholder = 'Frage am Haltepunkt';
+        q.addEventListener('input', (e) => (cp.question = e.target.value));
+
+        const ans = document.createElement('input');
+        ans.type = 'text';
+        ans.value = cp.correct || '';
+        ans.placeholder = 'Richtige Antwort';
+        ans.addEventListener('input', (e) => (cp.correct = e.target.value));
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'block-ctrl-btn';
+        del.textContent = '×';
+        del.addEventListener('click', () => {
+          data.checkpoints.splice(i, 1);
+          renderBlocks(allBlocks);
+          scheduleAutoSave();
+        });
+
+        row.append(sec, q, ans, del);
+        wrap.appendChild(row);
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'inserter-btn';
+      addBtn.textContent = '+ Haltepunkt hinzufügen';
+      addBtn.addEventListener('click', () => {
+        data.checkpoints.push({ time: 10, question: '', correct: '', wrong: 'Andere Antwort' });
+        renderBlocks(allBlocks);
+        scheduleAutoSave();
+      });
+      wrap.appendChild(addBtn);
+      card.appendChild(wrap);
+      return;
+    }
+
+    if (id === 'H5P.CoursePresentation') {
+      const wrap = document.createElement('div');
+      wrap.className = 'form-field';
+      const lbl = document.createElement('label');
+      lbl.textContent = 'Folien (Titel & Inhalt — unterstützt $...$ LaTeX)';
+      wrap.appendChild(lbl);
+
+      (data.slides || []).forEach((sl, i) => {
+        const row = document.createElement('div');
+        row.className = 'pair-editor-row';
+
+        const title = document.createElement('input');
+        title.type = 'text';
+        title.value = sl.title || '';
+        title.placeholder = `Folie ${i + 1} Titel`;
+        title.addEventListener('input', (e) => (sl.title = e.target.value));
+
+        const content = document.createElement('input');
+        content.type = 'text';
+        content.value = sl.content || '';
+        content.placeholder = 'Folieninhalt …';
+        content.addEventListener('input', (e) => (sl.content = e.target.value));
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'block-ctrl-btn';
+        del.textContent = '×';
+        del.addEventListener('click', () => {
+          data.slides.splice(i, 1);
+          renderBlocks(allBlocks);
+          scheduleAutoSave();
+        });
+
+        row.append(title, content, del);
+        wrap.appendChild(row);
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'inserter-btn';
+      addBtn.textContent = '+ Folie hinzufügen';
+      addBtn.addEventListener('click', () => {
+        data.slides.push({ title: `Folie ${data.slides.length + 1}`, content: '' });
+        renderBlocks(allBlocks);
+        scheduleAutoSave();
+      });
+      wrap.appendChild(addBtn);
+      card.appendChild(wrap);
+      return;
+    }
+
     card.appendChild(
       createInputField(
-        'Pfad zum entpackten .h5p-Ordner (für externe .h5p-Pakete)',
+        'Pfad zum entpackten .h5p-Ordner (optional)',
         block.h5pJsonPath || '',
         (v) => (block.h5pJsonPath = v),
         'assets/h5p/workspace/meine-uebung'

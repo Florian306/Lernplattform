@@ -1504,6 +1504,226 @@
       return true;
     }
 
+    if (id === 'H5P.DragQuestion' && Array.isArray(data.items) && data.items.length > 0) {
+      const uniqueZones = [...new Set(data.items.map((it) => (it.zone || '').trim()).filter(Boolean))];
+      const bank = document.createElement('div');
+      bank.className = 'ix-word-bank';
+
+      const placedMap = new Map();
+      const shuffled = data.items
+        .map((it, idx) => ({ ...it, cid: `dq-${idx}` }))
+        .sort(() => Math.random() - 0.5);
+
+      const grid = document.createElement('div');
+      grid.className = 'ix-zones-grid';
+
+      const renderDragQ = (checked) => {
+        bank.innerHTML = '';
+        shuffled.forEach((it) => {
+          if (placedMap.has(it.cid)) return;
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'ix-word-chip';
+          chip.draggable = true;
+          chip.textContent = it.label;
+          chip.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', it.cid));
+          chip.addEventListener('click', () => {
+            if (uniqueZones[0]) {
+              placedMap.set(it.cid, uniqueZones[0]);
+              renderDragQ(false);
+            }
+          });
+          bank.appendChild(chip);
+        });
+
+        grid.innerHTML = '';
+        uniqueZones.forEach((zName) => {
+          const box = document.createElement('div');
+          box.className = 'ix-zone-box';
+          const title = document.createElement('p');
+          title.className = 'ix-zone-title';
+          title.textContent = zName;
+          const itemsWrap = document.createElement('div');
+          itemsWrap.className = 'ix-zone-items';
+
+          box.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            box.classList.add('is-dragover');
+          });
+          box.addEventListener('dragleave', () => box.classList.remove('is-dragover'));
+          box.addEventListener('drop', (e) => {
+            e.preventDefault();
+            box.classList.remove('is-dragover');
+            const cid = e.dataTransfer.getData('text/plain');
+            if (cid) {
+              placedMap.set(cid, zName);
+              renderDragQ(false);
+            }
+          });
+
+          shuffled
+            .filter((it) => placedMap.get(it.cid) === zName)
+            .forEach((it) => {
+              const chip = document.createElement('button');
+              chip.type = 'button';
+              chip.className = 'ix-word-chip';
+              chip.textContent = it.label;
+              if (checked) {
+                const ok = it.zone.trim() === zName;
+                chip.style.borderColor = ok ? 'var(--accent)' : '#8C2D2D';
+                chip.style.backgroundColor = ok ? 'var(--accent-subtle)' : '#FAF0F0';
+              }
+              chip.addEventListener('click', () => {
+                placedMap.delete(it.cid);
+                renderDragQ(false);
+              });
+              itemsWrap.appendChild(chip);
+            });
+
+          box.append(title, itemsWrap);
+          grid.appendChild(box);
+        });
+      };
+
+      renderDragQ(false);
+      mount.append(bank, grid);
+
+      const actions = document.createElement('div');
+      actions.className = 'ix-actions';
+      const checkBtn = document.createElement('button');
+      checkBtn.type = 'button';
+      checkBtn.className = 'btn-secondary';
+      checkBtn.textContent = 'Überprüfen';
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'sidebar-toggle';
+      resetBtn.textContent = 'Zurücksetzen';
+      const fb = document.createElement('span');
+      fb.className = 'ix-feedback';
+
+      checkBtn.addEventListener('click', () => {
+        renderDragQ(true);
+        const right = shuffled.filter((it) => placedMap.get(it.cid) === it.zone.trim()).length;
+        const ok = right === shuffled.length;
+        fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
+        fb.textContent = ok ? 'Alle Elemente richtig zugeordnet!' : `${right} von ${shuffled.length} richtig.`;
+        if (ok) awardActiveLesson();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        placedMap.clear();
+        fb.textContent = '';
+        renderDragQ(false);
+      });
+
+      actions.append(checkBtn, resetBtn, fb);
+      mount.appendChild(actions);
+      return true;
+    }
+
+    if (id === 'H5P.CoursePresentation' && Array.isArray(data.slides) && data.slides.length > 0) {
+      let idx = 0;
+      const card = document.createElement('div');
+      card.className = 'ix-slide-card';
+      const titleEl = document.createElement('h4');
+      titleEl.className = 'ix-slide-title';
+      const bodyEl = document.createElement('p');
+      bodyEl.className = 'ix-slide-content';
+      card.append(titleEl, bodyEl);
+
+      const actions = document.createElement('div');
+      actions.className = 'ix-actions';
+      const prev = document.createElement('button');
+      prev.type = 'button';
+      prev.className = 'btn-secondary';
+      prev.textContent = '← Zurück';
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'btn-secondary';
+      next.textContent = 'Weiter →';
+      const counter = document.createElement('span');
+      counter.className = 'ix-feedback';
+
+      const renderSlide = () => {
+        const s = data.slides[idx];
+        titleEl.textContent = s.title || `Folie ${idx + 1}`;
+        bodyEl.textContent = s.content || '';
+        counter.textContent = `Folie ${idx + 1} von ${data.slides.length}`;
+        prev.disabled = idx === 0;
+        next.disabled = idx === data.slides.length - 1;
+        renderMathHook(card);
+      };
+
+      prev.addEventListener('click', () => {
+        if (idx > 0) {
+          idx--;
+          renderSlide();
+        }
+      });
+      next.addEventListener('click', () => {
+        if (idx < data.slides.length - 1) {
+          idx++;
+          renderSlide();
+        }
+      });
+
+      actions.append(prev, next, counter);
+      mount.append(card, actions);
+      renderSlide();
+      return true;
+    }
+
+    if (id === 'H5P.InteractiveVideo') {
+      if (!data.src) {
+        const hint = document.createElement('p');
+        hint.className = 'h5p-placeholder-text';
+        hint.textContent = 'Trage im Admin-Editor eine Video-URL (MP4/WebM) ein.';
+        mount.appendChild(hint);
+        return true;
+      }
+
+      const video = document.createElement('video');
+      video.className = 'lesson-video';
+      video.controls = true;
+      video.src = data.src;
+      mount.appendChild(video);
+
+      const cpBox = document.createElement('div');
+      cpBox.className = 'ix-video-checkpoint';
+      cpBox.hidden = true;
+      mount.appendChild(cpBox);
+
+      const triggered = new Set();
+      const cps = Array.isArray(data.checkpoints) ? data.checkpoints : [];
+
+      video.addEventListener('timeupdate', () => {
+        const t = Math.floor(video.currentTime);
+        const hit = cps.find((c, i) => !triggered.has(i) && Number(c.time) === t);
+        if (!hit) return;
+
+        const hitIdx = cps.indexOf(hit);
+        triggered.add(hitIdx);
+        video.pause();
+
+        cpBox.hidden = false;
+        cpBox.innerHTML = '';
+        const q = document.createElement('p');
+        q.className = 'ix-question';
+        q.textContent = hit.question || 'Zwischenfrage';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-primary';
+        btn.textContent = `Antwort: ${hit.correct || 'Weiter'}`;
+        btn.addEventListener('click', () => {
+          cpBox.hidden = true;
+          video.play();
+          if (triggered.size >= cps.length) awardActiveLesson();
+        });
+        cpBox.append(q, btn);
+      });
+      return true;
+    }
+
     return false;
   }
 
