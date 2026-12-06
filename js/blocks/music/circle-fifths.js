@@ -19,28 +19,11 @@
     { major: 'F', minor: 'd', acc: '1♭', freq: 349.23 }
   ];
 
-  let audioCtx = null;
   function playMajorChord(baseFreq) {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const now = audioCtx.currentTime;
-      [0, 4, 7].forEach((s) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(baseFreq * Math.pow(2, s / 12), now);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.85);
-      });
-    } catch (_) { /* ignore */ }
+    if (!window.KompendiumMusicAudio) return;
+    [0, 4, 7].forEach((s) => {
+      window.KompendiumMusicAudio.playPianoNote(baseFreq * Math.pow(2, s / 12), 0, 1.15, 0.15);
+    });
   }
 
   function elSvg(tag, attrs) {

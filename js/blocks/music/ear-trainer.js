@@ -20,31 +20,14 @@
     { id: 'aug', label: 'Übermäßiger Dreiklang', semis: [0, 4, 8] }
   ];
 
-  let audioCtx = null;
   function playSemitones(semis, harmonic, baseFreq = 261.63) {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const now = audioCtx.currentTime;
-      semis.forEach((s, idx) => {
-        const freq = baseFreq * Math.pow(2, s / 12);
-        const start = harmonic ? now : now + idx * 0.42;
-        const dur = harmonic ? 1.1 : 0.45;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, start);
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.linearRampToValueAtTime(0.2, start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(start);
-        osc.stop(start + dur + 0.03);
-      });
-    } catch (_) { /* ignore audio errors */ }
+    if (!window.KompendiumMusicAudio) return;
+    semis.forEach((s, idx) => {
+      const freq = baseFreq * Math.pow(2, s / 12);
+      const offset = harmonic ? 0 : idx * 0.48;
+      const dur = harmonic ? 1.35 : 0.75;
+      window.KompendiumMusicAudio.playPianoNote(freq, offset, dur, harmonic ? 0.16 : 0.22);
+    });
   }
 
   registry.music_ear_trainer = {
