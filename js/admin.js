@@ -988,7 +988,20 @@
     if (moduleId === 'H5P.CoursePresentation') {
       return {
         slides: [
-          { title: 'Folie 1: Überblick', content: 'Erkläre hier den ersten Kernpunkt (inkl. $...$ LaTeX).' }
+          {
+            layout: 'title',
+            theme: 'dark',
+            title: 'Lineare Funktionen',
+            content: 'Ein kompakter Überblick über Steigung, Achsenabschnitt und Graphen.',
+            image: ''
+          },
+          {
+            layout: 'standard',
+            theme: 'light',
+            title: 'Die Funktionsgleichung',
+            content: 'Jede lineare Funktion hat die Form $f(x) = m \\cdot x + b$.\n- m bestimmt die Steigung\n- b ist der y-Achsenabschnitt',
+            image: ''
+          }
         ]
       };
     }
@@ -1473,45 +1486,69 @@
       const wrap = document.createElement('div');
       wrap.className = 'form-field';
       const lbl = document.createElement('label');
-      lbl.textContent = 'Folien (Titel & Inhalt — unterstützt $...$ LaTeX)';
+      lbl.textContent = 'Folien gestalten (PowerPoint-Stil · unterstützt $...$ LaTeX & "- " Aufzählungen)';
       wrap.appendChild(lbl);
 
       (data.slides || []).forEach((sl, i) => {
-        const row = document.createElement('div');
-        row.className = 'pair-editor-row';
+        const slideBox = document.createElement('div');
+        slideBox.className = 'block-card';
+        slideBox.style.marginBottom = '0.75rem';
 
-        const title = document.createElement('input');
-        title.type = 'text';
-        title.value = sl.title || '';
-        title.placeholder = `Folie ${i + 1} Titel`;
-        title.addEventListener('input', (e) => (sl.title = e.target.value));
-
-        const content = document.createElement('input');
-        content.type = 'text';
-        content.value = sl.content || '';
-        content.placeholder = 'Folieninhalt …';
-        content.addEventListener('input', (e) => (sl.content = e.target.value));
-
+        const topRow = document.createElement('div');
+        topRow.className = 'block-card-header';
+        const sLbl = document.createElement('span');
+        sLbl.className = 'block-type-label';
+        sLbl.textContent = `Folie ${i + 1}`;
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'block-ctrl-btn';
-        del.textContent = '×';
+        del.textContent = 'Entfernen';
         del.addEventListener('click', () => {
           data.slides.splice(i, 1);
           renderBlocks(allBlocks);
           scheduleAutoSave();
         });
+        topRow.append(sLbl, del);
+        slideBox.appendChild(topRow);
 
-        row.append(title, content, del);
-        wrap.appendChild(row);
+        const cfgRow = document.createElement('div');
+        cfgRow.className = 'pair-editor-row';
+        cfgRow.style.gridTemplateColumns = '1fr 1fr';
+
+        const layoutSel = document.createElement('select');
+        layoutSel.innerHTML =
+          '<option value="standard">Layout: Standard</option><option value="title">Layout: Titelfolie (zentriert)</option><option value="split">Layout: Text + Bild</option>';
+        layoutSel.value = sl.layout || 'standard';
+        layoutSel.addEventListener('change', (e) => {
+          sl.layout = e.target.value;
+          scheduleAutoSave();
+        });
+
+        const themeSel = document.createElement('select');
+        themeSel.innerHTML =
+          '<option value="light">Design: Papierweiß</option><option value="tinted">Design: Sanftes Grün</option><option value="dark">Design: Waldgrün (Dunkel)</option>';
+        themeSel.value = sl.theme || 'light';
+        themeSel.addEventListener('change', (e) => {
+          sl.theme = e.target.value;
+          scheduleAutoSave();
+        });
+
+        cfgRow.append(layoutSel, themeSel);
+        slideBox.appendChild(cfgRow);
+
+        slideBox.appendChild(createInputField('Folientitel', sl.title || '', (v) => (sl.title = v), `Folie ${i + 1}`));
+        slideBox.appendChild(createTextareaField('Inhalt (Zeilen mit "- " werden zu Aufzählungspunkten)', sl.content || '', (v) => (sl.content = v)));
+        slideBox.appendChild(createInputField('Bild-URL (optional, für Layout "Text + Bild")', sl.image || '', (v) => (sl.image = v), 'https://… oder assets/…'));
+
+        wrap.appendChild(slideBox);
       });
 
       const addBtn = document.createElement('button');
       addBtn.type = 'button';
       addBtn.className = 'inserter-btn';
-      addBtn.textContent = '+ Folie hinzufügen';
+      addBtn.textContent = '+ Neue Folie hinzufügen';
       addBtn.addEventListener('click', () => {
-        data.slides.push({ title: `Folie ${data.slides.length + 1}`, content: '' });
+        data.slides.push({ layout: 'standard', theme: 'light', title: `Folie ${data.slides.length + 1}`, content: '', image: '' });
         renderBlocks(allBlocks);
         scheduleAutoSave();
       });

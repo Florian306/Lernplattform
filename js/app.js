@@ -612,6 +612,27 @@
     return figure;
   }
 
+  const H5P_LABELS_DE = {
+    'H5P.MultiChoice': 'Multiple Choice',
+    'H5P.Blanks': 'Lückentext',
+    'H5P.DragText': 'Wörter zuordnen',
+    'H5P.MarkTheWords': 'Wörter markieren',
+    'H5P.TrueFalse': 'Wahr / Falsch',
+    'H5P.SortParagraphs': 'Reihenfolge sortieren',
+    'H5P.Flashcards': 'Lernkarten',
+    'H5P.MemoryGame': 'Memory',
+    'H5P.Summary': 'Zusammenfassung',
+    'H5P.Accordion': 'Aufklappbox',
+    'H5P.Timeline': 'Zeitstrahl',
+    'H5P.DragQuestion': 'Drag & Drop',
+    'H5P.InteractiveVideo': 'Interaktives Video',
+    'H5P.CoursePresentation': 'Präsentation'
+  };
+
+  function getH5PLabel(moduleId) {
+    return H5P_LABELS_DE[moduleId] || 'Interaktive Übung';
+  }
+
   function renderLessonBlocks(blocks) {
     const wrapper = document.createElement('div');
     wrapper.className = 'lesson-section';
@@ -811,7 +832,7 @@
 
         const badge = document.createElement('span');
         badge.className = 'inline-h5p-badge';
-        badge.textContent = block.moduleId || 'H5P';
+        badge.textContent = getH5PLabel(block.moduleId);
 
         header.append(title, badge);
         box.appendChild(header);
@@ -1623,13 +1644,8 @@
 
     if (id === 'H5P.CoursePresentation' && Array.isArray(data.slides) && data.slides.length > 0) {
       let idx = 0;
-      const card = document.createElement('div');
-      card.className = 'ix-slide-card';
-      const titleEl = document.createElement('h4');
-      titleEl.className = 'ix-slide-title';
-      const bodyEl = document.createElement('p');
-      bodyEl.className = 'ix-slide-content';
-      card.append(titleEl, bodyEl);
+      const stage = document.createElement('div');
+      stage.className = 'ix-slide-stage';
 
       const actions = document.createElement('div');
       actions.className = 'ix-actions';
@@ -1641,17 +1657,95 @@
       next.type = 'button';
       next.className = 'btn-secondary';
       next.textContent = 'Weiter →';
-      const counter = document.createElement('span');
-      counter.className = 'ix-feedback';
+      const fsBtn = document.createElement('button');
+      fsBtn.type = 'button';
+      fsBtn.className = 'sidebar-toggle';
+      fsBtn.textContent = '⛶ Vollbild';
+      fsBtn.addEventListener('click', () => {
+        if (stage.requestFullscreen) stage.requestFullscreen();
+      });
+
+      const dotsWrap = document.createElement('div');
+      dotsWrap.className = 'ix-slide-dots';
 
       const renderSlide = () => {
         const s = data.slides[idx];
+        const layout = s.layout || 'standard';
+        const theme = s.theme || 'light';
+
+        stage.className = `ix-slide-stage layout-${layout} theme-${theme}`;
+        stage.innerHTML = '';
+
+        const textCol = document.createElement('div');
+        const titleEl = document.createElement('h4');
+        titleEl.className = 'ix-slide-title';
         titleEl.textContent = s.title || `Folie ${idx + 1}`;
-        bodyEl.textContent = s.content || '';
-        counter.textContent = `Folie ${idx + 1} von ${data.slides.length}`;
+        textCol.appendChild(titleEl);
+
+        const lines = (s.content || '').split('\n').map((l) => l.trim()).filter(Boolean);
+        const bullets = lines.filter((l) => l.startsWith('- '));
+        const paras = lines.filter((l) => !l.startsWith('- '));
+
+        paras.forEach((line) => {
+          const p = document.createElement('p');
+          p.className = 'ix-slide-content';
+          p.textContent = line;
+          textCol.appendChild(p);
+        });
+
+        if (bullets.length > 0) {
+          const ul = document.createElement('ul');
+          ul.className = 'ix-slide-list';
+          bullets.forEach((b) => {
+            const li = document.createElement('li');
+            li.textContent = b.slice(2).trim();
+            ul.appendChild(li);
+          });
+          textCol.appendChild(ul);
+        }
+
+        if (layout === 'split' && s.image) {
+          const split = document.createElement('div');
+          split.className = 'ix-slide-split';
+          const img = document.createElement('img');
+          img.className = 'ix-slide-img';
+          img.src = s.image;
+          img.alt = s.title || 'Folienbild';
+          split.append(textCol, img);
+          stage.appendChild(split);
+        } else {
+          stage.appendChild(textCol);
+        }
+
+        const num = document.createElement('span');
+        num.className = 'ix-slide-num';
+        num.textContent = `${idx + 1} / ${data.slides.length}`;
+        stage.appendChild(num);
+
+        const prog = document.createElement('div');
+        prog.className = 'ix-slide-progress';
+        const fill = document.createElement('div');
+        fill.className = 'ix-slide-progress-fill';
+        fill.style.width = `${Math.round(((idx + 1) / data.slides.length) * 100)}%`;
+        prog.appendChild(fill);
+        stage.appendChild(prog);
+
+        dotsWrap.innerHTML = '';
+        data.slides.forEach((_, i) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = `ix-slide-dot${i === idx ? ' is-active' : ''}`;
+          dot.setAttribute('aria-label', `Folie ${i + 1}`);
+          dot.addEventListener('click', () => {
+            idx = i;
+            renderSlide();
+          });
+          dotsWrap.appendChild(dot);
+        });
+
         prev.disabled = idx === 0;
         next.disabled = idx === data.slides.length - 1;
-        renderMathHook(card);
+        renderMathHook(stage);
       };
 
       prev.addEventListener('click', () => {
@@ -1667,8 +1761,8 @@
         }
       });
 
-      actions.append(prev, next, counter);
-      mount.append(card, actions);
+      actions.append(prev, next, fsBtn, dotsWrap);
+      mount.append(stage, actions);
       renderSlide();
       return true;
     }
