@@ -1809,6 +1809,41 @@ body.focus-mode .reading-progress-track {
   border: 1px solid var(--border-color);
 }
 
+/* Fullscreen PowerPoint presentation scaling */
+.ix-slide-stage:fullscreen {
+  padding: 4rem 6rem;
+  border-radius: 0;
+  border: 0;
+}
+
+.ix-slide-stage:fullscreen .ix-slide-title {
+  font-size: clamp(2.4rem, 4.2vw, 3.6rem) !important;
+  margin-bottom: 1.25rem;
+}
+
+.ix-slide-stage:fullscreen .ix-slide-subtitle {
+  font-size: clamp(1.25rem, 2vw, 1.85rem);
+  margin-bottom: 1.5rem;
+}
+
+.ix-slide-stage:fullscreen .ix-slide-content,
+.ix-slide-stage:fullscreen .ix-slide-list {
+  font-size: clamp(1.3rem, 2.1vw, 1.8rem);
+  line-height: 1.65;
+}
+
+.ix-slide-stage:fullscreen .ix-slide-img,
+.ix-slide-stage:fullscreen .ix-slide-img-bottom {
+  max-height: 52vh;
+  max-width: 85%;
+}
+
+.ix-slide-stage:fullscreen .ix-slide-num {
+  font-size: 1rem;
+  right: 2rem;
+  bottom: 1.25rem;
+}
+
 .ix-slide-subtitle {
   margin: -0.45rem 0 0.9rem 0;
   font-size: 0.95rem;

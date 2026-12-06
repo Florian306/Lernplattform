@@ -1827,18 +1827,36 @@
         renderMathHook(stage);
       };
 
-      prev.addEventListener('click', () => {
+      const goPrev = () => {
         if (idx > 0) {
           idx--;
           renderSlide();
         }
-      });
-      next.addEventListener('click', () => {
+      };
+      const goNext = () => {
         if (idx < data.slides.length - 1) {
           idx++;
           renderSlide();
         }
-      });
+      };
+
+      prev.addEventListener('click', goPrev);
+      next.addEventListener('click', goNext);
+
+      // Keyboard navigation (ArrowRight / Space / ArrowLeft) in fullscreen or when focused
+      stage.tabIndex = 0;
+      const onSlideKey = (e) => {
+        const isFs = document.fullscreenElement === stage;
+        if (!isFs && document.activeElement !== stage) return;
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+          e.preventDefault();
+          goNext();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goPrev();
+        }
+      };
+      document.addEventListener('keydown', onSlideKey);
 
       actions.append(prev, next, fsBtn, dotsWrap);
       mount.append(stage, actions);
