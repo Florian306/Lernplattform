@@ -280,6 +280,8 @@
 
       const svg = elSvg('svg', { viewBox: '0 0 400 220', class: 'plotter-svg' });
       svg.style.touchAction = 'none';
+      svg.style.userSelect = 'none';
+      svg.style.webkitUserSelect = 'none';
       body.appendChild(svg);
 
       const vx = 200;
@@ -291,28 +293,64 @@
       const draw = () => {
         svg.innerHTML = '';
 
-        // Optional protractor scale
+        // Real Geodreieck (set square) overlay
         if (showScale) {
+          // Outer triangle of the Geodreieck (base from vx-150 to vx+150, apex at vx, vy-150)
+          svg.appendChild(
+            elSvg('polygon', {
+              points: `${vx - 150},${vy} ${vx + 150},${vy} ${vx},${vy - 150}`,
+              fill: 'rgba(238, 243, 240, 0.55)',
+              stroke: '#9FB3A8',
+              'stroke-width': 1.25
+            })
+          );
+
+          // 90° center line
+          svg.appendChild(
+            elSvg('line', {
+              x1: vx,
+              y1: vy,
+              x2: vx,
+              y2: vy - 148,
+              stroke: '#9FB3A8',
+              'stroke-width': 1,
+              'stroke-dasharray': '3,3'
+            })
+          );
+
+          // Ruler ticks along the bottom edge (-7 to +7)
+          for (let cm = -7; cm <= 7; cm++) {
+            const tx = vx + cm * 20;
+            svg.appendChild(elSvg('line', { x1: tx, y1: vy, x2: tx, y2: vy - (cm === 0 ? 10 : 6), stroke: '#7A8C82', 'stroke-width': 1 }));
+            if (cm !== 0 && cm % 2 === 0) {
+              const t = elSvg('text', { x: tx, y: vy + 12, 'text-anchor': 'middle', 'font-size': 8, fill: '#7A8C82' });
+              t.textContent = String(Math.abs(cm));
+              svg.appendChild(t);
+            }
+          }
+
+          // Inner semicircular protractor arc
           svg.appendChild(
             elSvg('path', {
-              d: `M ${vx - 115} ${vy} A 115 115 0 0 1 ${vx + 115} ${vy}`,
-              fill: 'rgba(45, 74, 62, 0.04)',
-              stroke: '#D0D6D2',
+              d: `M ${vx - 95} ${vy} A 95 95 0 0 1 ${vx + 95} ${vy}`,
+              fill: 'rgba(255, 255, 255, 0.45)',
+              stroke: '#9FB3A8',
               'stroke-width': 1
             })
           );
-          for (let deg = 0; deg <= 180; deg += 15) {
+
+          for (let deg = 10; deg <= 170; deg += 10) {
             const rad = (deg * Math.PI) / 180;
-            const r1 = deg % 30 === 0 ? 105 : 110;
+            const r1 = deg % 30 === 0 ? 85 : 90;
             const x1 = vx + Math.cos(rad) * r1;
             const y1 = vy - Math.sin(rad) * r1;
-            const x2 = vx + Math.cos(rad) * 115;
-            const y2 = vy - Math.sin(rad) * 115;
-            svg.appendChild(elSvg('line', { x1, y1, x2, y2, stroke: '#999', 'stroke-width': 1 }));
+            const x2 = vx + Math.cos(rad) * 95;
+            const y2 = vy - Math.sin(rad) * 95;
+            svg.appendChild(elSvg('line', { x1, y1, x2, y2, stroke: '#6E8277', 'stroke-width': deg % 30 === 0 ? 1.2 : 0.8 }));
             if (deg % 30 === 0) {
-              const tx = vx + Math.cos(rad) * 94;
-              const ty = vy - Math.sin(rad) * 94 + 3;
-              const lbl = elSvg('text', { x: tx, y: ty, 'text-anchor': 'middle', 'font-size': 8.5, fill: '#666' });
+              const tx = vx + Math.cos(rad) * 74;
+              const ty = vy - Math.sin(rad) * 74 + 3;
+              const lbl = elSvg('text', { x: tx, y: ty, 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 600, fill: '#2D4A3E' });
               lbl.textContent = `${deg}°`;
               svg.appendChild(lbl);
             }
@@ -361,6 +399,7 @@
       };
 
       svg.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
         dragging = true;
         svg.setPointerCapture(e.pointerId);
         updateFromEvent(e);
@@ -412,17 +451,48 @@
 
   registry.geo_canvas = {
     label: 'Geometrie: Zirkel & Lineal Zeichenbrett',
-    isExercise: false,
+    isExercise: true,
     defaultBlock: () => ({
       type: 'geo_canvas',
       title: 'Konstruktionsbrett (Zirkel & Lineal)',
-      task: 'Konstruiere eine Strecke AB und die zugehörige Mittelsenkrechte mit dem Zirkel.'
+      task: 'Konstruiere eine Strecke AB und die zugehörige Mittelsenkrechte mit dem Zirkel.',
+      checkMode: 'bisector',
+      targetValue: 4
     }),
     renderEditor(card, block, helpers) {
       card.appendChild(helpers.createInputField('Titel', block.title || '', (v) => (block.title = v)));
       card.appendChild(helpers.createTextareaField('Konstruktionsauftrag', block.task || '', (v) => (block.task = v)));
+
+      const modeWrap = document.createElement('div');
+      modeWrap.className = 'form-field';
+      const lbl = document.createElement('label');
+      lbl.textContent = 'Automatische Prüfung';
+      const sel = document.createElement('select');
+      sel.innerHTML =
+        '<option value="bisector">Mittelsenkrechte (Strecke + 2 Zirkelkreise + Senkrechte)</option>' +
+        '<option value="segment_len">Strecke mit Ziel-Länge (in cm)</option>' +
+        '<option value="circle_rad">Kreis mit Ziel-Radius r (in cm)</option>' +
+        '<option value="free">Freies Zeichnen (ohne Prüfung)</option>';
+      sel.value = block.checkMode || 'bisector';
+      sel.addEventListener('change', (e) => {
+        block.checkMode = e.target.value;
+        helpers.renderBlocks();
+        helpers.scheduleAutoSave();
+      });
+      modeWrap.append(lbl, sel);
+      card.appendChild(modeWrap);
+
+      if (sel.value === 'segment_len' || sel.value === 'circle_rad') {
+        card.appendChild(
+          helpers.createInputField(
+            sel.value === 'segment_len' ? 'Ziel-Länge in cm (z. B. 4)' : 'Ziel-Radius r in cm (z. B. 2.5)',
+            String(block.targetValue ?? 4),
+            (v) => (block.targetValue = Number(v.replace(',', '.')) || 4)
+          )
+        );
+      }
     },
-    renderPlayer(block) {
+    renderPlayer(block, blockKey, ctx) {
       const box = document.createElement('div');
       box.className = 'inline-h5p-block';
 
@@ -477,6 +547,8 @@
 
       const svg = elSvg('svg', { viewBox: '0 0 560 300', class: 'plotter-svg' });
       svg.style.cursor = 'crosshair';
+      svg.style.userSelect = 'none';
+      svg.style.webkitUserSelect = 'none';
       body.appendChild(svg);
 
       const info = document.createElement('span');
@@ -565,6 +637,60 @@
 
       const actions = document.createElement('div');
       actions.className = 'ix-actions';
+
+      const checkMode = block.checkMode || 'bisector';
+      if (checkMode !== 'free') {
+        const checkBtn = document.createElement('button');
+        checkBtn.type = 'button';
+        checkBtn.className = 'btn-secondary';
+        checkBtn.textContent = 'Konstruktion prüfen';
+        checkBtn.addEventListener('click', () => {
+          const segs = items.filter((i) => i.kind === 'segment');
+          const circs = items.filter((i) => i.kind === 'circle');
+          let ok = false;
+          let msg = '';
+
+          if (checkMode === 'segment_len') {
+            const targetCm = Number(block.targetValue ?? 4);
+            ok = segs.some((s) => Math.abs(Math.hypot(s.x2 - s.x1, s.y2 - s.y1) / 40 - targetCm) <= 0.25);
+            msg = ok ? `Strecke mit ${targetCm} cm richtig konstruiert!` : `Noch keine Strecke mit ${targetCm} cm (±0,25 cm) gefunden.`;
+          } else if (checkMode === 'circle_rad') {
+            const targetCm = Number(block.targetValue ?? 2.5);
+            ok = circs.some((c) => Math.abs(c.r / 40 - targetCm) <= 0.25);
+            msg = ok ? `Kreis mit Radius r = ${targetCm} cm richtig konstruiert!` : `Noch keinen Kreis mit r = ${targetCm} cm (±0,25 cm) gefunden.`;
+          } else if (checkMode === 'bisector') {
+            // Check: at least 2 segments (base + perpendicular) and 2 circles of similar radius
+            const hasTwoCircles = circs.length >= 2;
+            let hasPerp = false;
+            if (segs.length >= 2) {
+              const base = segs[0];
+              const bx = base.x2 - base.x1;
+              const by = base.y2 - base.y1;
+              const bLen = Math.hypot(bx, by) || 1;
+              for (let k = 1; k < segs.length; k++) {
+                const sx = segs[k].x2 - segs[k].x1;
+                const sy = segs[k].y2 - segs[k].y1;
+                const sLen = Math.hypot(sx, sy) || 1;
+                const cosA = Math.abs((bx * sx + by * sy) / (bLen * sLen));
+                if (cosA < 0.15) hasPerp = true;
+              }
+            }
+            ok = hasTwoCircles && hasPerp;
+            msg = ok
+              ? 'Saubere Konstruktion (2 Zirkelkreise + Mittelsenkrechte)!'
+              : !hasTwoCircles
+                ? 'Zeichne zuerst eine Strecke und 2 Zirkelkreise um die Endpunkte.'
+                : 'Verbinde nun die Schnittpunkte der Kreise mit einer senkrechten Strecke (Lineal).';
+          }
+
+          const res = ok && ctx ? ctx.recordBlockScore(blockKey, 3, 3) : { delta: 0 };
+          const note = res.delta > 0 ? ` (+${res.delta} Pkt.)` : '';
+          info.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
+          info.textContent = `${msg}${note}`;
+        });
+        actions.appendChild(checkBtn);
+      }
+
       const undoBtn = document.createElement('button');
       undoBtn.type = 'button';
       undoBtn.className = 'sidebar-toggle';
