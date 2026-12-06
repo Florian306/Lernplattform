@@ -115,10 +115,15 @@
       const body = document.createElement('div');
       body.className = 'inline-h5p-body';
 
-      const statsLine = document.createElement('p');
-      statsLine.className = 'wp-meta-unit';
-      statsLine.style.marginBottom = '0.75rem';
-      statsLine.textContent = `Jahresmitteltemperatur: ${avgTemp} °C · Jahresniederschlag: ${sumPrecip} mm`;
+      const statsLine = document.createElement('div');
+      statsLine.style.cssText =
+        'display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.85rem;font-size:0.85rem;color:var(--text-secondary);';
+      statsLine.innerHTML =
+        `<span><strong>Ø ${avgTemp} °C</strong> · <strong>${sumPrecip} mm</strong> / Jahr</span>` +
+        `<span style="display:inline-flex;gap:1rem;">` +
+        `<span style="color:#A83232;font-weight:500;">— Temperatur (°C)</span>` +
+        `<span style="color:#2A5C82;font-weight:500;">■ Niederschlag (mm)</span>` +
+        `</span>`;
       body.appendChild(statsLine);
 
       // Walter-Lieth SVG (1 °C = 2 mm scale)
@@ -147,15 +152,16 @@
       const step = plotW / 12;
       // Precipitation bars
       precip.forEach((mm, i) => {
-        const bx = padL + i * step + 4;
+        const bx = padL + i * step + 5;
         const by = yForPrecip(mm);
         svg.appendChild(
           elSvg('rect', {
             x: bx,
             y: by,
-            width: step - 8,
+            width: step - 10,
             height: Math.max(0, padT + plotH - by),
-            fill: 'rgba(42, 92, 130, 0.28)',
+            rx: 2,
+            fill: 'rgba(42, 92, 130, 0.25)',
             stroke: '#2A5C82',
             'stroke-width': 1
           })
@@ -165,34 +171,55 @@
         svg.appendChild(mLbl);
       });
 
-      // Temperature curve
+      // Temperature curve + data dots
       if (temps.length > 0) {
         const pts = temps.map((t, i) => `${(padL + i * step + step / 2).toFixed(1)},${yForTemp(t).toFixed(1)}`).join(' ');
         svg.appendChild(elSvg('polyline', { fill: 'none', stroke: '#A83232', 'stroke-width': 2.5, points: pts }));
+        temps.forEach((t, i) => {
+          svg.appendChild(
+            elSvg('circle', {
+              cx: (padL + i * step + step / 2).toFixed(1),
+              cy: yForTemp(t).toFixed(1),
+              r: 3,
+              fill: '#A83232',
+              stroke: '#FFFFFF',
+              'stroke-width': 1
+            })
+          );
+        });
       }
       body.appendChild(svg);
 
-      // Quiz questions
+      // Clean 2-column quiz row with labels
       const quizRow = document.createElement('div');
-      quizRow.className = 'pair-editor-row';
-      quizRow.style.gridTemplateColumns = '1.3fr 1fr';
-      quizRow.style.marginBottom = '1rem';
+      quizRow.style.cssText =
+        'display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:1rem;margin-bottom:1.1rem;padding:0.9rem 1rem;background:var(--bg-page);border:1px solid var(--border-color);border-radius:var(--radius-md);';
 
+      const zoneWrap = document.createElement('label');
+      zoneWrap.style.cssText = 'display:flex;flex-direction:column;gap:0.35rem;font-size:0.8rem;font-weight:500;color:var(--text-secondary);';
+      zoneWrap.textContent = 'Klimazone bestimmen';
       const zoneSel = document.createElement('select');
       zoneSel.className = 'subject-select';
+      zoneSel.style.padding = '0.5rem 0.65rem';
       const zones = ['Gemäßigte Zone', 'Subtropen (Mittelmeer)', 'Subtropen (Arid / Wüste)', 'Tropen (Immerfeucht)', 'Polare / Subpolare Zone'];
       if (block.zone && !zones.includes(block.zone)) zones.unshift(block.zone);
-      zoneSel.innerHTML = '<option value="">Klimazone wählen …</option>' + zones.map((z) => `<option value="${z}">${z}</option>`).join('');
+      zoneSel.innerHTML = '<option value="">Bitte wählen …</option>' + zones.map((z) => `<option value="${z}">${z}</option>`).join('');
+      zoneWrap.appendChild(zoneSel);
 
+      const aridWrap = document.createElement('label');
+      aridWrap.style.cssText = 'display:flex;flex-direction:column;gap:0.35rem;font-size:0.8rem;font-weight:500;color:var(--text-secondary);';
+      aridWrap.textContent = 'Anzahl arider Monate (0–12)';
       const aridInp = document.createElement('input');
       aridInp.type = 'number';
       aridInp.min = '0';
       aridInp.max = '12';
       aridInp.className = 'ix-blank-input';
-      aridInp.style.width = '100%';
-      aridInp.placeholder = 'Anzahl arider Monate (0–12)';
+      aridInp.style.cssText =
+        'width:100%;margin:0;padding:0.45rem 0.65rem;border:1px solid var(--border-color);border-radius:var(--radius-sm);background:var(--bg-surface);';
+      aridInp.placeholder = 'z. B. 0';
+      aridWrap.appendChild(aridInp);
 
-      quizRow.append(zoneSel, aridInp);
+      quizRow.append(zoneWrap, aridWrap);
       body.appendChild(quizRow);
 
       const actions = document.createElement('div');
