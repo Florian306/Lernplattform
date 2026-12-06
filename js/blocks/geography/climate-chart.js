@@ -295,12 +295,19 @@
       body.appendChild(svg);
 
       if ((block.evalMode || 'compact') === 'freetext') {
+        const monthNamesFull = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+        const maxT = temps.length ? Math.max(...temps) : 0;
+        const minT = temps.length ? Math.min(...temps) : 0;
+        const maxMonth = monthNamesFull[temps.indexOf(maxT)] || 'Juli';
+        const minMonth = monthNamesFull[temps.indexOf(minT)] || 'Januar';
+        const amp = (maxT - minT).toFixed(1).replace('.', ',');
+
         const ta = document.createElement('textarea');
         ta.className = 'lesson-notes-input';
-        ta.style.minHeight = '105px';
+        ta.style.minHeight = '115px';
         ta.style.marginBottom = '0.85rem';
         ta.placeholder =
-          'Werte das Klimadiagramm in eigenen Sätzen aus (Jahresmittel, Niederschlag, Temperaturverlauf, feucht/trocken, Klimazone) …';
+          'Schreibe eine vollständige Auswertung nach Diercke-Methode (Station & Höhe, Jahreswerte, Temperatur- & Niederschlagsverlauf, humid/arid, Klimazone) …';
         body.appendChild(ta);
 
         const actions = document.createElement('div');
@@ -312,7 +319,11 @@
         const helpBtn = document.createElement('button');
         helpBtn.type = 'button';
         helpBtn.className = 'sidebar-toggle';
-        helpBtn.textContent = '? Formulierungshilfe';
+        helpBtn.textContent = '? Diercke-Leitfaden';
+        const sampleBtn = document.createElement('button');
+        sampleBtn.type = 'button';
+        sampleBtn.className = 'sidebar-toggle';
+        sampleBtn.textContent = 'Musterlösung';
         const fb = document.createElement('span');
         fb.className = 'ix-feedback';
 
@@ -322,20 +333,43 @@
         helpBox.style.marginBottom = '0';
         helpBox.hidden = true;
         helpBox.innerHTML =
-          '<strong>Checkliste für eine gute Klimadiagramm-Auswertung:</strong><br>' +
-          '1. <strong>Jahresmitteltemperatur</strong> und <strong>Jahresniederschlag</strong> nennen.<br>' +
-          '2. <strong>Temperaturverlauf</strong> beschreiben (wann ist es am wärmsten/kältesten, starke oder geringe Schwankung/Amplitude?).<br>' +
-          '3. <strong>Feuchte (humid/feucht) vs. Trockenheit (arid/trocken)</strong> einordnen.<br>' +
-          '4. Am Ende die passende <strong>Klimazone</strong> begründet benennen.';
+          '<strong>Diercke-Methode (Klimadiagramm auswerten):</strong><br>' +
+          '1. <strong>Einleitung:</strong> Name der Station, Höhenlage (m ü. NN).<br>' +
+          '2. <strong>Überblick:</strong> Jahresmitteltemperatur (°C) und Jahresniederschlag (mm).<br>' +
+          '3. <strong>Temperaturverlauf:</strong> Wärmster &amp; kältester Monat, Jahresschwankung (Amplitude).<br>' +
+          '4. <strong>Niederschlagsverlauf:</strong> Ganzjährig, Sommer-/Wintermaximum, Regen-/Trockenzeit.<br>' +
+          '5. <strong>Humid / Arid &amp; Klimazone:</strong> Feuchte vs. trockene Monate und abschließende Zuordnung zur Klimazone.';
         helpBtn.addEventListener('click', () => (helpBox.hidden = !helpBox.hidden));
 
-        const checklist = document.createElement('ul');
-        checklist.className = 'objectives-list';
-        checklist.style.marginTop = '0.9rem';
+        const sampleBox = document.createElement('div');
+        sampleBox.className = 'callout-block';
+        sampleBox.style.marginTop = '0.85rem';
+        sampleBox.style.marginBottom = '0';
+        sampleBox.hidden = true;
+        sampleBox.innerHTML =
+          `<strong>Muster-Auswertung (${block.station || 'Station'}):</strong><br>` +
+          `Das Klimadiagramm zeigt die Station <strong>${block.station || 'Station'}</strong> in einer Höhe von <strong>${block.altitude ?? 0} m ü. NN</strong>. ` +
+          `Die Jahresmitteltemperatur beträgt <strong>${String(avgTemp).replace('.', ',')} °C</strong> und der Jahresniederschlag liegt bei <strong>${sumPrecip} mm</strong>. ` +
+          `Die höchste Temperatur wird im <strong>${maxMonth}</strong> (${String(maxT).replace('.', ',')} °C), die niedrigste im <strong>${minMonth}</strong> (${String(minT).replace('.', ',')} °C) erreicht — die Temperaturamplitude beträgt somit <strong>${amp} K</strong>. ` +
+          (aridMonths === 0
+            ? 'Da die Niederschlagskurve ganzjährig über der Temperaturkurve liegt, herrschen <strong>ganzjährig humide (feuchte)</strong> Verhältnisse. '
+            : `Es gibt rund <strong>${aridMonths} aride (trockene) Monate</strong>, in denen der Niederschlag unter der Temperaturkurve liegt. `) +
+          `Insgesamt lässt sich die Station der <strong>${block.zone || 'Gemäßigte Zone'}</strong> zuordnen.`;
+        sampleBtn.addEventListener('click', () => (sampleBox.hidden = !sampleBox.hidden));
+
+        const highlightBox = document.createElement('div');
+        highlightBox.className = 'st-diff-box';
+        highlightBox.hidden = true;
+
+        const checklist = document.createElement('div');
+        checklist.style.cssText = 'margin-top:0.85rem;display:flex;flex-direction:column;gap:0.35rem;font-size:0.9rem;';
         checklist.hidden = true;
 
         checkBtn.addEventListener('click', () => {
-          const txt = ta.value.toLowerCase();
+          const rawText = ta.value;
+          const txt = rawText.toLowerCase();
+          const stationName = (block.station || 'Berlin').trim();
+          const altStr = String(block.altitude ?? 0);
           const avgDot = String(avgTemp);
           const avgComma = avgDot.replace('.', ',');
           const avgInt = String(Math.round(Number(avgTemp)));
@@ -343,49 +377,74 @@
 
           const criteria = [
             {
+              label: `Station (${stationName}) & Höhe (${altStr} m) genannt`,
+              regex: new RegExp(`(${stationName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}|${altStr}\\s*m)`, 'gi'),
+              ok: txt.includes(stationName.toLowerCase()) && txt.includes(altStr)
+            },
+            {
               label: `Jahresmitteltemperatur (${avgComma} °C) genannt`,
+              regex: new RegExp(`(${avgComma.replace('.', '\\.')}|${avgDot.replace('.', '\\.')}|${avgInt}\\s*°c?)`, 'gi'),
               ok: txt.includes(avgComma) || txt.includes(avgDot) || txt.includes(`${avgInt}°`) || txt.includes(`${avgInt} °`)
             },
             {
               label: `Jahresniederschlag (${sumPrecip} mm) genannt`,
+              regex: new RegExp(`(${sumPrecip}\\s*mm?)`, 'gi'),
               ok: txt.includes(String(sumPrecip))
             },
             {
-              label: 'Temperaturverlauf / Jahreszeiten beschrieben',
+              label: 'Temperaturverlauf (Maximum, Minimum, Schwankung) beschrieben',
+              regex: /(sommer|winter|wärmst\w*|kältest\w*|maximum|minimum|schwank\w*|amplitude|juli|januar|august|gleichmäßig\w*)/gi,
               ok: /(sommer|winter|wärmst|kältest|maximum|minimum|schwank|amplitude|juli|januar|august|gleichmäßig)/.test(txt)
             },
             {
-              label: 'Feuchte / Trockenheit (humid/arid) eingeordnet',
+              label: 'Niederschlagsverteilung beschrieben',
+              regex: /(ganzjährig\w*|regenzeit|niederschlagsmaximum|winterregen|sommerregen|verteil\w*|regnet)/gi,
+              ok: /(ganzjährig|regenzeit|niederschlagsmaximum|winterregen|sommerregen|verteil|regnet|regen)/.test(txt)
+            },
+            {
+              label: 'Feuchte / Trockenheit (humid / arid) eingeordnet',
+              regex: /(humid\w*|arid\w*|feucht\w*|trocken\w*|dürre)/gi,
               ok:
                 aridMonths === 0
-                  ? /(humid|ganzjährig|feucht|kein.*trocken|regen)/.test(txt)
-                  : /(arid|trocken|dürre|wenig regen|trockenzeit|niederschlag.*unter)/.test(txt)
+                  ? /(humid|ganzjährig|feucht|kein.*trocken)/.test(txt)
+                  : /(arid|trocken|dürre|wenig regen|trockenzeit)/.test(txt)
             },
             {
               label: `Klimazone (${block.zone || 'Gemäßigte Zone'}) benannt`,
+              regex: new RegExp(`(${zoneKey}\\w*|mittelmeer\\w*|wüste\\w*|tropen\\w*|gemäßigt\\w*|polar\\w*)`, 'gi'),
               ok: txt.includes(zoneKey) || (zoneKey === 'subtr' && /(mittelmeer|wüste|arid)/.test(txt))
             }
           ];
 
           const score = criteria.filter((c) => c.ok).length;
-          const res = ctx ? ctx.recordBlockScore(blockKey, score, 5) : { delta: 0 };
+          const res = ctx ? ctx.recordBlockScore(blockKey, score, criteria.length) : { delta: 0 };
           const note = res.delta > 0 ? ` (+${res.delta} Pkt.)` : '';
+
+          // Highlight matched criteria directly in user's text
+          let escaped = rawText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          criteria.forEach((c) => {
+            if (c.ok && c.regex) {
+              escaped = escaped.replace(c.regex, '<mark style="background:var(--accent-subtle);color:var(--accent);padding:0 3px;border-radius:3px;font-weight:500;">$1</mark>');
+            }
+          });
+          highlightBox.hidden = !rawText.trim();
+          highlightBox.innerHTML = `<div style="font-size:0.75rem;font-weight:600;color:var(--text-muted);margin-bottom:0.35rem;font-family:var(--font-ui);">ERKANNTE PUNKTE IN DEINEM TEXT</div>${escaped.replace(/\n/g, '<br>')}`;
 
           checklist.hidden = false;
           checklist.innerHTML = '';
           criteria.forEach((c) => {
-            const li = document.createElement('li');
-            li.style.color = c.ok ? 'var(--accent)' : 'var(--text-muted)';
-            li.textContent = `${c.ok ? 'Erfüllt:' : 'Fehlt noch:'} ${c.label}`;
-            checklist.appendChild(li);
+            const row = document.createElement('div');
+            row.style.color = c.ok ? 'var(--accent)' : 'var(--text-muted)';
+            row.textContent = `${c.ok ? '✓ Erfüllt:' : '○ Fehlt noch:'} ${c.label}`;
+            checklist.appendChild(row);
           });
 
-          fb.className = `ix-feedback ${score >= 4 ? 'is-ok' : 'is-err'}`;
-          fb.textContent = `${score} von 5 Kriterien erfüllt.${note}`;
+          fb.className = `ix-feedback ${score >= 6 ? 'is-ok' : 'is-err'}`;
+          fb.textContent = `${score} von ${criteria.length} Kriterien erfüllt.${note}`;
         });
 
-        actions.append(checkBtn, helpBtn, fb);
-        body.append(actions, checklist, helpBox);
+        actions.append(checkBtn, helpBtn, sampleBtn, fb);
+        body.append(actions, highlightBox, checklist, helpBox, sampleBox);
       } else {
         // Clean 2-column quiz row with labels
         const quizRow = document.createElement('div');
