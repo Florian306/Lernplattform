@@ -177,103 +177,62 @@
 
                   <div id="wp-inserter-popover" class="wp-inserter-popover" hidden>
                     <input type="search" id="wp-inserter-search" class="wp-inserter-search" placeholder="Block suchen …">
-                    <div class="wp-inserter-grid" id="wp-inserter-grid">
-                      <button type="button" class="wp-inserter-tile" data-add-block="heading" data-label="Überschrift">
-                        <strong>H</strong><span>Überschrift</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="paragraph" data-label="Absatz Text">
-                        <strong>¶</strong><span>Absatz</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="list" data-label="Liste Aufzählung">
-                        <strong>≡</strong><span>Liste</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="callout" data-label="Merksatz Hinweis">
-                        <strong>!</strong><span>Merksatz</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="objectives" data-label="Lernziele Kapitel Ziele">
-                        <strong>✓</strong><span>Lernziele</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="cheatsheet" data-label="Wichtigste Blick Zusammenfassung Spickzettel">
-                        <strong>★</strong><span>Auf einen Blick</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="definition" data-label="Definition Begriff Glossar">
-                        <strong>Df</strong><span>Definition</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="example" data-label="Beispiel Rechnung Aufgabe">
-                        <strong>Bsp</strong><span>Beispiel</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="quote" data-label="Zitat Quelle">
-                        <strong>„“</strong><span>Zitat</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="code" data-label="Code Programmierung">
-                        <strong>&lt;/&gt;</strong><span>Code-Block</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="columns" data-label="Spalten Vergleich 2 Spalten">
-                        <strong>⫼</strong><span>2 Spalten</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="image" data-label="Bild Foto Grafik">
-                        <strong>▢</strong><span>Bild</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="video" data-label="Video Film Medien">
-                        <strong>▶</strong><span>Video</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="chart" data-label="Diagramm Balken Linie">
-                        <strong>▥</strong><span>Diagramm</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="plotter" data-label="Funktionsplotter Graph Koordinatensystem Mathe">
-                        <strong>f(x)</strong><span>Funktionsplotter</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="geometry" data-label="Geometrie Tangente Ableitung Kurve Interaktiv">
-                        <strong>∠</strong><span>Tangente &amp; Kurve</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="mermaid" data-label="Mermaid Flussdiagramm Baumdiagramm Ablauf">
-                        <strong>⑂</strong><span>Flussdiagramm</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="three3d" data-label="3D Körper Würfel Pyramide Geometrie">
-                        <strong>⬡</strong><span>3D-Körper</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="audio" data-label="Audio Wellenform WaveSurfer Sprache">
-                        <strong>♪</strong><span>Audio-Wellenform</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="table" data-label="Tabelle Daten">
-                        <strong>⊞</strong><span>Tabelle</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="formula" data-label="LaTeX Formel Mathe">
-                        <strong>∑</strong><span>LaTeX-Formel</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile" data-add-block="divider" data-label="Trennlinie Linie">
-                        <strong>—</strong><span>Trennlinie</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile is-accent" data-add-block="graph_quiz" data-label="Graph Übung Gerade Formel Mathe Quiz">
-                        <strong>📈</strong><span>Graph-Übung</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile is-accent" data-add-block="image_labels" data-label="Bild beschriften Hotspots Bio Chemie Karte Punkte">
-                        <strong>◎</strong><span>Bild beschriften</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile is-accent" data-add-block="chem_balance" data-label="Chemie Reaktionsgleichung ausgleichen Formel Quiz">
-                        <strong>⚗</strong><span>Reaktionsgleichung</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile is-accent" data-add-block="calc_quiz" data-label="Rechenaufgabe Mathe Physik Ergebnis Tipps Quiz">
-                        <strong>=</strong><span>Rechenaufgabe</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile is-accent" data-add-block="text_analysis" data-label="Deutsch Textanalyse Wortarten Satzglieder Stilmittel Markieren">
-                        <strong>✎</strong><span>Textanalyse</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile is-accent" data-add-block="ortho_quiz" data-label="Deutsch Komma Zeichensetzung Groß Kleinschreibung Rechtschreibung">
-                        <strong>Aa,</strong><span>Rechtschreibung</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile is-accent" data-add-block="wortfeld" data-label="Deutsch Wortfeld Wortfamilie Synonyme Ausdruck">
-                        <strong>❖</strong><span>Wortfeld</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile is-accent" data-add-block="feldermodell" data-label="Deutsch Feldermodell Vorfeld Satzklammer Mittelfeld Nachfeld Grammatik">
-                        <strong>[ ]</strong><span>Feldermodell</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile is-accent" data-add-block="sentence_transform" data-label="Deutsch Satz schreiben Aktiv Passiv Konjunktiv Zeitformen Korrektur">
-                        <strong>✍</strong><span>Satz schreiben</span>
-                      </button>
-                      <button type="button" class="wp-inserter-tile is-accent" data-add-block="h5p" data-label="H5P Übung Quiz Interaktiv">
-                        <strong>H5P</strong><span>H5P-Modul</span>
-                      </button>
+                    <div class="wp-inserter-sections" id="wp-inserter-grid">
+                      <p class="wp-inserter-cat">Text &amp; Struktur</p>
+                      <div class="wp-inserter-grid">
+                        <button type="button" class="wp-inserter-tile" data-add-block="heading" data-label="Überschrift H1 H2 H3"><strong>H</strong><span>Überschrift</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="paragraph" data-label="Absatz Text"><strong>¶</strong><span>Absatz</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="list" data-label="Liste Aufzählung"><strong>≡</strong><span>Liste</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="callout" data-label="Merksatz Hinweis"><strong>!</strong><span>Merksatz</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="objectives" data-label="Lernziele Kapitel Ziele"><strong>✓</strong><span>Lernziele</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="cheatsheet" data-label="Wichtigste Blick Zusammenfassung Spickzettel"><strong>★</strong><span>Auf einen Blick</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="definition" data-label="Definition Begriff Glossar"><strong>Df</strong><span>Definition</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="example" data-label="Beispiel Rechnung Aufgabe"><strong>Bsp</strong><span>Beispiel</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="quote" data-label="Zitat Quelle"><strong>„“</strong><span>Zitat</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="columns" data-label="Spalten Vergleich 2 Spalten"><strong>⫼</strong><span>2 Spalten</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="divider" data-label="Trennlinie Linie"><strong>—</strong><span>Trennlinie</span></button>
+                      </div>
+
+                      <p class="wp-inserter-cat">Medien &amp; Daten</p>
+                      <div class="wp-inserter-grid">
+                        <button type="button" class="wp-inserter-tile" data-add-block="image" data-label="Bild Foto Grafik"><strong>▢</strong><span>Bild</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="video" data-label="Video Film Medien"><strong>▶</strong><span>Video</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="audio" data-label="Audio Wellenform WaveSurfer Sprache"><strong>♪</strong><span>Audio</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="table" data-label="Tabelle Daten"><strong>⊞</strong><span>Tabelle</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="chart" data-label="Diagramm Balken Linie Chart"><strong>▥</strong><span>Diagramm</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="mermaid" data-label="Mermaid Flussdiagramm Baumdiagramm Ablauf"><strong>⑂</strong><span>Flussdiagramm</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="code" data-label="Code Programmierung Informatik"><strong>&lt;/&gt;</strong><span>Code-Block</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="three3d" data-label="3D Körper Würfel Pyramide Geometrie"><strong>⬡</strong><span>3D-Körper</span></button>
+                      </div>
+
+                      <p class="wp-inserter-cat">Mathematik</p>
+                      <div class="wp-inserter-grid">
+                        <button type="button" class="wp-inserter-tile" data-add-block="formula" data-label="Mathe LaTeX Formel"><strong>∑</strong><span>LaTeX-Formel</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="plotter" data-label="Mathe Funktionsplotter Graph Koordinatensystem"><strong>f(x)</strong><span>Funktionsplotter</span></button>
+                        <button type="button" class="wp-inserter-tile" data-add-block="geometry" data-label="Mathe Geometrie Tangente Ableitung Kurve"><strong>∠</strong><span>Tangente &amp; Kurve</span></button>
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="graph_quiz" data-label="Mathe Graph Übung Gerade Formel Quiz"><strong>📈</strong><span>Graph-Übung</span></button>
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="value_table_quiz" data-label="Mathe Wertetabelle ausfüllen Quiz"><strong>x|y</strong><span>Wertetabelle</span></button>
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="equation_steps" data-label="Mathe Gleichung lösen Schritte Quiz"><strong>x=</strong><span>Gleichung lösen</span></button>
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="fraction_quiz" data-label="Mathe Brüche kürzen Quiz"><strong>a/b</strong><span>Brüche kürzen</span></button>
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="prob_tree_quiz" data-label="Mathe Wahrscheinlichkeit Baumdiagramm Pfadregeln Quiz"><strong>P(A)</strong><span>Baumdiagramm</span></button>
+                      </div>
+
+                      <p class="wp-inserter-cat">Deutsch</p>
+                      <div class="wp-inserter-grid">
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="text_analysis" data-label="Deutsch Textanalyse Wortarten Satzglieder Stilmittel"><strong>✎</strong><span>Textanalyse</span></button>
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="ortho_quiz" data-label="Deutsch Komma Zeichensetzung Groß Kleinschreibung"><strong>Aa,</strong><span>Rechtschreibung</span></button>
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="wortfeld" data-label="Deutsch Wortfeld Wortfamilie Synonyme"><strong>❖</strong><span>Wortfeld</span></button>
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="feldermodell" data-label="Deutsch Feldermodell Vorfeld Satzklammer"><strong>[ ]</strong><span>Feldermodell</span></button>
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="sentence_transform" data-label="Deutsch Satz schreiben Aktiv Passiv Konjunktiv"><strong>✍</strong><span>Satz schreiben</span></button>
+                      </div>
+
+                      <p class="wp-inserter-cat">Naturwissenschaften &amp; Interaktiv</p>
+                      <div class="wp-inserter-grid">
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="chem_balance" data-label="Chemie Reaktionsgleichung ausgleichen Quiz"><strong>⚗</strong><span>Reaktionsgleichung</span></button>
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="image_labels" data-label="Bio Chemie Geografie Bild beschriften Hotspots"><strong>◎</strong><span>Bild beschriften</span></button>
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="calc_quiz" data-label="Mathe Physik Chemie Rechenaufgabe Tipps Quiz"><strong>=</strong><span>Rechenaufgabe</span></button>
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="h5p" data-label="H5P Übung Quiz Präsentation Interaktiv"><strong>H5P</strong><span>H5P-Modul</span></button>
+                      </div>
                     </div>
                   </div>
                 </div>

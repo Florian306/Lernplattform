@@ -600,6 +600,10 @@
       chart: 'Statistik-Diagramm (Chart.js)',
       plotter: 'Funktionsplotter (Interaktiv)',
       graph_quiz: 'Graph-Übung (Interaktiv mit Prüfung)',
+      value_table_quiz: 'Mathe: Wertetabelle ausfüllen',
+      equation_steps: 'Mathe: Gleichung Schritt für Schritt',
+      fraction_quiz: 'Mathe: Brüche kürzen',
+      prob_tree_quiz: 'Mathe: Baumdiagramm & Pfadregeln',
       image_labels: 'Bild beschriften / Hotspots',
       chem_balance: 'Chemie: Reaktionsgleichung ausgleichen',
       calc_quiz: 'Rechenaufgabe mit gestuften Tipps',
@@ -1489,6 +1493,53 @@
           createInputField('Produkte (rechts, inkl. Lösung z. B. 2 H2O)', block.right || '', (v) => (block.right = v))
         );
         card.appendChild(eqRow);
+      } else if (block.type === 'value_table_quiz') {
+        card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Wertetabelle ausfüllen'));
+        const row = document.createElement('div');
+        row.className = 'pair-editor-row';
+        row.style.gridTemplateColumns = '1fr 1fr';
+        row.append(
+          createInputField('Funktion (z. B. 2*x + 1 oder x^2 - 2)', block.expr || '2*x + 1', (v) => (block.expr = v)),
+          createInputField('x-Werte (mit Komma trennen)', block.xValues || '-2, -1, 0, 1, 2', (v) => (block.xValues = v))
+        );
+        card.appendChild(row);
+      } else if (block.type === 'equation_steps') {
+        card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Lineare Gleichung lösen'));
+        card.appendChild(createInputField('Ausgangsgleichung', block.startEq || '3x + 5 = 20', (v) => (block.startEq = v)));
+        card.appendChild(
+          createTextareaField(
+            'Erwartete Umformungsschritte (eine Zeile pro Schritt, z. B. 3x = 15)',
+            block.steps || '3x = 15\nx = 5',
+            (v) => (block.steps = v)
+          )
+        );
+      } else if (block.type === 'fraction_quiz') {
+        card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Bruch vollständig kürzen'));
+        const row = document.createElement('div');
+        row.className = 'pair-editor-row';
+        row.style.gridTemplateColumns = '1fr 1fr';
+        row.append(
+          createInputField('Zähler (oben)', String(block.num ?? 12), (v) => (block.num = Number(v) || 1)),
+          createInputField('Nenner (unten)', String(block.den ?? 18), (v) => (block.den = Number(v) || 2))
+        );
+        card.appendChild(row);
+      } else if (block.type === 'prob_tree_quiz') {
+        card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Pfadregeln am Baumdiagramm'));
+        const row = document.createElement('div');
+        row.className = 'pair-editor-row';
+        row.style.gridTemplateColumns = '1fr 1fr';
+        row.append(
+          createInputField('Ereignis A (Name)', block.labelA || 'Rot', (v) => (block.labelA = v)),
+          createInputField('Gegenereignis B (Name)', block.labelB || 'Blau', (v) => (block.labelB = v))
+        );
+        const row2 = document.createElement('div');
+        row2.className = 'pair-editor-row';
+        row2.style.gridTemplateColumns = '1fr 1fr';
+        row2.append(
+          createInputField('Wahrscheinlichkeit P(A) (z. B. 0.4)', String(block.p1 ?? 0.4), (v) => (block.p1 = Number(v.replace(',', '.')) || 0.5)),
+          createInputField('2. Stufe P(A | A) (z. B. 0.4)', String(block.p2 ?? 0.4), (v) => (block.p2 = Number(v.replace(',', '.')) || 0.5))
+        );
+        card.append(row, row2);
       } else if (block.type === 'geometry') {
         card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Tangente & Steigung erkunden'));
         const fnWrap = document.createElement('div');
@@ -2736,7 +2787,11 @@
         b.type === 'ortho_quiz' ||
         b.type === 'wortfeld' ||
         b.type === 'feldermodell' ||
-        b.type === 'sentence_transform'
+        b.type === 'sentence_transform' ||
+        b.type === 'value_table_quiz' ||
+        b.type === 'equation_steps' ||
+        b.type === 'fraction_quiz' ||
+        b.type === 'prob_tree_quiz'
     );
     const textAll = blocks
       .map((b) => [b.text, b.itemsText, b.left, b.right, b.code].filter(Boolean).join(' '))
@@ -3192,6 +3247,10 @@
         if (type === 'chart') blocks.push({ type: 'chart', chartType: 'bar', title: '', dataText: 'x = 0: 2\nx = 1: 5\nx = 2: 8\nx = 3: 11' });
         if (type === 'plotter') blocks.push({ type: 'plotter', title: 'Funktionsgraph erkunden', mode: 'linear' });
         if (type === 'graph_quiz') blocks.push({ type: 'graph_quiz', title: 'Gerade einstellen', quizMode: 'match_graph', fnType: 'linear', targetM: 2, targetB: -1 });
+        if (type === 'value_table_quiz') blocks.push({ type: 'value_table_quiz', title: 'Wertetabelle ausfüllen', expr: '2*x + 1', xValues: '-2, -1, 0, 1, 2' });
+        if (type === 'equation_steps') blocks.push({ type: 'equation_steps', title: 'Gleichung lösen', startEq: '3x + 5 = 20', steps: '3x = 15\nx = 5' });
+        if (type === 'fraction_quiz') blocks.push({ type: 'fraction_quiz', title: 'Bruch vollständig kürzen', num: 12, den: 18 });
+        if (type === 'prob_tree_quiz') blocks.push({ type: 'prob_tree_quiz', title: 'Pfadregeln am Baumdiagramm', labelA: 'Rot', labelB: 'Blau', p1: 0.4, p2: 0.4 });
         if (type === 'image_labels') blocks.push({ type: 'image_labels', title: 'Bild beschriften', labelMode: 'quiz', src: '', pins: [] });
         if (type === 'chem_balance') blocks.push({ type: 'chem_balance', title: 'Reaktionsgleichung ausgleichen', left: '2 H2 + 1 O2', right: '2 H2O' });
         if (type === 'geometry') blocks.push({ type: 'geometry', title: 'Tangente & Ableitung erkunden', fn: 'parabola' });

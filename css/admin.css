@@ -575,10 +575,26 @@
 
 .wp-inserter-popover {
   margin-top: 0.75rem;
-  padding: 1rem;
+  padding: 1rem 1.15rem;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
-  max-width: 480px;
+  max-width: 640px;
+  max-height: 440px;
+  overflow-y: auto;
+  box-shadow: 0 8px 24px rgba(30, 30, 30, 0.08);
+}
+
+.wp-inserter-cat {
+  margin: 0.9rem 0 0.45rem 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.wp-inserter-cat:first-child {
+  margin-top: 0;
 }
 
 .wp-inserter-search {

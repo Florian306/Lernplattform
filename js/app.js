@@ -1041,6 +1041,14 @@
         wrapper.appendChild(createFeldermodellElement(block));
       } else if (block.type === 'sentence_transform') {
         wrapper.appendChild(createSentenceTransformElement(block, blockKey));
+      } else if (block.type === 'value_table_quiz') {
+        wrapper.appendChild(createValueTableQuizElement(block, blockKey));
+      } else if (block.type === 'equation_steps') {
+        wrapper.appendChild(createEquationStepsElement(block, blockKey));
+      } else if (block.type === 'fraction_quiz') {
+        wrapper.appendChild(createFractionQuizElement(block, blockKey));
+      } else if (block.type === 'prob_tree_quiz') {
+        wrapper.appendChild(createProbTreeQuizElement(block, blockKey));
       } else if (block.type === 'geometry') {
         wrapper.appendChild(createTangentGeometryElement(block));
       } else if (block.type === 'mermaid' && block.code) {
@@ -2566,6 +2574,362 @@
 
     render3D();
     return wrap;
+  }
+
+  function safeEvalMath(expr, xVal) {
+    try {
+      const clean = String(expr || 'x')
+        .replace(/,/g, '.')
+        .replace(/\^/g, '**')
+        .replace(/[^0-9xX+\-*/().\s]/g, '');
+      const fn = new Function('x', `return (${clean});`);
+      const res = Number(fn(xVal));
+      return Number.isFinite(res) ? res : NaN;
+    } catch {
+      return NaN;
+    }
+  }
+
+  function createValueTableQuizElement(block, blockKey) {
+    const xs = String(block.xValues || '-2, -1, 0, 1, 2')
+      .split(',')
+      .map((s) => Number(s.replace(',', '.').trim()))
+      .filter((n) => !Number.isNaN(n));
+
+    const box = document.createElement('div');
+    box.className = 'inline-h5p-block';
+    box.innerHTML = '';
+
+    const header = document.createElement('div');
+    header.className = 'inline-h5p-header';
+    const title = document.createElement('h3');
+    title.className = 'inline-h5p-title';
+    title.textContent = block.title || 'Wertetabelle ausfüllen';
+    const badge = document.createElement('span');
+    badge.className = 'inline-h5p-badge';
+    badge.textContent = 'Wertetabelle';
+    header.append(title, badge);
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'inline-h5p-body';
+
+    const prompt = document.createElement('p');
+    prompt.className = 'ix-question';
+    prompt.textContent = `Berechne die Funktionswerte für f(x) = ${block.expr || '2*x + 1'}:`;
+    body.appendChild(prompt);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'lesson-table-wrap';
+    const tbl = document.createElement('table');
+    tbl.className = 'lesson-table';
+
+    const trX = document.createElement('tr');
+    const thX = document.createElement('th');
+    thX.textContent = 'x';
+    trX.appendChild(thX);
+    xs.forEach((x) => {
+      const th = document.createElement('th');
+      th.textContent = String(x);
+      trX.appendChild(th);
+    });
+
+    const trY = document.createElement('tr');
+    const tdY = document.createElement('th');
+    tdY.textContent = 'f(x)';
+    trY.appendChild(tdY);
+
+    const inputs = [];
+    xs.forEach((x) => {
+      const td = document.createElement('td');
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'ix-blank-input';
+      inp.style.width = '7ch';
+      inp.style.minWidth = '56px';
+      inp.placeholder = '?';
+      inputs.push({ inp, target: safeEvalMath(block.expr, x) });
+      td.appendChild(inp);
+      trY.appendChild(td);
+    });
+
+    tbl.append(trX, trY);
+    wrap.appendChild(tbl);
+    body.appendChild(wrap);
+
+    const actions = document.createElement('div');
+    actions.className = 'ix-actions';
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'btn-secondary';
+    checkBtn.textContent = 'Überprüfen';
+    const fb = document.createElement('span');
+    fb.className = 'ix-feedback';
+
+    checkBtn.addEventListener('click', () => {
+      let right = 0;
+      inputs.forEach(({ inp, target }) => {
+        const val = Number(inp.value.replace(',', '.').trim());
+        const ok = inp.value.trim() !== '' && !Number.isNaN(val) && Math.abs(val - target) <= 0.02;
+        inp.classList.toggle('is-correct', ok);
+        inp.classList.toggle('is-wrong', !ok);
+        if (ok) right++;
+      });
+      const res = recordBlockScore(blockKey, right, inputs.length);
+      const note = res.delta > 0 ? ` (+${res.delta} Pkt.)` : '';
+      const allOk = right === inputs.length;
+      fb.className = `ix-feedback ${allOk ? 'is-ok' : 'is-err'}`;
+      fb.textContent = allOk ? `Alle ${inputs.length} Werte richtig!${note}` : `${right} von ${inputs.length} richtig.${note}`;
+    });
+
+    actions.append(checkBtn, fb);
+    body.appendChild(actions);
+    box.appendChild(body);
+    return box;
+  }
+
+  function createEquationStepsElement(block, blockKey) {
+    const steps = String(block.steps || '3x = 15\nx = 5')
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const normEq = (s) => String(s || '').replace(/\s+/g, '').replace(/,/g, '.').toLowerCase();
+
+    const box = document.createElement('div');
+    box.className = 'inline-h5p-block';
+
+    const header = document.createElement('div');
+    header.className = 'inline-h5p-header';
+    const title = document.createElement('h3');
+    title.className = 'inline-h5p-title';
+    title.textContent = block.title || 'Gleichung lösen';
+    const badge = document.createElement('span');
+    badge.className = 'inline-h5p-badge';
+    badge.textContent = 'Gleichung';
+    header.append(title, badge);
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'inline-h5p-body';
+
+    const startP = document.createElement('p');
+    startP.className = 'formula-expression';
+    startP.style.marginBottom = '1rem';
+    startP.textContent = block.startEq || '3x + 5 = 20';
+    body.appendChild(startP);
+
+    const inputs = [];
+    steps.forEach((st, idx) => {
+      const row = document.createElement('div');
+      row.className = 'img-label-row';
+      row.style.marginBottom = '0.55rem';
+      const num = document.createElement('span');
+      num.className = 'img-label-num';
+      num.textContent = String(idx + 1);
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'ix-blank-input';
+      inp.style.width = '100%';
+      inp.placeholder = `Schritt ${idx + 1} (z. B. ${idx === steps.length - 1 ? 'x = …' : 'umgeformte Gleichung'})`;
+      inputs.push({ inp, target: st });
+      row.append(num, inp);
+      body.appendChild(row);
+    });
+
+    const actions = document.createElement('div');
+    actions.className = 'ix-actions';
+    actions.style.marginTop = '1rem';
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'btn-secondary';
+    checkBtn.textContent = 'Schritte prüfen';
+    const fb = document.createElement('span');
+    fb.className = 'ix-feedback';
+
+    checkBtn.addEventListener('click', () => {
+      let right = 0;
+      inputs.forEach(({ inp, target }) => {
+        const ok = normEq(inp.value) === normEq(target);
+        inp.classList.toggle('is-correct', ok);
+        inp.classList.toggle('is-wrong', !ok);
+        if (ok) right++;
+      });
+      const res = recordBlockScore(blockKey, right, inputs.length);
+      const note = res.delta > 0 ? ` (+${res.delta} Pkt.)` : '';
+      const allOk = right === inputs.length;
+      fb.className = `ix-feedback ${allOk ? 'is-ok' : 'is-err'}`;
+      fb.textContent = allOk ? `Gleichung sauber gelöst!${note}` : `${right} von ${inputs.length} Schritten richtig.${note}`;
+    });
+
+    actions.append(checkBtn, fb);
+    body.appendChild(actions);
+    box.appendChild(body);
+    return box;
+  }
+
+  function createFractionQuizElement(block, blockKey) {
+    const gcd = (a, b) => (b === 0 ? Math.abs(a) : gcd(b, a % b));
+    const num = Number(block.num ?? 12);
+    const den = Number(block.den ?? 18);
+    const g = gcd(num, den) || 1;
+    const targetNum = num / g;
+    const targetDen = den / g;
+
+    const box = document.createElement('div');
+    box.className = 'inline-h5p-block';
+
+    const header = document.createElement('div');
+    header.className = 'inline-h5p-header';
+    const title = document.createElement('h3');
+    title.className = 'inline-h5p-title';
+    title.textContent = block.title || 'Bruch vollständig kürzen';
+    const badge = document.createElement('span');
+    badge.className = 'inline-h5p-badge';
+    badge.textContent = 'Bruchrechnung';
+    header.append(title, badge);
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'inline-h5p-body';
+
+    const eq = document.createElement('p');
+    eq.className = 'ix-blanks-text';
+    eq.appendChild(document.createTextNode(`Kürze vollständig:  ${num} / ${den}  =  `));
+    const nInp = document.createElement('input');
+    nInp.type = 'number';
+    nInp.className = 'ix-blank-input';
+    nInp.style.width = '7ch';
+    nInp.placeholder = 'Zähler';
+    const dInp = document.createElement('input');
+    dInp.type = 'number';
+    dInp.className = 'ix-blank-input';
+    dInp.style.width = '7ch';
+    dInp.placeholder = 'Nenner';
+    eq.append(nInp, document.createTextNode(' / '), dInp);
+    body.appendChild(eq);
+
+    const actions = document.createElement('div');
+    actions.className = 'ix-actions';
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'btn-secondary';
+    checkBtn.textContent = 'Überprüfen';
+    const fb = document.createElement('span');
+    fb.className = 'ix-feedback';
+
+    checkBtn.addEventListener('click', () => {
+      const uN = Number(nInp.value);
+      const uD = Number(dInp.value);
+      const exact = uN === targetNum && uD === targetDen;
+      const equiv = !exact && uD !== 0 && Math.abs(uN / uD - targetNum / targetDen) < 1e-6;
+
+      nInp.classList.toggle('is-correct', exact);
+      nInp.classList.toggle('is-wrong', !exact);
+      dInp.classList.toggle('is-correct', exact);
+      dInp.classList.toggle('is-wrong', !exact);
+
+      if (exact) {
+        const res = recordBlockScore(blockKey, 2, 2);
+        const note = res.delta > 0 ? ` (+${res.delta} Pkt.)` : '';
+        fb.className = 'ix-feedback is-ok';
+        fb.textContent = `Vollständig gekürzt!${note}`;
+      } else if (equiv) {
+        fb.className = 'ix-feedback is-err';
+        fb.textContent = 'Wert stimmt, aber du kannst den Bruch noch weiter kürzen!';
+      } else {
+        fb.className = 'ix-feedback is-err';
+        fb.textContent = 'Noch nicht richtig — teile Zähler und Nenner durch denselben Faktor.';
+      }
+    });
+
+    actions.append(checkBtn, fb);
+    body.appendChild(actions);
+    box.appendChild(body);
+    return box;
+  }
+
+  function createProbTreeQuizElement(block, blockKey) {
+    const lA = block.labelA || 'Rot';
+    const lB = block.labelB || 'Blau';
+    const p1 = Number(block.p1 ?? 0.4);
+    const p2 = Number(block.p2 ?? 0.4);
+    const targetComp = Math.round((1 - p1) * 1000) / 1000;
+    const targetPath = Math.round(p1 * p2 * 1000) / 1000;
+
+    const box = document.createElement('div');
+    box.className = 'inline-h5p-block';
+
+    const header = document.createElement('div');
+    header.className = 'inline-h5p-header';
+    const title = document.createElement('h3');
+    title.className = 'inline-h5p-title';
+    title.textContent = block.title || 'Pfadregeln am Baumdiagramm';
+    const badge = document.createElement('span');
+    badge.className = 'inline-h5p-badge';
+    badge.textContent = 'Stochastik';
+    header.append(title, badge);
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'inline-h5p-body';
+
+    const desc = document.createElement('p');
+    desc.className = 'ix-question';
+    desc.textContent = `Gegeben: P(${lA}) = ${p1} in der 1. Stufe und P(${lA} | ${lA}) = ${p2} in der 2. Stufe.`;
+    body.appendChild(desc);
+
+    const row1 = document.createElement('p');
+    row1.className = 'ix-blanks-text';
+    row1.appendChild(document.createTextNode(`1. Gegenwahrscheinlichkeit P(${lB}) = `));
+    const inp1 = document.createElement('input');
+    inp1.type = 'text';
+    inp1.className = 'ix-blank-input';
+    inp1.placeholder = 'z. B. 0,6';
+    row1.appendChild(inp1);
+
+    const row2 = document.createElement('p');
+    row2.className = 'ix-blanks-text';
+    row2.appendChild(document.createTextNode(`2. Pfadwahrscheinlichkeit P(${lA}, ${lA}) = `));
+    const inp2 = document.createElement('input');
+    inp2.type = 'text';
+    inp2.className = 'ix-blank-input';
+    inp2.placeholder = 'z. B. 0,16';
+    row2.appendChild(inp2);
+
+    body.append(row1, row2);
+
+    const actions = document.createElement('div');
+    actions.className = 'ix-actions';
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'btn-secondary';
+    checkBtn.textContent = 'Überprüfen';
+    const fb = document.createElement('span');
+    fb.className = 'ix-feedback';
+
+    checkBtn.addEventListener('click', () => {
+      const v1 = Number(inp1.value.replace(',', '.').trim());
+      const v2 = Number(inp2.value.replace(',', '.').trim());
+      const ok1 = inp1.value.trim() !== '' && Math.abs(v1 - targetComp) <= 0.005;
+      const ok2 = inp2.value.trim() !== '' && Math.abs(v2 - targetPath) <= 0.005;
+
+      inp1.classList.toggle('is-correct', ok1);
+      inp1.classList.toggle('is-wrong', !ok1);
+      inp2.classList.toggle('is-correct', ok2);
+      inp2.classList.toggle('is-wrong', !ok2);
+
+      const right = (ok1 ? 1 : 0) + (ok2 ? 1 : 0);
+      const res = recordBlockScore(blockKey, right, 2);
+      const note = res.delta > 0 ? ` (+${res.delta} Pkt.)` : '';
+      fb.className = `ix-feedback ${right === 2 ? 'is-ok' : 'is-err'}`;
+      fb.textContent = right === 2 ? `Beide Pfadregeln richtig angewendet!${note}` : `${right} von 2 richtig.${note}`;
+    });
+
+    actions.append(checkBtn, fb);
+    body.appendChild(actions);
+    box.appendChild(body);
+    return box;
   }
 
   function createSentenceTransformElement(block, blockKey) {
