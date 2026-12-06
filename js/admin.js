@@ -1515,15 +1515,50 @@
           )
         );
       } else if (block.type === 'fraction_quiz') {
-        card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Bruch vollständig kürzen'));
+        card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Bruchrechnen üben'));
+
+        const opWrap = document.createElement('div');
+        opWrap.className = 'form-field';
+        const opLbl = document.createElement('label');
+        opLbl.textContent = 'Bruch-Aufgabentyp';
+        const opSel = document.createElement('select');
+        opSel.innerHTML =
+          '<option value="reduce">Vollständig kürzen</option>' +
+          '<option value="expand">Erweitern (mit Faktor k)</option>' +
+          '<option value="add">Brüche addieren (+)</option>' +
+          '<option value="sub">Brüche subtrahieren (−)</option>' +
+          '<option value="mul">Brüche multiplizieren (·)</option>' +
+          '<option value="div">Brüche dividieren (:)</option>';
+        opSel.value = block.fracMode || 'reduce';
+        opSel.addEventListener('change', (e) => {
+          block.fracMode = e.target.value;
+          renderBlocks(blocks);
+          scheduleAutoSave();
+        });
+        opWrap.append(opLbl, opSel);
+        card.appendChild(opWrap);
+
         const row = document.createElement('div');
         row.className = 'pair-editor-row';
         row.style.gridTemplateColumns = '1fr 1fr';
         row.append(
-          createInputField('Zähler (oben)', String(block.num ?? 12), (v) => (block.num = Number(v) || 1)),
-          createInputField('Nenner (unten)', String(block.den ?? 18), (v) => (block.den = Number(v) || 2))
+          createInputField('1. Bruch: Zähler (oben)', String(block.num ?? 12), (v) => (block.num = Number(v) || 1)),
+          createInputField('1. Bruch: Nenner (unten)', String(block.den ?? 18), (v) => (block.den = Number(v) || 2))
         );
         card.appendChild(row);
+
+        if (opSel.value === 'expand') {
+          card.appendChild(createInputField('Erweiterungsfaktor k', String(block.factor ?? 3), (v) => (block.factor = Number(v) || 2)));
+        } else if (opSel.value !== 'reduce') {
+          const row2 = document.createElement('div');
+          row2.className = 'pair-editor-row';
+          row2.style.gridTemplateColumns = '1fr 1fr';
+          row2.append(
+            createInputField('2. Bruch: Zähler (oben)', String(block.num2 ?? 1), (v) => (block.num2 = Number(v) || 1)),
+            createInputField('2. Bruch: Nenner (unten)', String(block.den2 ?? 4), (v) => (block.den2 = Number(v) || 2))
+          );
+          card.appendChild(row2);
+        }
       } else if (block.type === 'prob_tree_quiz') {
         card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Pfadregeln am Baumdiagramm'));
         const row = document.createElement('div');

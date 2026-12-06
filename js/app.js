@@ -2777,11 +2777,70 @@
 
   function createFractionQuizElement(block, blockKey) {
     const gcd = (a, b) => (b === 0 ? Math.abs(a) : gcd(b, a % b));
-    const num = Number(block.num ?? 12);
-    const den = Number(block.den ?? 18);
-    const g = gcd(num, den) || 1;
-    const targetNum = num / g;
-    const targetDen = den / g;
+    const fMode = block.fracMode || 'reduce';
+    const n1 = Number(block.num ?? 12);
+    const d1 = Number(block.den ?? 18) || 1;
+    const n2 = Number(block.num2 ?? 1);
+    const d2 = Number(block.den2 ?? 4) || 1;
+    const factor = Number(block.factor ?? 3);
+
+    let rawN = n1;
+    let rawD = d1;
+    let opSymbol = '';
+    let promptText = 'Kürze den Bruch vollständig:';
+
+    if (fMode === 'expand') {
+      rawN = n1 * factor;
+      rawD = d1 * factor;
+      promptText = `Erweitere den Bruch mit dem Faktor ${factor}:`;
+    } else if (fMode === 'add') {
+      rawN = n1 * d2 + n2 * d1;
+      rawD = d1 * d2;
+      opSymbol = '+';
+      promptText = 'Addiere die Brüche und kürze das Ergebnis vollständig:';
+    } else if (fMode === 'sub') {
+      rawN = n1 * d2 - n2 * d1;
+      rawD = d1 * d2;
+      opSymbol = '−';
+      promptText = 'Subtrahiere die Brüche und kürze das Ergebnis vollständig:';
+    } else if (fMode === 'mul') {
+      rawN = n1 * n2;
+      rawD = d1 * d2;
+      opSymbol = '·';
+      promptText = 'Multipliziere die Brüche und kürze das Ergebnis vollständig:';
+    } else if (fMode === 'div') {
+      rawN = n1 * d2;
+      rawD = d1 * n2;
+      opSymbol = ':';
+      promptText = 'Dividiere die Brüche (Kehrwert!) und kürze das Ergebnis vollständig:';
+    }
+
+    let targetNum = rawN;
+    let targetDen = rawD;
+    if (fMode !== 'expand') {
+      const g = gcd(rawN, rawD) || 1;
+      targetNum = rawN / g;
+      targetDen = rawD / g;
+      if (targetDen < 0) {
+        targetNum = -targetNum;
+        targetDen = -targetDen;
+      }
+    }
+
+    const makeStack = (top, bottom) => {
+      const st = document.createElement('span');
+      st.className = 'frac-stack';
+      const numEl = document.createElement('span');
+      numEl.className = 'frac-num';
+      numEl.textContent = String(top);
+      const bar = document.createElement('span');
+      bar.className = 'frac-bar';
+      const denEl = document.createElement('span');
+      denEl.className = 'frac-den';
+      denEl.textContent = String(bottom);
+      st.append(numEl, bar, denEl);
+      return st;
+    };
 
     const box = document.createElement('div');
     box.className = 'inline-h5p-block';
@@ -2790,7 +2849,7 @@
     header.className = 'inline-h5p-header';
     const title = document.createElement('h3');
     title.className = 'inline-h5p-title';
-    title.textContent = block.title || 'Bruch vollständig kürzen';
+    title.textContent = block.title || 'Bruchrechnung';
     const badge = document.createElement('span');
     badge.className = 'inline-h5p-badge';
     badge.textContent = 'Bruchrechnung';
@@ -2800,21 +2859,43 @@
     const body = document.createElement('div');
     body.className = 'inline-h5p-body';
 
-    const eq = document.createElement('p');
-    eq.className = 'ix-blanks-text';
-    eq.appendChild(document.createTextNode(`Kürze vollständig:  ${num} / ${den}  =  `));
+    const prompt = document.createElement('p');
+    prompt.className = 'ix-question';
+    prompt.textContent = promptText;
+    body.appendChild(prompt);
+
+    const eqRow = document.createElement('div');
+    eqRow.className = 'frac-eq-row';
+    eqRow.appendChild(makeStack(n1, d1));
+
+    if (opSymbol) {
+      const op = document.createElement('span');
+      op.className = 'frac-op';
+      op.textContent = opSymbol;
+      eqRow.append(op, makeStack(n2, d2));
+    }
+
+    const eqSign = document.createElement('span');
+    eqSign.className = 'frac-op';
+    eqSign.textContent = '=';
+    eqRow.appendChild(eqSign);
+
+    const ansStack = document.createElement('span');
+    ansStack.className = 'frac-stack';
     const nInp = document.createElement('input');
     nInp.type = 'number';
-    nInp.className = 'ix-blank-input';
-    nInp.style.width = '7ch';
-    nInp.placeholder = 'Zähler';
+    nInp.className = 'frac-input';
+    nInp.placeholder = '?';
+    const ansBar = document.createElement('span');
+    ansBar.className = 'frac-bar';
     const dInp = document.createElement('input');
     dInp.type = 'number';
-    dInp.className = 'ix-blank-input';
-    dInp.style.width = '7ch';
-    dInp.placeholder = 'Nenner';
-    eq.append(nInp, document.createTextNode(' / '), dInp);
-    body.appendChild(eq);
+    dInp.className = 'frac-input';
+    dInp.placeholder = '?';
+    ansStack.append(nInp, ansBar, dInp);
+    eqRow.appendChild(ansStack);
+
+    body.appendChild(eqRow);
 
     const actions = document.createElement('div');
     actions.className = 'ix-actions';
@@ -2828,7 +2909,7 @@
     checkBtn.addEventListener('click', () => {
       const uN = Number(nInp.value);
       const uD = Number(dInp.value);
-      const exact = uN === targetNum && uD === targetDen;
+      const exact = nInp.value.trim() !== '' && dInp.value.trim() !== '' && uN === targetNum && uD === targetDen;
       const equiv = !exact && uD !== 0 && Math.abs(uN / uD - targetNum / targetDen) < 1e-6;
 
       nInp.classList.toggle('is-correct', exact);
@@ -2840,13 +2921,13 @@
         const res = recordBlockScore(blockKey, 2, 2);
         const note = res.delta > 0 ? ` (+${res.delta} Pkt.)` : '';
         fb.className = 'ix-feedback is-ok';
-        fb.textContent = `Vollständig gekürzt!${note}`;
-      } else if (equiv) {
+        fb.textContent = `Richtig gerechnet!${note}`;
+      } else if (equiv && fMode !== 'expand') {
         fb.className = 'ix-feedback is-err';
         fb.textContent = 'Wert stimmt, aber du kannst den Bruch noch weiter kürzen!';
       } else {
         fb.className = 'ix-feedback is-err';
-        fb.textContent = 'Noch nicht richtig — teile Zähler und Nenner durch denselben Faktor.';
+        fb.textContent = 'Noch nicht richtig — prüfe Zähler und Nenner.';
       }
     });
 

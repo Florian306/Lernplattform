@@ -535,17 +535,27 @@
           helpers.createInputField(
             sel.value === 'segment_len' ? 'Ziel-Länge in cm (z. B. 4)' : 'Ziel-Radius r in cm (z. B. 2.5)',
             String(block.targetValue ?? 4),
-            (v) => (block.targetValue = Number(v.replace(',', '.')) || 4)
+            (v) => {
+              block.targetValue = Number(v.replace(',', '.')) || 4;
+              block.task = buildDefaultTask(block.checkMode);
+              const ta = card.querySelector('textarea');
+              if (ta) ta.value = block.task;
+            }
           )
         );
       } else if (sel.value === 'triangle_sss') {
+        const updateTriTask = () => {
+          block.task = buildDefaultTask('triangle_sss');
+          const ta = card.querySelector('textarea');
+          if (ta) ta.value = block.task;
+        };
         const triRow = document.createElement('div');
         triRow.className = 'pair-editor-row';
         triRow.style.gridTemplateColumns = '1fr 1fr 1fr';
         triRow.append(
-          helpers.createInputField('Seite a (cm)', String(block.sideA ?? 5), (v) => (block.sideA = Number(v.replace(',', '.')) || 5)),
-          helpers.createInputField('Seite b (cm)', String(block.sideB ?? 4), (v) => (block.sideB = Number(v.replace(',', '.')) || 4)),
-          helpers.createInputField('Seite c (cm)', String(block.sideC ?? 3), (v) => (block.sideC = Number(v.replace(',', '.')) || 3))
+          helpers.createInputField('Seite a (cm)', String(block.sideA ?? 5), (v) => { block.sideA = Number(v.replace(',', '.')) || 5; updateTriTask(); }),
+          helpers.createInputField('Seite b (cm)', String(block.sideB ?? 4), (v) => { block.sideB = Number(v.replace(',', '.')) || 4; updateTriTask(); }),
+          helpers.createInputField('Seite c (cm)', String(block.sideC ?? 3), (v) => { block.sideC = Number(v.replace(',', '.')) || 3; updateTriTask(); })
         );
         card.appendChild(triRow);
       }
