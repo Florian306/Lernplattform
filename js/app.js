@@ -29,6 +29,12 @@
     homeSearch: document.getElementById('home-search'),
     subjectGrid: document.getElementById('subject-grid'),
     homeTocList: document.getElementById('home-toc-list'),
+    subjectView: document.getElementById('subject-view'),
+    subjectBackBtn: document.getElementById('subject-back-btn'),
+    subjectViewTitle: document.getElementById('subject-view-title'),
+    subjectViewDesc: document.getElementById('subject-view-desc'),
+    subjectViewProgress: document.getElementById('subject-view-progress'),
+    subjectModulesGrid: document.getElementById('subject-modules-grid'),
     lessonView: document.getElementById('lesson-view'),
     backToHomeBtn: document.getElementById('back-to-home-btn'),
     bookmarkLessonBtn: document.getElementById('bookmark-lesson-btn'),
@@ -119,6 +125,7 @@
     if (dom.focusModeBtn) dom.focusModeBtn.classList.remove('is-active');
     if (dom.progressTrack) dom.progressTrack.hidden = true;
     dom.homeView.hidden = false;
+    if (dom.subjectView) dom.subjectView.hidden = true;
     dom.lessonView.hidden = true;
     if (!skipHash) updateUrlHash(null);
     renderSidebar();
@@ -126,8 +133,105 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
+  function showSubjectOverview(subjectId, skipHash) {
+    const subject = state.curriculum && state.curriculum.subjects.find((s) => s.id === subjectId);
+    if (!subject) {
+      showHome(skipHash);
+      return;
+    }
+
+    state.activeSubjectId = subject.id;
+    state.activeLesson = null;
+    document.body.classList.remove('focus-mode');
+    if (dom.progressTrack) dom.progressTrack.hidden = true;
+
+    dom.homeView.hidden = true;
+    dom.lessonView.hidden = true;
+    dom.subjectView.hidden = false;
+
+    if (!skipHash) {
+      history.replaceState(null, '', `#fach/${encodeURIComponent(subject.id)}`);
+    }
+
+    renderSubjectSelect();
+    renderSidebar();
+
+    dom.subjectViewTitle.textContent = subject.title;
+    dom.subjectViewDesc.textContent = subject.description || '';
+
+    const available = subject.chapters.filter((c) => Boolean(c.file));
+    const done = available.filter((c) => isLessonCompleted(c.id)).length;
+    dom.subjectViewProgress.innerHTML = '';
+    const statText = document.createElement('div');
+    statText.className = 'home-status-text';
+    statText.innerHTML = '';
+    const strong = document.createElement('strong');
+    strong.textContent = `${done} von ${available.length} Modulen abgeschlossen`;
+    statText.appendChild(strong);
+    dom.subjectViewProgress.appendChild(statText);
+
+    const nextOpen = available.find((c) => !isLessonCompleted(c.id)) || available[0];
+    if (nextOpen) {
+      const startBtn = document.createElement('button');
+      startBtn.type = 'button';
+      startBtn.className = 'btn-primary';
+      startBtn.textContent = done > 0 && done < available.length ? `Weiter mit ${nextOpen.number}` : `Mit ${nextOpen.number} starten`;
+      startBtn.addEventListener('click', () => loadLesson(nextOpen.file));
+      dom.subjectViewProgress.appendChild(startBtn);
+    }
+
+    dom.subjectModulesGrid.innerHTML = '';
+    subject.chapters.forEach((chapter) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'subject-tile';
+      card.disabled = !chapter.file;
+
+      const body = document.createElement('div');
+      const head = document.createElement('div');
+      head.className = 'subject-tile-head';
+
+      const badge = document.createElement('span');
+      badge.className = 'subject-tile-symbol';
+      badge.textContent = chapter.number;
+
+      const title = document.createElement('h3');
+      title.className = 'subject-tile-title';
+      title.textContent = chapter.title;
+
+      head.append(badge, title);
+      body.appendChild(head);
+
+      const footer = document.createElement('div');
+      footer.className = 'subject-tile-footer';
+
+      const pts = document.createElement('span');
+      pts.textContent = `${chapter.points || 10} Punkte`;
+
+      const status = document.createElement('span');
+      status.className = 'subject-tile-action';
+      status.textContent = !chapter.file
+        ? 'In Vorbereitung'
+        : isLessonCompleted(chapter.id)
+          ? '✓ Erledigt'
+          : 'Modul öffnen →';
+
+      footer.append(pts, status);
+      card.append(body, footer);
+
+      if (chapter.file) {
+        card.addEventListener('click', () => loadLesson(chapter.file));
+      }
+
+      dom.subjectModulesGrid.appendChild(card);
+    });
+
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
   function showLessonView() {
     dom.homeView.hidden = true;
+    if (dom.subjectView) dom.subjectView.hidden = true;
     dom.lessonView.hidden = false;
     if (dom.progressTrack) {
       dom.progressTrack.hidden = false;
@@ -320,11 +424,10 @@
       tile.appendChild(body);
       tile.appendChild(footerWrap);
 
-      if (firstOpen) {
+      if (subject.chapters.length > 0) {
+        tile.disabled = false;
         tile.addEventListener('click', () => {
-          state.activeSubjectId = subject.id;
-          renderSubjectSelect();
-          loadLesson(firstOpen.file);
+          showSubjectOverview(subject.id);
         });
       }
 
@@ -2769,8 +2872,16 @@
       showHome();
     });
 
+    if (dom.subjectBackBtn) {
+      dom.subjectBackBtn.addEventListener('click', () => showHome());
+    }
+
     dom.backToHomeBtn.addEventListener('click', () => {
-      showHome();
+      if (state.activeSubjectId) {
+        showSubjectOverview(state.activeSubjectId);
+      } else {
+        showHome();
+      }
     });
 
     dom.sidebarToggle.addEventListener('click', () => {
@@ -2779,14 +2890,7 @@
     });
 
     dom.subjectSelect.addEventListener('change', (event) => {
-      state.activeSubjectId = event.target.value;
-      renderSidebar();
-
-      const subject = state.curriculum.subjects.find((s) => s.id === state.activeSubjectId);
-      const firstAvailable = subject && subject.chapters.find((c) => Boolean(c.file));
-      if (firstAvailable) {
-        loadLesson(firstAvailable.file);
-      }
+      showSubjectOverview(event.target.value);
     });
 
     dom.levelTabs.addEventListener('click', (event) => {
@@ -2908,6 +3012,11 @@
 
       const openFromHash = async () => {
         const hash = window.location.hash || '';
+        const fachMatch = hash.match(/^#fach\/([^/]+)$/);
+        if (fachMatch) {
+          showSubjectOverview(decodeURIComponent(fachMatch[1]), true);
+          return;
+        }
         const match = hash.match(/^#lektion\/([^/]+)(?:\/([^/]+))?$/);
         if (match) {
           const targetId = decodeURIComponent(match[1]);
