@@ -605,6 +605,7 @@
       calc_quiz: 'Rechenaufgabe mit gestuften Tipps',
       text_analysis: 'Deutsch: Text- & Satzanalyse',
       ortho_quiz: 'Deutsch: Rechtschreibung & Kommasetzung',
+      wortfeld: 'Deutsch: Wortfeld & Wortfamilie',
       geometry: 'Tangente & Kurve (Interaktiv)',
       mermaid: 'Fluss- / Baumdiagramm (Mermaid)',
       three3d: '3D-Körper (Drehbar)',
@@ -981,6 +982,62 @@
             'Korrekter Lösungssatz (einfach ganz normal richtig schreiben)',
             block.sentence || 'Ich weiß, dass der alte Hund schnell durch den großen Garten läuft.',
             (v) => (block.sentence = v)
+          )
+        );
+      } else if (block.type === 'wortfeld') {
+        card.appendChild(createInputField('Titel / Aufgabe', block.title || '', (v) => (block.title = v), 'z. B. Wortfeld „gehen“ erkennen'));
+
+        const presetRow = document.createElement('div');
+        presetRow.className = 'wp-doc-meta';
+        presetRow.style.marginBottom = '0.65rem';
+        [
+          {
+            label: 'gehen',
+            base: 'gehen',
+            good: 'schleichen, schlendern, rennen, marschieren, stolpern, hüpfen',
+            bad: 'flüstern, sitzen, schlafen'
+          },
+          {
+            label: 'sagen',
+            base: 'sagen',
+            good: 'flüstern, brüllen, murmeln, erklären, behaupten, rufen',
+            bad: 'rennen, blicken, schreiben'
+          },
+          {
+            label: 'sehen',
+            base: 'sehen',
+            good: 'blicken, starren, beobachten, spähen, entdecken, mustern',
+            bad: 'hören, laufen, fragen'
+          }
+        ].forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'inserter-btn';
+          btn.textContent = `Vorlage: ${p.label}`;
+          btn.addEventListener('click', () => {
+            block.baseWord = p.base;
+            block.goodWords = p.good;
+            block.badWords = p.bad;
+            renderBlocks(blocks);
+            scheduleAutoSave();
+          });
+          presetRow.appendChild(btn);
+        });
+        card.appendChild(presetRow);
+
+        card.appendChild(createInputField('Basiswort / Wortfeld', block.baseWord || 'gehen', (v) => (block.baseWord = v)));
+        card.appendChild(
+          createTextareaField(
+            'Passende Wörter (mit Komma trennen)',
+            block.goodWords || 'schleichen, schlendern, rennen, marschieren, stolpern',
+            (v) => (block.goodWords = v)
+          )
+        );
+        card.appendChild(
+          createTextareaField(
+            'Störwörter / Ausreißer, die NICHT dazugehören (mit Komma trennen)',
+            block.badWords || 'flüstern, sitzen, schlafen',
+            (v) => (block.badWords = v)
           )
         );
       } else if (block.type === 'definition') {
@@ -2578,7 +2635,8 @@
         b.type === 'chem_balance' ||
         b.type === 'calc_quiz' ||
         b.type === 'text_analysis' ||
-        b.type === 'ortho_quiz'
+        b.type === 'ortho_quiz' ||
+        b.type === 'wortfeld'
     );
     const textAll = blocks
       .map((b) => [b.text, b.itemsText, b.left, b.right, b.code].filter(Boolean).join(' '))
@@ -2992,6 +3050,15 @@
             title: 'Groß- & Kleinschreibung',
             orthoMode: 'casing',
             sentence: 'Der alte Hund läuft schnell durch den großen Garten.'
+          });
+        }
+        if (type === 'wortfeld') {
+          blocks.push({
+            type: 'wortfeld',
+            title: 'Wortfeld „gehen“',
+            baseWord: 'gehen',
+            goodWords: 'schleichen, schlendern, rennen, marschieren, stolpern, hüpfen',
+            badWords: 'flüstern, sitzen, schlafen'
           });
         }
         if (type === 'definition') blocks.push({ type: 'definition', term: '', text: '' });

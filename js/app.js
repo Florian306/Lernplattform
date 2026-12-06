@@ -1005,6 +1005,8 @@
         wrapper.appendChild(createTextAnalysisElement(block));
       } else if (block.type === 'ortho_quiz') {
         wrapper.appendChild(createOrthoQuizElement(block));
+      } else if (block.type === 'wortfeld') {
+        wrapper.appendChild(createWortfeldElement(block));
       } else if (block.type === 'geometry') {
         wrapper.appendChild(createTangentGeometryElement(block));
       } else if (block.type === 'mermaid' && block.code) {
@@ -2530,6 +2532,110 @@
 
     render3D();
     return wrap;
+  }
+
+  function createWortfeldElement(block) {
+    const baseWord = block.baseWord || 'gehen';
+    const good = String(block.goodWords || '')
+      .split(',')
+      .map((w) => w.trim())
+      .filter(Boolean);
+    const bad = String(block.badWords || '')
+      .split(',')
+      .map((w) => w.trim())
+      .filter(Boolean);
+
+    const all = [
+      ...good.map((w) => ({ word: w, isGood: true })),
+      ...bad.map((w) => ({ word: w, isGood: false }))
+    ].sort(() => Math.random() - 0.5);
+
+    const box = document.createElement('div');
+    box.className = 'inline-h5p-block';
+
+    const header = document.createElement('div');
+    header.className = 'inline-h5p-header';
+    const title = document.createElement('h3');
+    title.className = 'inline-h5p-title';
+    title.textContent = block.title || `Wortfeld „${baseWord}“`;
+    const badge = document.createElement('span');
+    badge.className = 'inline-h5p-badge';
+    badge.textContent = 'Wortfeld';
+    header.append(title, badge);
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'inline-h5p-body';
+
+    const prompt = document.createElement('p');
+    prompt.className = 'ix-question';
+    prompt.textContent = `Wähle alle Wörter aus, die zum Wortfeld „${baseWord}“ gehören:`;
+    body.appendChild(prompt);
+
+    const bank = document.createElement('div');
+    bank.className = 'ix-word-bank';
+    const items = [];
+
+    all.forEach((entry) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ta-pen-btn';
+      btn.textContent = entry.word;
+      const obj = { btn, isGood: entry.isGood, selected: false };
+      btn.addEventListener('click', () => {
+        obj.selected = !obj.selected;
+        btn.classList.toggle('ta-cat-1', obj.selected);
+        btn.classList.remove('is-wrong');
+      });
+      items.push(obj);
+      bank.appendChild(btn);
+    });
+    body.appendChild(bank);
+
+    const actions = document.createElement('div');
+    actions.className = 'ix-actions';
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'btn-secondary';
+    checkBtn.textContent = 'Überprüfen';
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'sidebar-toggle';
+    resetBtn.textContent = 'Zurücksetzen';
+    const fb = document.createElement('span');
+    fb.className = 'ix-feedback';
+
+    checkBtn.addEventListener('click', () => {
+      let rightGood = 0;
+      let wrongPicked = 0;
+      items.forEach((obj) => {
+        obj.btn.classList.remove('is-wrong');
+        if (obj.isGood && obj.selected) rightGood++;
+        else if (!obj.isGood && obj.selected) {
+          wrongPicked++;
+          obj.btn.classList.add('is-wrong');
+        }
+      });
+      const allOk = rightGood === good.length && wrongPicked === 0;
+      fb.className = `ix-feedback ${allOk ? 'is-ok' : 'is-err'}`;
+      fb.textContent = allOk
+        ? `Perfekt! Alle ${good.length} Wörter aus dem Wortfeld „${baseWord}“ gefunden.`
+        : `${rightGood} von ${good.length} gefunden${wrongPicked > 0 ? ` (${wrongPicked} Ausreißer erwischt)` : ''}.`;
+      if (allOk) awardActiveLesson();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      items.forEach((obj) => {
+        obj.selected = false;
+        obj.btn.classList.remove('ta-cat-1', 'is-wrong');
+      });
+      fb.textContent = '';
+    });
+
+    actions.append(checkBtn, resetBtn, fb);
+    body.appendChild(actions);
+    box.appendChild(body);
+    return box;
   }
 
   function createOrthoQuizElement(block) {
