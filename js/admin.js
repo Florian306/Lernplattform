@@ -668,7 +668,8 @@
 
       const label = document.createElement('span');
       label.className = 'block-type-label';
-      label.textContent = typeLabels[block.type] || block.type;
+      const modDef = window.KompendiumBlocks && window.KompendiumBlocks[block.type];
+      label.textContent = (modDef && modDef.label) || typeLabels[block.type] || block.type;
 
       handle.append(dots, label);
       header.appendChild(handle);
@@ -1734,6 +1735,13 @@
         card.appendChild(createInputField('Bildunterschrift', block.caption || '', (v) => (block.caption = v)));
         card.appendChild(preview);
         updatePreview(block.latex || '');
+      } else if (window.KompendiumBlocks && window.KompendiumBlocks[block.type]) {
+        window.KompendiumBlocks[block.type].renderEditor(card, block, {
+          createInputField,
+          createTextareaField,
+          scheduleAutoSave,
+          renderBlocks: () => renderBlocks(blocks)
+        });
       } else if (block.type === 'h5p') {
         const modField = document.createElement('div');
         modField.className = 'form-field';
@@ -2791,7 +2799,8 @@
         b.type === 'value_table_quiz' ||
         b.type === 'equation_steps' ||
         b.type === 'fraction_quiz' ||
-        b.type === 'prob_tree_quiz'
+        b.type === 'prob_tree_quiz' ||
+        (window.KompendiumBlocks && window.KompendiumBlocks[b.type] && window.KompendiumBlocks[b.type].isExercise)
     );
     const textAll = blocks
       .map((b) => [b.text, b.itemsText, b.left, b.right, b.code].filter(Boolean).join(' '))
@@ -3265,6 +3274,9 @@
         if (type === 'audio') blocks.push({ type: 'audio', title: 'Hörbeispiel', src: '', transcript: '' });
         if (type === 'table') blocks.push({ type: 'table', tableText: 'x | f(x)\n0 | 2\n1 | 5\n2 | 8' });
         if (type === 'formula') blocks.push({ type: 'formula', latex: '', caption: '' });
+        if (window.KompendiumBlocks && window.KompendiumBlocks[type]) {
+          blocks.push(window.KompendiumBlocks[type].defaultBlock());
+        }
         if (type === 'h5p') {
           const modId = state.cms.enabledH5PModules[0] || '';
           blocks.push({

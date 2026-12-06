@@ -1,0 +1,596 @@
+(() => {
+  'use strict';
+
+  const registry = (window.KompendiumBlocks = window.KompendiumBlocks || {});
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function elSvg(tag, attrs) {
+    const node = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, String(v)));
+    return node;
+  }
+
+  function parsePointsList(raw) {
+    const out = [];
+    const regex = /([A-Za-z])?\s*\(\s*(-?\d+(?:[.,]\d+)?)\s*[|;,]\s*(-?\d+(?:[.,]\d+)?)\s*\)/g;
+    let m;
+    let idx = 0;
+    while ((m = regex.exec(String(raw || ''))) !== null) {
+      out.push({
+        name: m[1] || String.fromCharCode(65 + idx),
+        x: Number(m[2].replace(',', '.')),
+        y: Number(m[3].replace(',', '.'))
+      });
+      idx++;
+    }
+    return out;
+  }
+
+  // --- 1. Coordinate System Point & Polygon Drawing (geo_coord_draw) ---
+
+  registry.geo_coord_draw = {
+    label: 'Geometrie: Punkte & Figuren zeichnen',
+    isExercise: true,
+    defaultBlock: () => ({
+      type: 'geo_coord_draw',
+      title: 'Dreieck im Koordinatensystem zeichnen',
+      connectPolygon: true,
+      pointsText: 'A(1|1), B(5|1), C(3|4)'
+    }),
+    renderEditor(card, block, helpers) {
+      card.appendChild(
+        helpers.createInputField('Titel der Aufgabe', block.title || '', (v) => (block.title = v), 'z. B. Dreieck zeichnen')
+      );
+      card.appendChild(
+        helpers.createInputField(
+          'Zielpunkte im Format A(x|y), B(x|y), ... (x von -6 bis 6, y von -4 bis 4)',
+          block.pointsText || 'A(1|1), B(5|1), C(3|4)',
+          (v) => (block.pointsText = v)
+        )
+      );
+      const chkLabel = document.createElement('label');
+      chkLabel.className = 'h5p-toggle-label';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = block.connectPolygon !== false;
+      chk.addEventListener('change', (e) => {
+        block.connectPolygon = e.target.checked;
+        helpers.scheduleAutoSave();
+      });
+      chkLabel.append(chk, document.createTextNode('Gesetzte Punkte automatisch zu einer Figur verbinden'));
+      card.appendChild(chkLabel);
+    },
+    renderPlayer(block, blockKey, ctx) {
+      const targets = parsePointsList(block.pointsText || 'A(1|1), B(5|1), C(3|4)');
+      const placed = [];
+
+      const box = document.createElement('div');
+      box.className = 'inline-h5p-block';
+
+      const header = document.createElement('div');
+      header.className = 'inline-h5p-header';
+      const title = document.createElement('h3');
+      title.className = 'inline-h5p-title';
+      title.textContent = block.title || 'Punkte im Koordinatensystem zeichnen';
+      const badge = document.createElement('span');
+      badge.className = 'inline-h5p-badge';
+      badge.textContent = 'Geometrie';
+      header.append(title, badge);
+      box.appendChild(header);
+
+      const body = document.createElement('div');
+      body.className = 'inline-h5p-body';
+
+      const prompt = document.createElement('p');
+      prompt.className = 'ix-question';
+      prompt.textContent = `Klicke ins Koordinatensystem, um folgende Punkte zu zeichnen: ${targets
+        .map((p) => `${p.name}(${p.x}|${p.y})`)
+        .join(', ')}`;
+      body.appendChild(prompt);
+
+      const svg = elSvg('svg', { viewBox: '0 0 420 260', class: 'plotter-svg' });
+      svg.style.cursor = 'crosshair';
+      body.appendChild(svg);
+
+      const cx = 210;
+      const cy = 130;
+      const scale = 28;
+      let checked = false;
+
+      const draw = () => {
+        svg.innerHTML = '';
+        for (let x = -7; x <= 7; x++) {
+          svg.appendChild(
+            elSvg('line', {
+              x1: cx + x * scale,
+              y1: 0,
+              x2: cx + x * scale,
+              y2: 260,
+              stroke: x === 0 ? '#777' : '#ECECEC',
+              'stroke-width': x === 0 ? 1.5 : 1
+            })
+          );
+          if (x !== 0) {
+            const t = elSvg('text', { x: cx + x * scale, y: cy + 13, 'text-anchor': 'middle', 'font-size': 9, fill: '#666' });
+            t.textContent = String(x);
+            svg.appendChild(t);
+          }
+        }
+        for (let y = -4; y <= 4; y++) {
+          svg.appendChild(
+            elSvg('line', {
+              x1: 0,
+              y1: cy - y * scale,
+              x2: 420,
+              y2: cy - y * scale,
+              stroke: y === 0 ? '#777' : '#ECECEC',
+              'stroke-width': y === 0 ? 1.5 : 1
+            })
+          );
+          if (y !== 0) {
+            const t = elSvg('text', { x: cx - 6, y: cy - y * scale + 3, 'text-anchor': 'end', 'font-size': 9, fill: '#666' });
+            t.textContent = String(y);
+            svg.appendChild(t);
+          }
+        }
+
+        const xLbl = elSvg('text', { x: 412, y: cy - 6, 'text-anchor': 'end', 'font-size': 11, 'font-weight': 600, fill: '#1E1E1E' });
+        xLbl.textContent = 'x';
+        const yLbl = elSvg('text', { x: cx + 8, y: 13, 'font-size': 11, 'font-weight': 600, fill: '#1E1E1E' });
+        yLbl.textContent = 'y';
+        svg.append(xLbl, yLbl);
+
+        if (block.connectPolygon !== false && placed.length >= 2) {
+          const ptsAttr = placed.map((p) => `${cx + p.x * scale},${cy - p.y * scale}`).join(' ');
+          svg.appendChild(
+            elSvg(placed.length >= 3 ? 'polygon' : 'polyline', {
+              points: ptsAttr,
+              fill: placed.length >= 3 ? 'rgba(45, 74, 62, 0.12)' : 'none',
+              stroke: '#2D4A3E',
+              'stroke-width': 2
+            })
+          );
+        }
+
+        placed.forEach((p, idx) => {
+          const px = cx + p.x * scale;
+          const py = cy - p.y * scale;
+          const isMatch = targets.some((t) => Math.abs(t.x - p.x) < 0.01 && Math.abs(t.y - p.y) < 0.01);
+          const color = checked ? (isMatch ? '#2D4A3E' : '#8C2D2D') : '#2D4A3E';
+
+          svg.appendChild(elSvg('circle', { cx: px, cy: py, r: 5, fill: color, stroke: '#FFFFFF', 'stroke-width': 1.5 }));
+          const lbl = elSvg('text', { x: px + 8, y: py - 6, 'font-size': 11, 'font-weight': 600, fill: color });
+          lbl.textContent = `${targets[idx] ? targets[idx].name : `P${idx + 1}`}(${p.x}|${p.y})`;
+          svg.appendChild(lbl);
+        });
+      };
+
+      svg.addEventListener('click', (e) => {
+        if (placed.length >= targets.length) return;
+        const rect = svg.getBoundingClientRect();
+        const svgX = ((e.clientX - rect.left) / rect.width) * 420;
+        const svgY = ((e.clientY - rect.top) / rect.height) * 260;
+        const gx = Math.round((svgX - cx) / scale);
+        const gy = Math.round((cy - svgY) / scale);
+        if (gx < -7 || gx > 7 || gy < -4 || gy > 4) return;
+        checked = false;
+        placed.push({ x: gx, y: gy });
+        draw();
+      });
+
+      const actions = document.createElement('div');
+      actions.className = 'ix-actions';
+      const checkBtn = document.createElement('button');
+      checkBtn.type = 'button';
+      checkBtn.className = 'btn-secondary';
+      checkBtn.textContent = 'Überprüfen';
+      const undoBtn = document.createElement('button');
+      undoBtn.type = 'button';
+      undoBtn.className = 'sidebar-toggle';
+      undoBtn.textContent = 'Rückgängig';
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'sidebar-toggle';
+      resetBtn.textContent = 'Leeren';
+      const fb = document.createElement('span');
+      fb.className = 'ix-feedback';
+
+      undoBtn.addEventListener('click', () => {
+        placed.pop();
+        checked = false;
+        fb.textContent = '';
+        draw();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        placed.length = 0;
+        checked = false;
+        fb.textContent = '';
+        draw();
+      });
+
+      checkBtn.addEventListener('click', () => {
+        checked = true;
+        draw();
+        const matched = targets.filter((t) => placed.some((p) => Math.abs(t.x - p.x) < 0.01 && Math.abs(t.y - p.y) < 0.01)).length;
+        const res = ctx.recordBlockScore(blockKey, matched, targets.length);
+        const note = res.delta > 0 ? ` (+${res.delta} Pkt.)` : '';
+        const allOk = matched === targets.length && placed.length === targets.length;
+        fb.className = `ix-feedback ${allOk ? 'is-ok' : 'is-err'}`;
+        fb.textContent = allOk ? `Perfekt gezeichnet!${note}` : `${matched} von ${targets.length} Punkten stimmen.${note}`;
+      });
+
+      actions.append(checkBtn, undoBtn, resetBtn, fb);
+      body.appendChild(actions);
+      box.appendChild(body);
+      draw();
+      return box;
+    }
+  };
+
+  // --- 2. Angle Construction & Protractor (geo_angle_draw) ---
+
+  registry.geo_angle_draw = {
+    label: 'Geometrie: Winkel konstruieren',
+    isExercise: true,
+    defaultBlock: () => ({
+      type: 'geo_angle_draw',
+      title: 'Winkel konstruieren',
+      targetDeg: 65,
+      tolerance: 3
+    }),
+    renderEditor(card, block, helpers) {
+      card.appendChild(helpers.createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Winkel von 65° zeichnen'));
+      const row = document.createElement('div');
+      row.className = 'pair-editor-row';
+      row.style.gridTemplateColumns = '1fr 1fr';
+      row.append(
+        helpers.createInputField('Ziel-Winkel in Grad (10° bis 175°)', String(block.targetDeg ?? 65), (v) => (block.targetDeg = Number(v) || 60)),
+        helpers.createInputField('Toleranz in Grad (z. B. 3)', String(block.tolerance ?? 3), (v) => (block.tolerance = Number(v) || 3))
+      );
+      card.appendChild(row);
+    },
+    renderPlayer(block, blockKey, ctx) {
+      const targetDeg = Math.max(5, Math.min(175, Number(block.targetDeg ?? 65)));
+      const tol = Math.max(1, Number(block.tolerance ?? 3));
+      let curDeg = 30;
+      let showScale = true;
+
+      const box = document.createElement('div');
+      box.className = 'inline-h5p-block';
+
+      const header = document.createElement('div');
+      header.className = 'inline-h5p-header';
+      const title = document.createElement('h3');
+      title.className = 'inline-h5p-title';
+      title.textContent = block.title || 'Winkel konstruieren';
+      const badge = document.createElement('span');
+      badge.className = 'inline-h5p-badge';
+      badge.textContent = 'Winkel';
+      header.append(title, badge);
+      box.appendChild(header);
+
+      const body = document.createElement('div');
+      body.className = 'inline-h5p-body';
+
+      const prompt = document.createElement('p');
+      prompt.className = 'ix-question';
+      prompt.textContent = `Ziehe den oberen Schenkel so, dass ein Winkel von α = ${targetDeg}° entsteht:`;
+      body.appendChild(prompt);
+
+      const svg = elSvg('svg', { viewBox: '0 0 400 220', class: 'plotter-svg' });
+      svg.style.touchAction = 'none';
+      body.appendChild(svg);
+
+      const vx = 200;
+      const vy = 185;
+      const len = 140;
+
+      const angleKind = (d) => (d < 90 ? 'spitzer Winkel' : d === 90 ? 'rechter Winkel' : d < 180 ? 'stumpfer Winkel' : 'gestreckter Winkel');
+
+      const draw = () => {
+        svg.innerHTML = '';
+
+        // Optional protractor scale
+        if (showScale) {
+          svg.appendChild(
+            elSvg('path', {
+              d: `M ${vx - 115} ${vy} A 115 115 0 0 1 ${vx + 115} ${vy}`,
+              fill: 'rgba(45, 74, 62, 0.04)',
+              stroke: '#D0D6D2',
+              'stroke-width': 1
+            })
+          );
+          for (let deg = 0; deg <= 180; deg += 15) {
+            const rad = (deg * Math.PI) / 180;
+            const r1 = deg % 30 === 0 ? 105 : 110;
+            const x1 = vx + Math.cos(rad) * r1;
+            const y1 = vy - Math.sin(rad) * r1;
+            const x2 = vx + Math.cos(rad) * 115;
+            const y2 = vy - Math.sin(rad) * 115;
+            svg.appendChild(elSvg('line', { x1, y1, x2, y2, stroke: '#999', 'stroke-width': 1 }));
+            if (deg % 30 === 0) {
+              const tx = vx + Math.cos(rad) * 94;
+              const ty = vy - Math.sin(rad) * 94 + 3;
+              const lbl = elSvg('text', { x: tx, y: ty, 'text-anchor': 'middle', 'font-size': 8.5, fill: '#666' });
+              lbl.textContent = `${deg}°`;
+              svg.appendChild(lbl);
+            }
+          }
+        }
+
+        // Fixed base ray (0°)
+        svg.appendChild(elSvg('line', { x1: vx, y1: vy, x2: vx + len, y2: vy, stroke: '#1E1E1E', 'stroke-width': 2.5 }));
+
+        // Movable ray
+        const rad = (curDeg * Math.PI) / 180;
+        const rx = vx + Math.cos(rad) * len;
+        const ry = vy - Math.sin(rad) * len;
+
+        // Angle arc
+        const arcR = 45;
+        const ax = vx + Math.cos(rad) * arcR;
+        const ay = vy - Math.sin(rad) * arcR;
+        svg.appendChild(
+          elSvg('path', {
+            d: `M ${vx + arcR} ${vy} A ${arcR} ${arcR} 0 0 0 ${ax} ${ay}`,
+            fill: 'none',
+            stroke: '#2D4A3E',
+            'stroke-width': 2
+          })
+        );
+
+        svg.appendChild(elSvg('line', { x1: vx, y1: vy, x2: rx, y2: ry, stroke: '#2D4A3E', 'stroke-width': 2.5 }));
+        svg.appendChild(elSvg('circle', { cx: vx, cy: vy, r: 4.5, fill: '#1E1E1E' }));
+
+        const handle = elSvg('circle', { cx: rx, cy: ry, r: 8, fill: '#2D4A3E', stroke: '#FFFFFF', 'stroke-width': 2 });
+        handle.style.cursor = 'grab';
+        svg.appendChild(handle);
+      };
+
+      let dragging = false;
+      const updateFromEvent = (e) => {
+        const rect = svg.getBoundingClientRect();
+        const sx = ((e.clientX - rect.left) / rect.width) * 400;
+        const sy = ((e.clientY - rect.top) / rect.height) * 220;
+        const ang = Math.atan2(vy - sy, sx - vx) * (180 / Math.PI);
+        if (ang >= 0 && ang <= 180) {
+          curDeg = Math.round(ang);
+          draw();
+        }
+      };
+
+      svg.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        svg.setPointerCapture(e.pointerId);
+        updateFromEvent(e);
+      });
+      svg.addEventListener('pointermove', (e) => {
+        if (dragging) updateFromEvent(e);
+      });
+      svg.addEventListener('pointerup', () => (dragging = false));
+
+      const actions = document.createElement('div');
+      actions.className = 'ix-actions';
+      const checkBtn = document.createElement('button');
+      checkBtn.type = 'button';
+      checkBtn.className = 'btn-secondary';
+      checkBtn.textContent = 'Winkel prüfen';
+      const scaleBtn = document.createElement('button');
+      scaleBtn.type = 'button';
+      scaleBtn.className = 'sidebar-toggle';
+      scaleBtn.textContent = 'Winkelmesser ausblenden';
+      const fb = document.createElement('span');
+      fb.className = 'ix-feedback';
+
+      scaleBtn.addEventListener('click', () => {
+        showScale = !showScale;
+        scaleBtn.textContent = showScale ? 'Winkelmesser ausblenden' : 'Winkelmesser einblenden';
+        draw();
+      });
+
+      checkBtn.addEventListener('click', () => {
+        const diff = Math.abs(curDeg - targetDeg);
+        const ok = diff <= tol;
+        const res = ok ? ctx.recordBlockScore(blockKey, 2, 2) : { delta: 0 };
+        const note = res.delta > 0 ? ` (+${res.delta} Pkt.)` : '';
+        fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
+        fb.textContent = ok
+          ? `Genau getroffen! Dein Winkel: ${curDeg}° (${angleKind(curDeg)}).${note}`
+          : `Dein Winkel beträgt ${curDeg}° — gesucht sind ${targetDeg}° (±${tol}°).`;
+      });
+
+      actions.append(checkBtn, scaleBtn, fb);
+      body.appendChild(actions);
+      box.appendChild(body);
+      draw();
+      return box;
+    }
+  };
+
+  // --- 3. Compass & Ruler Construction Board (geo_canvas) ---
+
+  registry.geo_canvas = {
+    label: 'Geometrie: Zirkel & Lineal Zeichenbrett',
+    isExercise: false,
+    defaultBlock: () => ({
+      type: 'geo_canvas',
+      title: 'Konstruktionsbrett (Zirkel & Lineal)',
+      task: 'Konstruiere eine Strecke AB und die zugehörige Mittelsenkrechte mit dem Zirkel.'
+    }),
+    renderEditor(card, block, helpers) {
+      card.appendChild(helpers.createInputField('Titel', block.title || '', (v) => (block.title = v)));
+      card.appendChild(helpers.createTextareaField('Konstruktionsauftrag', block.task || '', (v) => (block.task = v)));
+    },
+    renderPlayer(block) {
+      const box = document.createElement('div');
+      box.className = 'inline-h5p-block';
+
+      const header = document.createElement('div');
+      header.className = 'inline-h5p-header';
+      const title = document.createElement('h3');
+      title.className = 'inline-h5p-title';
+      title.textContent = block.title || 'Konstruktionsbrett';
+      const badge = document.createElement('span');
+      badge.className = 'inline-h5p-badge';
+      badge.textContent = 'Zirkel & Lineal';
+      header.append(title, badge);
+      box.appendChild(header);
+
+      const body = document.createElement('div');
+      body.className = 'inline-h5p-body';
+
+      if (block.task) {
+        const p = document.createElement('p');
+        p.className = 'ix-question';
+        p.textContent = block.task;
+        body.appendChild(p);
+      }
+
+      let tool = 'point';
+      const items = [];
+      let pendingStart = null;
+      let pointCount = 0;
+
+      const toolBar = document.createElement('div');
+      toolBar.className = 'ta-pens';
+      const toolBtns = [];
+      [
+        { id: 'point', label: '• Punkt' },
+        { id: 'segment', label: '╱ Lineal (Strecke)' },
+        { id: 'circle', label: '○ Zirkel (Kreis)' }
+      ].forEach((t) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `ta-pen-btn${t.id === tool ? ' is-active' : ''}`;
+        b.textContent = t.label;
+        b.addEventListener('click', () => {
+          tool = t.id;
+          pendingStart = null;
+          toolBtns.forEach((btn) => btn.classList.remove('is-active'));
+          b.classList.add('is-active');
+        });
+        toolBtns.push(b);
+        toolBar.appendChild(b);
+      });
+      body.appendChild(toolBar);
+
+      const svg = elSvg('svg', { viewBox: '0 0 560 300', class: 'plotter-svg' });
+      svg.style.cursor = 'crosshair';
+      body.appendChild(svg);
+
+      const info = document.createElement('span');
+      info.className = 'ix-feedback';
+      info.textContent = 'Werkzeug wählen und auf die Zeichenfläche klicken.';
+
+      const draw = () => {
+        svg.innerHTML = '';
+        for (let x = 20; x < 560; x += 20) {
+          svg.appendChild(elSvg('line', { x1: x, y1: 0, x2: x, y2: 300, stroke: '#F1F2F1', 'stroke-width': 1 }));
+        }
+        for (let y = 20; y < 300; y += 20) {
+          svg.appendChild(elSvg('line', { x1: 0, y1: y, x2: 560, y2: y, stroke: '#F1F2F1', 'stroke-width': 1 }));
+        }
+
+        items.forEach((it) => {
+          if (it.kind === 'segment') {
+            svg.appendChild(elSvg('line', { x1: it.x1, y1: it.y1, x2: it.x2, y2: it.y2, stroke: '#2D4A3E', 'stroke-width': 2 }));
+            const mx = (it.x1 + it.x2) / 2;
+            const my = (it.y1 + it.y2) / 2 - 6;
+            const lenCm = (Math.hypot(it.x2 - it.x1, it.y2 - it.y1) / 40).toFixed(1);
+            const lbl = elSvg('text', { x: mx, y: my, 'text-anchor': 'middle', 'font-size': 10, fill: '#595959' });
+            lbl.textContent = `${lenCm} cm`;
+            svg.appendChild(lbl);
+          } else if (it.kind === 'circle') {
+            svg.appendChild(
+              elSvg('circle', {
+                cx: it.cx,
+                cy: it.cy,
+                r: it.r,
+                fill: 'none',
+                stroke: '#2A5C82',
+                'stroke-width': 1.5,
+                'stroke-dasharray': '4,3'
+              })
+            );
+            svg.appendChild(elSvg('circle', { cx: it.cx, cy: it.cy, r: 3, fill: '#2A5C82' }));
+          } else if (it.kind === 'point') {
+            svg.appendChild(elSvg('circle', { cx: it.x, cy: it.y, r: 4, fill: '#1E1E1E' }));
+            const lbl = elSvg('text', { x: it.x + 7, y: it.y - 6, 'font-size': 11, 'font-weight': 600, fill: '#1E1E1E' });
+            lbl.textContent = it.name;
+            svg.appendChild(lbl);
+          }
+        });
+
+        if (pendingStart) {
+          svg.appendChild(elSvg('circle', { cx: pendingStart.x, cy: pendingStart.y, r: 5, fill: 'none', stroke: '#2D4A3E', 'stroke-width': 2 }));
+        }
+      };
+
+      svg.addEventListener('click', (e) => {
+        const rect = svg.getBoundingClientRect();
+        const x = Math.round((((e.clientX - rect.left) / rect.width) * 560) / 10) * 10;
+        const y = Math.round((((e.clientY - rect.top) / rect.height) * 300) / 10) * 10;
+
+        if (tool === 'point') {
+          const name = String.fromCharCode(65 + (pointCount % 26));
+          pointCount++;
+          items.push({ kind: 'point', x, y, name });
+          info.textContent = `Punkt ${name} gesetzt.`;
+        } else if (tool === 'segment') {
+          if (!pendingStart) {
+            pendingStart = { x, y };
+            info.textContent = 'Startpunkt gesetzt — jetzt Endpunkt der Strecke anklicken.';
+          } else {
+            items.push({ kind: 'segment', x1: pendingStart.x, y1: pendingStart.y, x2: x, y2: y });
+            const cm = (Math.hypot(x - pendingStart.x, y - pendingStart.y) / 40).toFixed(1);
+            info.textContent = `Strecke gezeichnet (${cm} cm).`;
+            pendingStart = null;
+          }
+        } else if (tool === 'circle') {
+          if (!pendingStart) {
+            pendingStart = { x, y };
+            info.textContent = 'Mittelpunkt gesetzt — jetzt einen Punkt auf dem Kreisrand anklicken.';
+          } else {
+            const r = Math.hypot(x - pendingStart.x, y - pendingStart.y);
+            if (r > 5) {
+              items.push({ kind: 'circle', cx: pendingStart.x, cy: pendingStart.y, r });
+              info.textContent = `Kreis gezeichnet (Radius r = ${(r / 40).toFixed(1)} cm).`;
+            }
+            pendingStart = null;
+          }
+        }
+        draw();
+      });
+
+      const actions = document.createElement('div');
+      actions.className = 'ix-actions';
+      const undoBtn = document.createElement('button');
+      undoBtn.type = 'button';
+      undoBtn.className = 'sidebar-toggle';
+      undoBtn.textContent = 'Rückgängig';
+      undoBtn.addEventListener('click', () => {
+        pendingStart = null;
+        items.pop();
+        draw();
+      });
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'sidebar-toggle';
+      clearBtn.textContent = 'Alles leeren';
+      clearBtn.addEventListener('click', () => {
+        pendingStart = null;
+        items.length = 0;
+        pointCount = 0;
+        info.textContent = 'Zeichenfläche geleert.';
+        draw();
+      });
+
+      actions.append(undoBtn, clearBtn, info);
+      body.appendChild(actions);
+      box.appendChild(body);
+      draw();
+      return box;
+    }
+  };
+})();

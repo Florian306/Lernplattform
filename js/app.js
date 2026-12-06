@@ -1049,6 +1049,13 @@
         wrapper.appendChild(createFractionQuizElement(block, blockKey));
       } else if (block.type === 'prob_tree_quiz') {
         wrapper.appendChild(createProbTreeQuizElement(block, blockKey));
+      } else if (window.KompendiumBlocks && window.KompendiumBlocks[block.type]) {
+        wrapper.appendChild(
+          window.KompendiumBlocks[block.type].renderPlayer(block, blockKey, {
+            recordBlockScore,
+            awardActiveLesson
+          })
+        );
       } else if (block.type === 'geometry') {
         wrapper.appendChild(createTangentGeometryElement(block));
       } else if (block.type === 'mermaid' && block.code) {
