@@ -1067,8 +1067,73 @@
 }
 
 .ppt-swatch-light { background-color: #FFFFFF; }
+.ppt-swatch-cream { background-color: #F7F4EE; }
 .ppt-swatch-tinted { background-color: #EEF3F0; }
+.ppt-swatch-slate { background-color: #2B3036; }
 .ppt-swatch-dark { background-color: #2D4A3E; }
+
+.ppt-stage.theme-slate ::placeholder {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.ppt-split-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 1.25rem;
+  align-items: center;
+  width: 100%;
+}
+
+.ppt-img-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  padding: 0.75rem;
+  border: 1.5px dashed var(--border-color);
+  border-radius: var(--radius-sm);
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ppt-img-drop img {
+  max-width: 100%;
+  max-height: 170px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+.ppt-notes-bar {
+  padding: 0.6rem 0.85rem;
+  background-color: var(--bg-page);
+  border-top: 1px solid var(--border-color);
+}
+
+.ppt-notes-input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.ppt-stage.align-center .ppt-stage-title,
+.ppt-stage.align-center .ppt-stage-sub,
+.ppt-stage.align-center .ppt-stage-body {
+  text-align: center;
+}
+
+.ppt-stage.align-right .ppt-stage-title,
+.ppt-stage.align-right .ppt-stage-sub,
+.ppt-stage.align-right .ppt-stage-body {
+  text-align: right;
+}
 
 .ppt-workspace {
   display: grid;

@@ -1550,7 +1550,7 @@
 
         const layoutSel = document.createElement('select');
         layoutSel.innerHTML =
-          '<option value="standard">Standard</option><option value="title">Titelfolie</option><option value="split">Text + Bild</option>';
+          '<option value="standard">Standard</option><option value="title">Titelfolie</option><option value="split">Text + Bild</option><option value="columns">2 Spalten</option><option value="quote">Zitat / Fokus</option>';
         layoutSel.value = sl.layout || 'standard';
         layoutSel.addEventListener('change', (e) => {
           sl.layout = e.target.value;
@@ -1558,24 +1558,50 @@
           scheduleAutoSave();
         });
 
+        const fontOptions = [
+          { val: 'sans', label: 'Sans-Serif', family: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
+          { val: 'serif', label: 'Georgia (Lehrbuch)', family: 'Georgia, serif' },
+          { val: 'book', label: 'Palatino (Buch)', family: '"Palatino Linotype", Palatino, serif' },
+          { val: 'humanist', label: 'Trebuchet (Modern)', family: '"Trebuchet MS", sans-serif' },
+          { val: 'mono', label: 'Monospace (Code)', family: 'ui-monospace, Consolas, monospace' },
+          { val: 'italic', label: 'Kursiv (Editorial)', family: 'Georgia, serif' }
+        ];
         const fontSel = document.createElement('select');
-        fontSel.innerHTML =
-          '<option value="sans">Sans-Serif</option><option value="serif">Serif</option><option value="mono">Monospace</option>';
+        fontOptions.forEach((fo) => {
+          const opt = document.createElement('option');
+          opt.value = fo.val;
+          opt.textContent = fo.label;
+          opt.style.fontFamily = fo.family;
+          if (fo.val === 'italic') opt.style.fontStyle = 'italic';
+          fontSel.appendChild(opt);
+        });
         fontSel.value = sl.font || 'sans';
+        const activeFontObj = fontOptions.find((f) => f.val === fontSel.value);
+        if (activeFontObj) fontSel.style.fontFamily = activeFontObj.family;
         fontSel.addEventListener('change', (e) => {
           sl.font = e.target.value;
           renderPpt();
           scheduleAutoSave();
         });
 
-        leftGrp.append(layoutSel, fontSel);
+        const alignSel = document.createElement('select');
+        alignSel.innerHTML = '<option value="left">Links</option><option value="center">Zentriert</option><option value="right">Rechts</option>';
+        alignSel.value = sl.align || (sl.layout === 'title' ? 'center' : 'left');
+        alignSel.addEventListener('change', (e) => {
+          sl.align = e.target.value;
+          renderPpt();
+          scheduleAutoSave();
+        });
 
-        // Theme color swatches
-        ['light', 'tinted', 'dark'].forEach((t) => {
+        leftGrp.append(layoutSel, fontSel, alignSel);
+
+        // 5 Theme color swatches
+        ['light', 'cream', 'tinted', 'slate', 'dark'].forEach((t) => {
           const sw = document.createElement('button');
           sw.type = 'button';
           sw.className = `ppt-swatch ppt-swatch-${t}${(sl.theme || 'light') === t ? ' is-active' : ''}`;
-          sw.title = t === 'light' ? 'Papierweiß' : t === 'tinted' ? 'Sanftes Grün' : 'Waldgrün';
+          const names = { light: 'Papierweiß', cream: 'Warmes Creme', tinted: 'Sanftes Grün', slate: 'Schiefergrau', dark: 'Waldgrün' };
+          sw.title = names[t];
           sw.addEventListener('click', () => {
             sl.theme = t;
             renderPpt();
@@ -1587,10 +1613,48 @@
         const rightGrp = document.createElement('div');
         rightGrp.className = 'ppt-toolbar-group';
 
+        const upSlBtn = document.createElement('button');
+        upSlBtn.type = 'button';
+        upSlBtn.className = 'block-ctrl-btn';
+        upSlBtn.textContent = '↑';
+        upSlBtn.disabled = block._activeSlide === 0;
+        upSlBtn.addEventListener('click', () => {
+          const i = block._activeSlide;
+          [data.slides[i - 1], data.slides[i]] = [data.slides[i], data.slides[i - 1]];
+          block._activeSlide = i - 1;
+          renderPpt();
+          scheduleAutoSave();
+        });
+
+        const downSlBtn = document.createElement('button');
+        downSlBtn.type = 'button';
+        downSlBtn.className = 'block-ctrl-btn';
+        downSlBtn.textContent = '↓';
+        downSlBtn.disabled = block._activeSlide === data.slides.length - 1;
+        downSlBtn.addEventListener('click', () => {
+          const i = block._activeSlide;
+          [data.slides[i + 1], data.slides[i]] = [data.slides[i], data.slides[i + 1]];
+          block._activeSlide = i + 1;
+          renderPpt();
+          scheduleAutoSave();
+        });
+
+        const dupSlBtn = document.createElement('button');
+        dupSlBtn.type = 'button';
+        dupSlBtn.className = 'block-ctrl-btn';
+        dupSlBtn.textContent = 'Duplizieren';
+        dupSlBtn.addEventListener('click', () => {
+          const clone = JSON.parse(JSON.stringify(sl));
+          data.slides.splice(block._activeSlide + 1, 0, clone);
+          block._activeSlide += 1;
+          renderPpt();
+          scheduleAutoSave();
+        });
+
         const delSlideBtn = document.createElement('button');
         delSlideBtn.type = 'button';
         delSlideBtn.className = 'block-ctrl-btn';
-        delSlideBtn.textContent = 'Folie löschen';
+        delSlideBtn.textContent = 'Löschen';
         delSlideBtn.disabled = data.slides.length <= 1;
         delSlideBtn.addEventListener('click', () => {
           data.slides.splice(block._activeSlide, 1);
@@ -1599,7 +1663,7 @@
           scheduleAutoSave();
         });
 
-        rightGrp.appendChild(delSlideBtn);
+        rightGrp.append(upSlBtn, downSlBtn, dupSlBtn, delSlideBtn);
         toolbar.append(leftGrp, rightGrp);
         ppt.appendChild(toolbar);
 
@@ -1651,7 +1715,7 @@
         stageWrap.className = 'ppt-stage-wrap';
 
         const stage = document.createElement('div');
-        stage.className = `ppt-stage layout-${sl.layout || 'standard'} theme-${sl.theme || 'light'} font-${sl.font || 'sans'}`;
+        stage.className = `ppt-stage layout-${sl.layout || 'standard'} theme-${sl.theme || 'light'} font-${sl.font || 'sans'} align-${sl.align || 'left'}`;
 
         const titleInp = document.createElement('input');
         titleInp.type = 'text';
@@ -1682,18 +1746,76 @@
           scheduleAutoSave();
         });
 
-        stage.append(titleInp, subInp, bodyTa);
-        stageWrap.appendChild(stage);
+        if (sl.layout === 'split') {
+          const splitGrid = document.createElement('div');
+          splitGrid.className = 'ppt-split-grid';
+          const textSide = document.createElement('div');
+          textSide.append(titleInp, subInp, bodyTa);
 
-        if ((sl.layout || 'standard') === 'split') {
-          const imgField = createInputField('Bild-URL für rechte Folienhälfte', sl.image || '', (v) => (sl.image = v), 'https://… oder assets/…');
-          imgField.style.marginTop = '0.75rem';
-          imgField.style.marginBottom = '0';
-          stageWrap.appendChild(imgField);
+          const imgDrop = document.createElement('label');
+          imgDrop.className = 'ppt-img-drop';
+          const fileInp = document.createElement('input');
+          fileInp.type = 'file';
+          fileInp.accept = 'image/*';
+          fileInp.hidden = true;
+          fileInp.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              sl.image = String(reader.result || '');
+              renderPpt();
+              scheduleAutoSave();
+            };
+            reader.readAsDataURL(file);
+          });
+          if (sl.image) {
+            const previewImg = document.createElement('img');
+            previewImg.src = sl.image;
+            imgDrop.append(previewImg, fileInp);
+          } else {
+            imgDrop.append(document.createTextNode('Klicken zum Bild-Upload'), fileInp);
+          }
+          splitGrid.append(textSide, imgDrop);
+          stage.appendChild(splitGrid);
+        } else if (sl.layout === 'columns') {
+          stage.append(titleInp, subInp);
+          const colsGrid = document.createElement('div');
+          colsGrid.className = 'ppt-split-grid';
+          bodyTa.placeholder = 'Linke Spalte …';
+          const rightTa = document.createElement('textarea');
+          rightTa.className = 'ppt-stage-body';
+          rightTa.value = sl.contentRight || '';
+          rightTa.placeholder = 'Rechte Spalte …';
+          rightTa.addEventListener('input', (e) => {
+            sl.contentRight = e.target.value;
+            scheduleAutoSave();
+          });
+          colsGrid.append(bodyTa, rightTa);
+          stage.appendChild(colsGrid);
+        } else {
+          stage.append(titleInp, subInp, bodyTa);
         }
+
+        stageWrap.appendChild(stage);
 
         ws.append(thumbs, stageWrap);
         ppt.appendChild(ws);
+
+        // Speaker notes bar at bottom
+        const notesBar = document.createElement('div');
+        notesBar.className = 'ppt-notes-bar';
+        const notesInp = document.createElement('input');
+        notesInp.type = 'text';
+        notesInp.className = 'ppt-notes-input';
+        notesInp.value = sl.notes || '';
+        notesInp.placeholder = 'Sprecher- oder Lernnotiz zu dieser Folie (optional) …';
+        notesInp.addEventListener('input', (e) => {
+          sl.notes = e.target.value;
+          scheduleAutoSave();
+        });
+        notesBar.appendChild(notesInp);
+        ppt.appendChild(notesBar);
       };
 
       renderPpt();

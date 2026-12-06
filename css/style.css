@@ -1699,6 +1699,67 @@ body.focus-mode .reading-progress-track {
   font-family: var(--font-mono) !important;
 }
 
+.font-book,
+.font-book .ix-slide-title,
+.font-book .ix-slide-content,
+.font-book .ix-slide-list {
+  font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif !important;
+}
+
+.font-humanist,
+.font-humanist .ix-slide-title,
+.font-humanist .ix-slide-content,
+.font-humanist .ix-slide-list {
+  font-family: "Trebuchet MS", "Gill Sans", "Segoe UI", sans-serif !important;
+}
+
+.font-italic,
+.font-italic .ix-slide-title,
+.font-italic .ix-slide-content,
+.font-italic .ix-slide-list {
+  font-family: Georgia, serif !important;
+  font-style: italic;
+}
+
+/* Additional slide themes & layouts */
+.ix-slide-stage.theme-cream,
+.ppt-stage.theme-cream,
+.ppt-thumb.theme-cream {
+  background-color: #F7F4EE;
+  border-color: #E5DEC9;
+}
+
+.ix-slide-stage.theme-slate,
+.ppt-stage.theme-slate,
+.ppt-thumb.theme-slate {
+  background-color: #2B3036;
+  border-color: #2B3036;
+  color: #F5F6F7;
+}
+
+.ix-slide-stage.theme-slate .ix-slide-title,
+.ix-slide-stage.theme-slate .ix-slide-content,
+.ix-slide-stage.theme-slate .ix-slide-list {
+  color: #F5F6F7;
+}
+
+.ix-slide-stage.layout-quote {
+  border-left: 5px solid var(--accent);
+}
+
+.ix-slide-stage.layout-quote .ix-slide-title {
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: 1.55rem;
+}
+
+.ix-slide-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  text-align: left;
+}
+
 .align-left { text-align: left; }
 .align-center { text-align: center; }
 .align-right { text-align: right; }

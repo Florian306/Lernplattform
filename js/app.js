@@ -1680,7 +1680,7 @@
         const layout = s.layout || 'standard';
         const theme = s.theme || 'light';
 
-        stage.className = `ix-slide-stage layout-${layout} theme-${theme}${s.font ? ` font-${s.font}` : ''}`;
+        stage.className = `ix-slide-stage layout-${layout} theme-${theme}${s.font ? ` font-${s.font}` : ''}${s.align ? ` align-${s.align}` : ''}`;
         stage.innerHTML = '';
 
         const textCol = document.createElement('div');
@@ -1727,6 +1727,17 @@
           img.alt = s.title || 'Folienbild';
           split.append(textCol, img);
           stage.appendChild(split);
+        } else if (layout === 'columns') {
+          const cols = document.createElement('div');
+          cols.className = 'ix-slide-columns';
+          const rightCol = document.createElement('div');
+          const rP = document.createElement('p');
+          rP.className = 'ix-slide-content';
+          rP.style.whiteSpace = 'pre-line';
+          rP.textContent = s.contentRight || '';
+          rightCol.appendChild(rP);
+          cols.append(textCol, rightCol);
+          stage.appendChild(cols);
         } else {
           stage.appendChild(textCol);
         }
