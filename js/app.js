@@ -78,10 +78,11 @@
       const parsed = JSON.parse(raw);
       return {
         points: Number(parsed.points) || 0,
-        completedLessons: Array.isArray(parsed.completedLessons) ? parsed.completedLessons : []
+        completedLessons: Array.isArray(parsed.completedLessons) ? parsed.completedLessons : [],
+        blockScores: parsed.blockScores && typeof parsed.blockScores === 'object' ? parsed.blockScores : {}
       };
     } catch {
-      return { points: 0, completedLessons: [] };
+      return { points: 0, completedLessons: [], blockScores: {} };
     }
   }
 
@@ -95,6 +96,34 @@
 
   function isLessonCompleted(lessonId) {
     return state.progress.completedLessons.includes(lessonId);
+  }
+
+  function recordBlockScore(blockKey, earned, max) {
+    if (!blockKey || max <= 0) return { delta: 0, best: 0, max: 0 };
+    if (!state.progress.blockScores) state.progress.blockScores = {};
+
+    const cleanEarned = Math.max(0, Math.min(max, Math.round(earned)));
+    const prevBest = Number(state.progress.blockScores[blockKey]) || 0;
+    let delta = 0;
+
+    if (cleanEarned > prevBest) {
+      delta = cleanEarned - prevBest;
+      state.progress.blockScores[blockKey] = cleanEarned;
+      state.progress.points += delta;
+    }
+
+    if (cleanEarned === max && state.activeLesson && !isLessonCompleted(state.activeLesson.id)) {
+      state.progress.completedLessons.push(state.activeLesson.id);
+    }
+
+    if (delta > 0 || (cleanEarned === max && state.activeLesson)) {
+      saveProgress();
+      renderProgress();
+      renderSidebar();
+      renderHome();
+    }
+
+    return { delta, best: Math.max(prevBest, cleanEarned), max };
   }
 
   function completeLesson(lessonId, points) {
@@ -800,7 +829,8 @@
     const wrapper = document.createElement('div');
     wrapper.className = 'lesson-section';
 
-    blocks.forEach((block) => {
+    blocks.forEach((block, blockIdx) => {
+      const blockKey = `${state.activeLesson ? state.activeLesson.id : 'l'}::${state.activeLevel}::${blockIdx}`;
       if (block.type === 'heading' && block.text) {
         const tag = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(block.level) ? block.level : 'h2';
         const h = document.createElement(tag);
@@ -1010,7 +1040,7 @@
       } else if (block.type === 'feldermodell') {
         wrapper.appendChild(createFeldermodellElement(block));
       } else if (block.type === 'sentence_transform') {
-        wrapper.appendChild(createSentenceTransformElement(block));
+        wrapper.appendChild(createSentenceTransformElement(block, blockKey));
       } else if (block.type === 'geometry') {
         wrapper.appendChild(createTangentGeometryElement(block));
       } else if (block.type === 'mermaid' && block.code) {
@@ -2538,7 +2568,7 @@
     return wrap;
   }
 
-  function createSentenceTransformElement(block) {
+  function createSentenceTransformElement(block, blockKey) {
     const solutions = String(block.solutions || '')
       .split('/')
       .map((s) => s.trim())
@@ -2662,11 +2692,13 @@
         }
       }
 
+      const scoreRes = recordBlockScore(blockKey, earnedPts, maxPts);
+      const deltaNote = scoreRes.delta > 0 ? ` (+${scoreRes.delta} neue Punkte)` : ` (Bestwert: ${scoreRes.best}/${maxPts})`;
+
       fb.className = `ix-feedback ${allExact ? 'is-ok' : 'is-err'}`;
       fb.textContent = allExact
-        ? `Fehlerfrei! ${maxPts} / ${maxPts} Punkten.`
-        : `${earnedPts} / ${maxPts} Punkten — Fehler sind unten markiert.`;
-      if (allExact) awardActiveLesson();
+        ? `Fehlerfrei! ${maxPts} / ${maxPts} Punkten${deltaNote}`
+        : `${earnedPts} / ${maxPts} Punkten${deltaNote} — Fehler sind unten markiert.`;
     });
 
     actions.append(checkBtn);
