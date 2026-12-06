@@ -1001,6 +1001,8 @@
         wrapper.appendChild(createCheatsheetElement(block));
       } else if (block.type === 'calc_quiz') {
         wrapper.appendChild(createCalcQuizElement(block));
+      } else if (block.type === 'text_analysis') {
+        wrapper.appendChild(createTextAnalysisElement(block));
       } else if (block.type === 'geometry') {
         wrapper.appendChild(createTangentGeometryElement(block));
       } else if (block.type === 'mermaid' && block.code) {
@@ -2526,6 +2528,178 @@
 
     render3D();
     return wrap;
+  }
+
+  function createTextAnalysisElement(block) {
+    const categories = String(block.categories || 'Nomen, Verb, Adjektiv')
+      .split(',')
+      .map((c) => c.trim())
+      .filter(Boolean)
+      .slice(0, 4);
+
+    const dotColors = ['#2A5C82', '#2D4A3E', '#9C6914', '#8C2D2D'];
+    let activeCatIdx = 0;
+
+    const box = document.createElement('div');
+    box.className = 'inline-h5p-block';
+
+    const header = document.createElement('div');
+    header.className = 'inline-h5p-header';
+    const title = document.createElement('h3');
+    title.className = 'inline-h5p-title';
+    title.textContent = block.title || 'Text- & Satzanalyse';
+    const badge = document.createElement('span');
+    badge.className = 'inline-h5p-badge';
+    badge.textContent = 'Textanalyse';
+    header.append(title, badge);
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'inline-h5p-body';
+
+    const prompt = document.createElement('p');
+    prompt.className = 'ix-question';
+    prompt.textContent = 'Wähle eine Kategorie aus und markiere die passenden Wörter oder Wortgruppen im Text:';
+    body.appendChild(prompt);
+
+    const pensBar = document.createElement('div');
+    pensBar.className = 'ta-pens';
+    const penBtns = [];
+
+    const setActivePen = (idx) => {
+      activeCatIdx = idx;
+      penBtns.forEach((b, i) => b.classList.toggle('is-active', i === idx));
+    };
+
+    categories.forEach((cat, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `ta-pen-btn${i === 0 ? ' is-active' : ''}`;
+      const dot = document.createElement('span');
+      dot.className = 'ta-pen-dot';
+      dot.style.backgroundColor = dotColors[i % dotColors.length];
+      btn.append(dot, document.createTextNode(cat));
+      btn.addEventListener('click', () => setActivePen(i));
+      penBtns.push(btn);
+      pensBar.appendChild(btn);
+    });
+
+    const eraserBtn = document.createElement('button');
+    eraserBtn.type = 'button';
+    eraserBtn.className = 'ta-pen-btn';
+    eraserBtn.textContent = 'Radierer';
+    eraserBtn.addEventListener('click', () => setActivePen(-1));
+    penBtns.push(eraserBtn);
+    pensBar.appendChild(eraserBtn);
+    body.appendChild(pensBar);
+
+    const textBox = document.createElement('div');
+    textBox.className = 'ta-text-box';
+    const tokenObjs = [];
+
+    const lines = String(block.text || '').split('\n');
+    lines.forEach((lineText, lineIdx) => {
+      const lineEl = document.createElement('div');
+      lineEl.className = 'ta-line';
+
+      if (block.lineNumbers) {
+        const ln = document.createElement('span');
+        ln.className = 'ta-line-num';
+        ln.textContent = `${lineIdx + 1}`;
+        lineEl.appendChild(ln);
+      }
+
+      const contentSpan = document.createElement('span');
+      // Parse [phrase](Category) and plain words
+      const regex = /\[([^\]]+)\]\(([^)]+)\)|([^\s\[\]]+)|(\s+)/g;
+      let match;
+      while ((match = regex.exec(lineText)) !== null) {
+        if (match[4]) {
+          contentSpan.appendChild(document.createTextNode(match[4]));
+        } else {
+          const phrase = match[1] || match[3];
+          const targetCat = match[2] ? match[2].trim() : null;
+          const targetIdx = targetCat ? categories.findIndex((c) => c.toLowerCase() === targetCat.toLowerCase()) : -1;
+
+          const tokBtn = document.createElement('button');
+          tokBtn.type = 'button';
+          tokBtn.className = 'ta-token';
+          tokBtn.textContent = phrase;
+
+          const obj = { btn: tokBtn, targetIdx, selectedIdx: -1 };
+          tokBtn.addEventListener('click', () => {
+            tokBtn.classList.remove('ta-cat-0', 'ta-cat-1', 'ta-cat-2', 'ta-cat-3', 'is-wrong');
+            if (activeCatIdx === -1 || obj.selectedIdx === activeCatIdx) {
+              obj.selectedIdx = -1;
+            } else {
+              obj.selectedIdx = activeCatIdx;
+              tokBtn.classList.add(`ta-cat-${activeCatIdx}`);
+            }
+          });
+          tokenObjs.push(obj);
+          contentSpan.appendChild(tokBtn);
+        }
+      }
+
+      lineEl.appendChild(contentSpan);
+      textBox.appendChild(lineEl);
+    });
+
+    body.appendChild(textBox);
+
+    const actions = document.createElement('div');
+    actions.className = 'ix-actions';
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'btn-secondary';
+    checkBtn.textContent = 'Überprüfen';
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'sidebar-toggle';
+    resetBtn.textContent = 'Zurücksetzen';
+    const fb = document.createElement('span');
+    fb.className = 'ix-feedback';
+
+    checkBtn.addEventListener('click', () => {
+      let totalTargets = 0;
+      let rightTargets = 0;
+      let falsePositives = 0;
+
+      tokenObjs.forEach((obj) => {
+        obj.btn.classList.remove('is-wrong');
+        if (obj.targetIdx >= 0) {
+          totalTargets++;
+          if (obj.selectedIdx === obj.targetIdx) {
+            rightTargets++;
+          } else if (obj.selectedIdx >= 0) {
+            obj.btn.classList.add('is-wrong');
+          }
+        } else if (obj.selectedIdx >= 0) {
+          falsePositives++;
+          obj.btn.classList.add('is-wrong');
+        }
+      });
+
+      const ok = totalTargets > 0 && rightTargets === totalTargets && falsePositives === 0;
+      fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
+      fb.textContent = ok
+        ? 'Alles richtig bestimmt!'
+        : `${rightTargets} von ${totalTargets} richtig markiert${falsePositives > 0 ? ` (${falsePositives} falsch markiert)` : ''}.`;
+      if (ok) awardActiveLesson();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      tokenObjs.forEach((obj) => {
+        obj.selectedIdx = -1;
+        obj.btn.classList.remove('ta-cat-0', 'ta-cat-1', 'ta-cat-2', 'ta-cat-3', 'is-wrong');
+      });
+      fb.textContent = '';
+    });
+
+    actions.append(checkBtn, resetBtn, fb);
+    body.appendChild(actions);
+    box.appendChild(body);
+    return box;
   }
 
   function createCheatsheetElement(block) {

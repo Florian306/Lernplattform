@@ -603,6 +603,7 @@
       image_labels: 'Bild beschriften / Hotspots',
       chem_balance: 'Chemie: Reaktionsgleichung ausgleichen',
       calc_quiz: 'Rechenaufgabe mit gestuften Tipps',
+      text_analysis: 'Deutsch: Text- & Satzanalyse',
       geometry: 'Tangente & Kurve (Interaktiv)',
       mermaid: 'Fluss- / Baumdiagramm (Mermaid)',
       three3d: '3D-Körper (Drehbar)',
@@ -898,6 +899,63 @@
         card.appendChild(createInputField('Tipp 1 (optional)', block.tip1 || '', (v) => (block.tip1 = v), 'z. B. Nutze die Formel v = s / t'));
         card.appendChild(createInputField('Tipp 2 (optional)', block.tip2 || '', (v) => (block.tip2 = v), 'z. B. Achte auf Meter und Sekunden'));
         card.appendChild(createTextareaField('Muster-Rechenweg (optional)', block.solution || '', (v) => (block.solution = v)));
+      } else if (block.type === 'text_analysis') {
+        card.appendChild(createInputField('Titel der Aufgabe', block.title || '', (v) => (block.title = v), 'z. B. Wortarten bestimmen'));
+
+        const presetRow = document.createElement('div');
+        presetRow.className = 'wp-doc-meta';
+        presetRow.style.marginBottom = '0.65rem';
+        [
+          {
+            label: 'Wortarten',
+            cats: 'Nomen, Verb, Adjektiv',
+            text: 'Der [alte](Adjektiv) [Hund](Nomen) [bellt](Verb) im [großen](Adjektiv) [Garten](Nomen).'
+          },
+          {
+            label: 'Satzglieder',
+            cats: 'Subjekt, Prädikat, Objekt',
+            text: '[Die Schülerin](Subjekt) [liest](Prädikat) [ein spannendes Buch](Objekt).'
+          },
+          {
+            label: 'Stilmittel',
+            cats: 'Metapher, Vergleich, Personifikation',
+            text: '[Die Sonne lacht](Personifikation) über dem [Meer aus Gold](Metapher), hell [wie ein Diamant](Vergleich).'
+          }
+        ].forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'inserter-btn';
+          btn.textContent = `Vorlage: ${p.label}`;
+          btn.addEventListener('click', () => {
+            block.categories = p.cats;
+            block.text = p.text;
+            renderBlocks(blocks);
+            scheduleAutoSave();
+          });
+          presetRow.appendChild(btn);
+        });
+        card.appendChild(presetRow);
+
+        card.appendChild(createInputField('Kategorien (mit Komma trennen, bis zu 4)', block.categories || 'Nomen, Verb, Adjektiv', (v) => (block.categories = v)));
+        card.appendChild(
+          createTextareaField(
+            'Text mit Markierungen im Format [Wort oder Wortgruppe](Kategorie)',
+            block.text || '',
+            (v) => (block.text = v)
+          )
+        );
+
+        const lnLabel = document.createElement('label');
+        lnLabel.className = 'h5p-toggle-label';
+        const lnChk = document.createElement('input');
+        lnChk.type = 'checkbox';
+        lnChk.checked = Boolean(block.lineNumbers);
+        lnChk.addEventListener('change', (e) => {
+          block.lineNumbers = e.target.checked;
+          scheduleAutoSave();
+        });
+        lnLabel.append(lnChk, document.createTextNode('Zeilennummern anzeigen (z. B. für Gedichte)'));
+        card.appendChild(lnLabel);
       } else if (block.type === 'definition') {
         card.appendChild(createInputField('Begriff', block.term || '', (v) => (block.term = v), 'z. B. Steigung'));
         card.appendChild(createTextareaField('Definition', block.text || '', (v) => (block.text = v)));
@@ -2491,7 +2549,8 @@
         b.type === 'graph_quiz' ||
         b.type === 'image_labels' ||
         b.type === 'chem_balance' ||
-        b.type === 'calc_quiz'
+        b.type === 'calc_quiz' ||
+        b.type === 'text_analysis'
     );
     const textAll = blocks
       .map((b) => [b.text, b.itemsText, b.left, b.right, b.code].filter(Boolean).join(' '))
@@ -2890,6 +2949,15 @@
         if (type === 'objectives') blocks.push({ type: 'objectives', title: 'Das lernst du in diesem Kapitel', itemsText: '' });
         if (type === 'cheatsheet') blocks.push({ type: 'cheatsheet', title: 'Das Wichtigste auf einen Blick', points: '', formulas: '' });
         if (type === 'calc_quiz') blocks.push({ type: 'calc_quiz', title: 'Rechenaufgabe', question: '', answer: '', unit: '', tip1: '', tip2: '', solution: '' });
+        if (type === 'text_analysis') {
+          blocks.push({
+            type: 'text_analysis',
+            title: 'Wortarten bestimmen',
+            categories: 'Nomen, Verb, Adjektiv',
+            text: 'Der [alte](Adjektiv) [Hund](Nomen) [bellt](Verb) im [großen](Adjektiv) [Garten](Nomen).',
+            lineNumbers: false
+          });
+        }
         if (type === 'definition') blocks.push({ type: 'definition', term: '', text: '' });
         if (type === 'example') blocks.push({ type: 'example', title: '', text: '' });
         if (type === 'quote') blocks.push({ type: 'quote', text: '', author: '' });
