@@ -2380,6 +2380,30 @@ body.focus-mode .reading-progress-track {
   color: var(--accent);
 }
 
+.frac-double {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 64px;
+}
+
+.frac-double-bar {
+  width: 100%;
+  height: 3px;
+  background-color: var(--accent);
+  margin: 0.35rem 0;
+}
+
+.frac-double .frac-stack {
+  font-size: 0.95rem;
+}
+
+.frac-whole {
+  font-size: 1.55rem;
+  font-weight: 600;
+  margin-right: 0.2rem;
+}
+
 /* Clean print / PDF worksheet mode */
 @media print {
   .site-header,

@@ -1528,7 +1528,10 @@
           '<option value="add">Brüche addieren (+)</option>' +
           '<option value="sub">Brüche subtrahieren (−)</option>' +
           '<option value="mul">Brüche multiplizieren (·)</option>' +
-          '<option value="div">Brüche dividieren (:)</option>';
+          '<option value="div">Brüche dividieren (:)</option>' +
+          '<option value="double">Doppelbruch auflösen</option>' +
+          '<option value="mixed">Gemischte Zahl → Unechter Bruch</option>' +
+          '<option value="decimal">Bruch → Dezimalzahl</option>';
         opSel.value = block.fracMode || 'reduce';
         opSel.addEventListener('change', (e) => {
           block.fracMode = e.target.value;
@@ -1549,13 +1552,23 @@
 
         if (opSel.value === 'expand') {
           card.appendChild(createInputField('Erweiterungsfaktor k', String(block.factor ?? 3), (v) => (block.factor = Number(v) || 2)));
-        } else if (opSel.value !== 'reduce') {
+        } else if (opSel.value === 'mixed') {
+          card.appendChild(createInputField('Ganze Zahl (vor dem Bruch)', String(block.whole ?? 2), (v) => (block.whole = Number(v) || 1)));
+        } else if (['add', 'sub', 'mul', 'div', 'double'].includes(opSel.value)) {
           const row2 = document.createElement('div');
           row2.className = 'pair-editor-row';
           row2.style.gridTemplateColumns = '1fr 1fr';
           row2.append(
-            createInputField('2. Bruch: Zähler (oben)', String(block.num2 ?? 1), (v) => (block.num2 = Number(v) || 1)),
-            createInputField('2. Bruch: Nenner (unten)', String(block.den2 ?? 4), (v) => (block.den2 = Number(v) || 2))
+            createInputField(
+              opSel.value === 'double' ? 'Unterer Bruch: Zähler' : '2. Bruch: Zähler (oben)',
+              String(block.num2 ?? 1),
+              (v) => (block.num2 = Number(v) || 1)
+            ),
+            createInputField(
+              opSel.value === 'double' ? 'Unterer Bruch: Nenner' : '2. Bruch: Nenner (unten)',
+              String(block.den2 ?? 4),
+              (v) => (block.den2 = Number(v) || 2)
+            )
           );
           card.appendChild(row2);
         }

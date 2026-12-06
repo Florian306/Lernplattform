@@ -2813,6 +2813,17 @@
       rawD = d1 * n2;
       opSymbol = ':';
       promptText = 'Dividiere die Brüche (Kehrwert!) und kürze das Ergebnis vollständig:';
+    } else if (fMode === 'double') {
+      rawN = n1 * d2;
+      rawD = d1 * n2;
+      promptText = 'Löse den Doppelbruch auf und kürze das Ergebnis vollständig:';
+    } else if (fMode === 'mixed') {
+      const whole = Number(block.whole ?? 2);
+      rawN = whole * d1 + n1;
+      rawD = d1;
+      promptText = 'Wandle die gemischte Zahl in einen unechten Bruch um:';
+    } else if (fMode === 'decimal') {
+      promptText = 'Wandle den Bruch in eine Dezimalzahl um (auf 2 Nachkommastellen gerundet):';
     }
 
     let targetNum = rawN;
@@ -2866,13 +2877,27 @@
 
     const eqRow = document.createElement('div');
     eqRow.className = 'frac-eq-row';
-    eqRow.appendChild(makeStack(n1, d1));
 
-    if (opSymbol) {
-      const op = document.createElement('span');
-      op.className = 'frac-op';
-      op.textContent = opSymbol;
-      eqRow.append(op, makeStack(n2, d2));
+    if (fMode === 'double') {
+      const dbl = document.createElement('span');
+      dbl.className = 'frac-double';
+      const mainBar = document.createElement('span');
+      mainBar.className = 'frac-double-bar';
+      dbl.append(makeStack(n1, d1), mainBar, makeStack(n2, d2));
+      eqRow.appendChild(dbl);
+    } else if (fMode === 'mixed') {
+      const wSpan = document.createElement('span');
+      wSpan.className = 'frac-whole';
+      wSpan.textContent = String(Number(block.whole ?? 2));
+      eqRow.append(wSpan, makeStack(n1, d1));
+    } else {
+      eqRow.appendChild(makeStack(n1, d1));
+      if (opSymbol) {
+        const op = document.createElement('span');
+        op.className = 'frac-op';
+        op.textContent = opSymbol;
+        eqRow.append(op, makeStack(n2, d2));
+      }
     }
 
     const eqSign = document.createElement('span');
@@ -2880,20 +2905,33 @@
     eqSign.textContent = '=';
     eqRow.appendChild(eqSign);
 
-    const ansStack = document.createElement('span');
-    ansStack.className = 'frac-stack';
-    const nInp = document.createElement('input');
-    nInp.type = 'number';
-    nInp.className = 'frac-input';
-    nInp.placeholder = '?';
-    const ansBar = document.createElement('span');
-    ansBar.className = 'frac-bar';
-    const dInp = document.createElement('input');
-    dInp.type = 'number';
-    dInp.className = 'frac-input';
-    dInp.placeholder = '?';
-    ansStack.append(nInp, ansBar, dInp);
-    eqRow.appendChild(ansStack);
+    let decInp = null;
+    let nInp = null;
+    let dInp = null;
+
+    if (fMode === 'decimal') {
+      decInp = document.createElement('input');
+      decInp.type = 'text';
+      decInp.className = 'frac-input';
+      decInp.style.width = '90px';
+      decInp.placeholder = '0,75';
+      eqRow.appendChild(decInp);
+    } else {
+      const ansStack = document.createElement('span');
+      ansStack.className = 'frac-stack';
+      nInp = document.createElement('input');
+      nInp.type = 'number';
+      nInp.className = 'frac-input';
+      nInp.placeholder = '?';
+      const ansBar = document.createElement('span');
+      ansBar.className = 'frac-bar';
+      dInp = document.createElement('input');
+      dInp.type = 'number';
+      dInp.className = 'frac-input';
+      dInp.placeholder = '?';
+      ansStack.append(nInp, ansBar, dInp);
+      eqRow.appendChild(ansStack);
+    }
 
     body.appendChild(eqRow);
 
@@ -2907,6 +2945,19 @@
     fb.className = 'ix-feedback';
 
     checkBtn.addEventListener('click', () => {
+      if (fMode === 'decimal') {
+        const expected = n1 / d1;
+        const userVal = Number((decInp.value || '').replace(',', '.').trim());
+        const ok = decInp.value.trim() !== '' && !Number.isNaN(userVal) && Math.abs(userVal - expected) <= 0.015;
+        decInp.classList.toggle('is-correct', ok);
+        decInp.classList.toggle('is-wrong', !ok);
+        const res = ok ? recordBlockScore(blockKey, 2, 2) : { delta: 0 };
+        const note = res.delta > 0 ? ` (+${res.delta} Pkt.)` : '';
+        fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
+        fb.textContent = ok ? `Richtig umgewandelt!${note}` : 'Noch nicht richtig — teile Zähler durch Nenner.';
+        return;
+      }
+
       const uN = Number(nInp.value);
       const uD = Number(dInp.value);
       const exact = nInp.value.trim() !== '' && dInp.value.trim() !== '' && uN === targetNum && uD === targetDen;
