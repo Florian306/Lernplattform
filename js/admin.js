@@ -363,12 +363,41 @@
     return null;
   }
 
+  const collapsedPickerSubjects = new Set();
+
   function renderLessonPicker() {
     dom.lessonList.innerHTML = '';
+    const subjFilterEl = document.getElementById('lesson-picker-subject');
+    let selectedSubjectFilter = 'all';
+
+    if (subjFilterEl) {
+      selectedSubjectFilter = subjFilterEl.value || 'all';
+      if (!subjFilterEl.dataset.bound) {
+        subjFilterEl.dataset.bound = '1';
+        subjFilterEl.addEventListener('change', renderLessonPicker);
+      }
+      subjFilterEl.innerHTML = '<option value="all">Alle Fächer</option>';
+      state.cms.subjects.forEach((s) => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = `${s.title} (${s.chapters.length})`;
+        subjFilterEl.appendChild(opt);
+      });
+      if (selectedSubjectFilter !== 'all' && state.cms.subjects.some((s) => s.id === selectedSubjectFilter)) {
+        subjFilterEl.value = selectedSubjectFilter;
+      } else {
+        selectedSubjectFilter = 'all';
+        subjFilterEl.value = 'all';
+      }
+    }
+
     const query = dom.lessonPickerSearch ? dom.lessonPickerSearch.value.trim().toLowerCase() : '';
     let totalCount = 0;
 
     state.cms.subjects.forEach((subject) => {
+      totalCount += subject.chapters.length;
+      if (selectedSubjectFilter !== 'all' && subject.id !== selectedSubjectFilter) return;
+
       const chapters = subject.chapters.filter(
         (c) =>
           !query ||
@@ -376,13 +405,26 @@
           (c.number || '').toLowerCase().includes(query) ||
           subject.title.toLowerCase().includes(query)
       );
-      totalCount += subject.chapters.length;
       if (chapters.length === 0) return;
 
-      const groupLabel = document.createElement('p');
-      groupLabel.className = 'picker-group-label';
-      groupLabel.textContent = subject.title;
-      dom.lessonList.appendChild(groupLabel);
+      const isCollapsed = !query && selectedSubjectFilter === 'all' && collapsedPickerSubjects.has(subject.id);
+
+      const groupBtn = document.createElement('button');
+      groupBtn.type = 'button';
+      groupBtn.className = 'picker-group-label';
+      groupBtn.style.cssText =
+        'width:100%;display:flex;align-items:center;justify-content:space-between;background:transparent;border:none;padding:0.35rem 0.25rem;cursor:pointer;text-align:left;';
+      groupBtn.innerHTML =
+        `<span>${isCollapsed ? '▸' : '▾'} ${subject.title}</span>` +
+        `<span style="font-size:0.7rem;color:#767676;font-weight:600;">${chapters.length}</span>`;
+      groupBtn.addEventListener('click', () => {
+        if (collapsedPickerSubjects.has(subject.id)) collapsedPickerSubjects.delete(subject.id);
+        else collapsedPickerSubjects.add(subject.id);
+        renderLessonPicker();
+      });
+      dom.lessonList.appendChild(groupBtn);
+
+      if (isCollapsed) return;
 
       chapters.forEach((chapter) => {
         const btn = document.createElement('button');

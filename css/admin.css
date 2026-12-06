@@ -1459,3 +1459,10 @@
     padding: 1.5rem 1.25rem 3rem;
   }
 }
+
+/* Keep lesson picker compact & scrollable even with many lessons */
+.lesson-picker-list {
+  max-height: calc(100vh - 270px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
