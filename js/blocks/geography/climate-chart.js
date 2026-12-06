@@ -173,7 +173,8 @@
       const mSel = document.createElement('select');
       mSel.innerHTML =
         '<option value="compact">Kompakt-Quiz (Klimazone & aride Monate)</option>' +
-        '<option value="freetext">Freitext-Auswertung (5-Kriterien-Erwartungshorizont)</option>';
+        '<option value="freetext">Freitext-Auswertung (Diercke-Methode)</option>' +
+        '<option value="draw">Klimadiagramm selbst zeichnen (Aktiv-Modus)</option>';
       mSel.value = block.evalMode || 'compact';
       mSel.addEventListener('change', (e) => {
         block.evalMode = e.target.value;
@@ -194,6 +195,55 @@
 
       card.appendChild(helpers.createInputField('12 Monats-Temperaturen in °C (J–D, Komma)', block.temps || PRESETS.berlin.temps, (v) => (block.temps = v)));
       card.appendChild(helpers.createInputField('12 Monats-Niederschläge in mm (J–D, Komma)', block.precip || PRESETS.berlin.precip, (v) => (block.precip = v)));
+
+      // Optional 2nd station for side-by-side comparison
+      const cmpToggle = document.createElement('label');
+      cmpToggle.style.cssText = 'display:inline-flex;align-items:center;gap:0.45rem;margin-top:0.5rem;font-size:0.84rem;font-weight:600;cursor:pointer;';
+      const cmpCb = document.createElement('input');
+      cmpCb.type = 'checkbox';
+      cmpCb.checked = !!block.compareEnabled;
+      cmpCb.addEventListener('change', () => {
+        block.compareEnabled = cmpCb.checked;
+        if (cmpCb.checked && !block.station2) {
+          block.station2 = PRESETS.kairo.station;
+          block.altitude2 = PRESETS.kairo.altitude;
+          block.temps2 = PRESETS.kairo.temps;
+          block.precip2 = PRESETS.kairo.precip;
+        }
+        helpers.renderBlocks();
+        helpers.scheduleAutoSave();
+      });
+      cmpToggle.append(cmpCb, document.createTextNode('2. Station zum Vergleich nebeneinander anzeigen'));
+      card.appendChild(cmpToggle);
+
+      if (block.compareEnabled) {
+        const cmpBox = document.createElement('div');
+        cmpBox.style.cssText = 'margin-top:0.5rem;padding:0.65rem;background:#FAFAFA;border:1px solid #E5E5E5;border-radius:6px;';
+        const p2Row = document.createElement('div');
+        p2Row.className = 'wp-doc-meta';
+        p2Row.style.marginBottom = '0.5rem';
+        Object.keys(PRESETS).forEach((k) => {
+          const b2 = document.createElement('button');
+          b2.type = 'button';
+          b2.className = 'inserter-btn';
+          b2.textContent = `2. Station: ${PRESETS[k].station}`;
+          b2.addEventListener('click', () => {
+            block.station2 = PRESETS[k].station;
+            block.altitude2 = PRESETS[k].altitude;
+            block.temps2 = PRESETS[k].temps;
+            block.precip2 = PRESETS[k].precip;
+            helpers.renderBlocks();
+            helpers.scheduleAutoSave();
+          });
+          p2Row.appendChild(b2);
+        });
+        cmpBox.appendChild(p2Row);
+        cmpBox.appendChild(helpers.createInputField('2. Station Name', block.station2 || 'Kairo', (v) => (block.station2 = v)));
+        cmpBox.appendChild(helpers.createInputField('2. Station Höhe (m ü. NN)', String(block.altitude2 ?? 74), (v) => (block.altitude2 = Number(v) || 0)));
+        cmpBox.appendChild(helpers.createInputField('2. Station Temperaturen (°C)', block.temps2 || PRESETS.kairo.temps, (v) => (block.temps2 = v)));
+        cmpBox.appendChild(helpers.createInputField('2. Station Niederschläge (mm)', block.precip2 || PRESETS.kairo.precip, (v) => (block.precip2 = v)));
+        card.appendChild(cmpBox);
+      }
     },
     renderPlayer(block, blockKey, ctx) {
       const temps = parse12(block.temps || PRESETS.berlin.temps);
@@ -230,158 +280,313 @@
         `</span>`;
       body.appendChild(statsLine);
 
-      // Authentic Diercke / Walter-Lieth SVG (10 °C = 20 mm up to 100 mm, compressed above 100 mm)
-      const svg = elSvg('svg', { viewBox: '0 0 360 310', class: 'plotter-svg' });
-      svg.style.maxWidth = '380px';
-      svg.style.margin = '0 auto 0.9rem';
-      svg.style.display = 'block';
-      svg.style.background = 'transparent';
-      svg.style.border = 'none';
+      const monthNamesFull = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+      const evalMode = block.evalMode || 'compact';
 
-      const padL = 46, padR = 48, padT = 16, padB = 26;
-      const plotW = 360 - padL - padR; // 266
-      const rows = 9; // -10, 0, 10/20, 20/40, 30/60, 40/80, 100, 200, 300
-      const rowH = (310 - padT - padB) / rows;
-      const plotH = rowH * rows;
-      const zeroY = padT + plotH - rowH; // 1 row below 0°C for negative temps & summary
-      const step = plotW / 12;
+      // Reusable Diercke / Walter-Lieth SVG builder (supports arid hatching, hover tooltip & interactive draw mode)
+      const buildDierckeChartEl = (stName, stAlt, tArr, pArr, opts = {}) => {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'flex:1 1 320px;max-width:380px;margin:0 auto;';
 
-      const yForTemp = (t) => zeroY - (Math.max(-15, Math.min(60, t)) / 10) * rowH;
-      const yForPrecip = (mm) => {
-        if (mm <= 0) return zeroY;
-        if (mm <= 100) return zeroY - (mm / 20) * rowH;
-        // Compressed scale above 100 mm: 100 mm per grid row
-        return zeroY - 5 * rowH - (Math.min(300, mm - 100) / 100) * rowH;
-      };
+        const svg = elSvg('svg', { viewBox: '0 0 360 310', class: 'plotter-svg' });
+        svg.style.width = '100%';
+        svg.style.display = 'block';
+        svg.style.background = 'transparent';
+        svg.style.border = 'none';
+        if (opts.drawMode) svg.style.cursor = 'crosshair';
 
-      // Classic Diercke cream background
-      svg.appendChild(elSvg('rect', {
-        x: padL,
-        y: padT,
-        width: plotW,
-        height: plotH,
-        fill: '#FDFBE0'
-      }));
+        const padL = 46, padR = 48, padT = 16, padB = 26;
+        const plotW = 360 - padL - padR;
+        const rows = 9;
+        const rowH = (310 - padT - padB) / rows;
+        const plotH = rowH * rows;
+        const zeroY = padT + plotH - rowH;
+        const step = plotW / 12;
 
-      // Vertical month grid lines
-      for (let i = 1; i < 12; i++) {
-        const gx = padL + i * step;
-        svg.appendChild(elSvg('line', { x1: gx, y1: padT, x2: gx, y2: padT + plotH, stroke: '#D4D0B8', 'stroke-width': 0.8 }));
-      }
+        const yForTemp = (t) => zeroY - (Math.max(-15, Math.min(60, t)) / 10) * rowH;
+        const tempForY = (y) => Math.round(((zeroY - y) / rowH) * 10);
+        const yForPrecip = (mm) => {
+          if (mm <= 0) return zeroY;
+          if (mm <= 100) return zeroY - (mm / 20) * rowH;
+          return zeroY - 5 * rowH - (Math.min(300, mm - 100) / 100) * rowH;
+        };
+        const precipForY = (y) => {
+          const rowsAboveZero = (zeroY - y) / rowH;
+          if (rowsAboveZero <= 0) return 0;
+          if (rowsAboveZero <= 5) return Math.round(rowsAboveZero * 20);
+          return Math.round(100 + (rowsAboveZero - 5) * 100);
+        };
 
-      // Horizontal grid lines + left (°C) & right (mm) axis labels
-      const leftLabels = { 0: '-10', 1: '0', 2: '10', 3: '20', 4: '30', 5: '40' };
-      const rightLabels = { 1: '0', 2: '20', 3: '40', 4: '60', 5: '80', 6: '100', 7: '200' };
-      for (let r = 0; r <= rows; r++) {
-        const gy = padT + plotH - r * rowH;
-        svg.appendChild(elSvg('line', {
-          x1: padL,
-          y1: gy,
-          x2: padL + plotW,
-          y2: gy,
-          stroke: r === 1 ? '#1E1E1E' : '#D4D0B8',
-          'stroke-width': r === 1 ? 1.2 : 0.8
-        }));
-        if (leftLabels[r] !== undefined) {
-          const tLbl = elSvg('text', { x: padL - 6, y: gy + 4, 'text-anchor': 'end', 'font-size': 12, 'font-weight': 600, fill: '#C2185B' });
-          tLbl.textContent = leftLabels[r];
-          svg.appendChild(tLbl);
-        }
-        if (rightLabels[r] !== undefined) {
-          const pLbl = elSvg('text', { x: padL + plotW + 6, y: gy + 4, 'text-anchor': 'start', 'font-size': 12, 'font-weight': 600, fill: '#4A89DC' });
-          pLbl.textContent = rightLabels[r];
-          svg.appendChild(pLbl);
-        }
-      }
+        const patId = `arid-dots-${Math.random().toString(36).slice(2, 8)}`;
+        const defs = elSvg('defs');
+        const pat = elSvg('pattern', { id: patId, width: 6, height: 6, patternUnits: 'userSpaceOnUse' });
+        pat.appendChild(elSvg('rect', { width: 6, height: 6, fill: '#FEF08A', 'fill-opacity': 0.72 }));
+        pat.appendChild(elSvg('circle', { cx: 2, cy: 2, r: 1, fill: '#D97706' }));
+        pat.appendChild(elSvg('circle', { cx: 5, cy: 5, r: 1, fill: '#D97706' }));
+        defs.appendChild(pat);
+        svg.appendChild(defs);
 
-      // Unit headers (°C left, mm right)
-      const cUnit = elSvg('text', { x: padL - 6, y: padT + rowH * 0.9, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700, fill: '#C2185B' });
-      cUnit.textContent = '°C';
-      const mUnit = elSvg('text', { x: padL + plotW + 6, y: padT + rowH * 0.9, 'text-anchor': 'start', 'font-size': 13, 'font-weight': 700, fill: '#4A89DC' });
-      mUnit.textContent = 'mm';
-      svg.append(cUnit, mUnit);
+        const dynamicG = elSvg('g');
+        const hoverLbl = document.createElement('div');
+        hoverLbl.style.cssText = 'text-align:center;font-size:0.78rem;color:#555555;min-height:1.25rem;margin-top:0.2rem;';
+        hoverLbl.textContent = opts.drawMode
+          ? 'Klicke in die Monatsspalten, um Werte zu setzen.'
+          : 'Maus über einen Monat bewegen für exakte Werte';
 
-      // Stepped precipitation polygon (light blue + dark blue above 100 mm)
-      if (precip.length === 12) {
-        let dFill = `M ${padL} ${zeroY}`;
-        let dTop = '';
-        precip.forEach((mm, i) => {
-          const x1 = padL + i * step;
-          const x2 = x1 + step;
-          const py = yForPrecip(mm);
-          dFill += ` L ${x1.toFixed(1)} ${py.toFixed(1)} L ${x2.toFixed(1)} ${py.toFixed(1)}`;
-          dTop += (i === 0 ? `M ${x1.toFixed(1)} ${py.toFixed(1)}` : ` L ${x1.toFixed(1)} ${py.toFixed(1)}`) + ` L ${x2.toFixed(1)} ${py.toFixed(1)}`;
-        });
-        dFill += ` L ${padL + plotW} ${zeroY} Z`;
-        svg.appendChild(elSvg('path', { d: dFill, fill: '#BCD7F2', 'fill-opacity': 0.88 }));
+        const redraw = (curT, curP, ghostT, ghostP) => {
+          dynamicG.innerHTML = '';
+          const cAvg = curT.length ? (curT.reduce((a, b) => a + b, 0) / curT.length).toFixed(1) : '0';
+          const cSum = Math.round(curP.reduce((a, b) => a + b, 0));
 
-        // Dark blue fill for humid peaks > 100 mm
-        const y100 = yForPrecip(100);
-        precip.forEach((mm, i) => {
-          if (mm > 100) {
-            const py = yForPrecip(mm);
-            svg.appendChild(elSvg('rect', {
-              x: (padL + i * step).toFixed(1),
-              y: py.toFixed(1),
-              width: step.toFixed(1),
-              height: Math.max(0, y100 - py).toFixed(1),
-              fill: '#3B82C4',
-              'fill-opacity': 0.85
+          // Cream background
+          dynamicG.appendChild(elSvg('rect', { x: padL, y: padT, width: plotW, height: plotH, fill: '#FDFBE0' }));
+
+          // Vertical month grid lines
+          for (let i = 1; i < 12; i++) {
+            const gx = padL + i * step;
+            dynamicG.appendChild(elSvg('line', { x1: gx, y1: padT, x2: gx, y2: padT + plotH, stroke: '#D4D0B8', 'stroke-width': 0.8 }));
+          }
+
+          // Horizontal grid lines + labels
+          const leftLabels = { 0: '-10', 1: '0', 2: '10', 3: '20', 4: '30', 5: '40' };
+          const rightLabels = { 1: '0', 2: '20', 3: '40', 4: '60', 5: '80', 6: '100', 7: '200' };
+          for (let r = 0; r <= rows; r++) {
+            const gy = padT + plotH - r * rowH;
+            dynamicG.appendChild(elSvg('line', {
+              x1: padL, y1: gy, x2: padL + plotW, y2: gy,
+              stroke: r === 1 ? '#1E1E1E' : '#D4D0B8', 'stroke-width': r === 1 ? 1.2 : 0.8
+            }));
+            if (leftLabels[r] !== undefined) {
+              const tLbl = elSvg('text', { x: padL - 6, y: gy + 4, 'text-anchor': 'end', 'font-size': 12, 'font-weight': 600, fill: '#C2185B' });
+              tLbl.textContent = leftLabels[r];
+              dynamicG.appendChild(tLbl);
+            }
+            if (rightLabels[r] !== undefined) {
+              const pLbl = elSvg('text', { x: padL + plotW + 6, y: gy + 4, 'text-anchor': 'start', 'font-size': 12, 'font-weight': 600, fill: '#4A89DC' });
+              pLbl.textContent = rightLabels[r];
+              dynamicG.appendChild(pLbl);
+            }
+          }
+
+          const cUnit = elSvg('text', { x: padL - 6, y: padT + rowH * 0.9, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700, fill: '#C2185B' });
+          cUnit.textContent = '°C';
+          const mUnit = elSvg('text', { x: padL + plotW + 6, y: padT + rowH * 0.9, 'text-anchor': 'start', 'font-size': 13, 'font-weight': 700, fill: '#4A89DC' });
+          mUnit.textContent = 'mm';
+          dynamicG.append(cUnit, mUnit);
+
+          // Precipitation stepped fill
+          if (curP.length === 12) {
+            let dFill = `M ${padL} ${zeroY}`;
+            let dTop = '';
+            curP.forEach((mm, i) => {
+              const x1 = padL + i * step;
+              const x2 = x1 + step;
+              const py = yForPrecip(mm);
+              dFill += ` L ${x1.toFixed(1)} ${py.toFixed(1)} L ${x2.toFixed(1)} ${py.toFixed(1)}`;
+              dTop += (i === 0 ? `M ${x1.toFixed(1)} ${py.toFixed(1)}` : ` L ${x1.toFixed(1)} ${py.toFixed(1)}`) + ` L ${x2.toFixed(1)} ${py.toFixed(1)}`;
+            });
+            dFill += ` L ${padL + plotW} ${zeroY} Z`;
+            dynamicG.appendChild(elSvg('path', { d: dFill, fill: '#BCD7F2', 'fill-opacity': 0.88 }));
+
+            const y100 = yForPrecip(100);
+            curP.forEach((mm, i) => {
+              if (mm > 100) {
+                const py = yForPrecip(mm);
+                dynamicG.appendChild(elSvg('rect', {
+                  x: (padL + i * step).toFixed(1), y: py.toFixed(1),
+                  width: step.toFixed(1), height: Math.max(0, y100 - py).toFixed(1),
+                  fill: '#3B82C4', 'fill-opacity': 0.85
+                }));
+              }
+            });
+            dynamicG.appendChild(elSvg('path', { d: dTop, fill: 'none', stroke: '#4A89DC', 'stroke-width': 2 }));
+          }
+
+          // Arid yellow-dotted areas where temp curve lies above precip (t * 2 > mm)
+          if (curT.length === 12 && curP.length === 12) {
+            curT.forEach((t, i) => {
+              const mm = curP[i] || 0;
+              if (t > 0 && mm < t * 2) {
+                const x1 = padL + i * step;
+                const yt = yForTemp(t);
+                const yp = yForPrecip(mm);
+                if (yp > yt) {
+                  dynamicG.appendChild(elSvg('rect', {
+                    x: x1.toFixed(1), y: yt.toFixed(1),
+                    width: step.toFixed(1), height: (yp - yt).toFixed(1),
+                    fill: `url(#${patId})`
+                  }));
+                }
+              }
+            });
+          }
+
+          // Optional ghost solution overlay after checking draw mode
+          if (ghostP && ghostP.length === 12) {
+            let gTop = '';
+            ghostP.forEach((mm, i) => {
+              const x1 = padL + i * step;
+              const py = yForPrecip(mm);
+              gTop += (i === 0 ? `M ${x1.toFixed(1)} ${py.toFixed(1)}` : ` L ${x1.toFixed(1)} ${py.toFixed(1)}`) + ` L ${(x1 + step).toFixed(1)} ${py.toFixed(1)}`;
+            });
+            dynamicG.appendChild(elSvg('path', { d: gTop, fill: 'none', stroke: '#15803D', 'stroke-width': 1.6, 'stroke-dasharray': '4 3' }));
+          }
+          if (ghostT && ghostT.length === 12) {
+            const gPts = ghostT.map((t, i) => `${(padL + i * step + step / 2).toFixed(1)},${yForTemp(t).toFixed(1)}`).join(' ');
+            dynamicG.appendChild(elSvg('polyline', { fill: 'none', stroke: '#15803D', 'stroke-width': 1.8, 'stroke-dasharray': '4 3', points: gPts }));
+          }
+
+          dynamicG.appendChild(elSvg('line', { x1: padL, y1: zeroY, x2: padL + plotW, y2: zeroY, stroke: '#1E1E1E', 'stroke-width': 1.2 }));
+
+          // Temperature curve
+          if (curT.length > 0) {
+            const pts = curT.map((t, i) => `${(padL + i * step + step / 2).toFixed(1)},${yForTemp(t).toFixed(1)}`).join(' ');
+            dynamicG.appendChild(elSvg('polyline', {
+              fill: 'none', stroke: '#C2185B', 'stroke-width': 2.6,
+              'stroke-linejoin': 'round', 'stroke-linecap': 'round', points: pts
             }));
           }
+
+          // Station header & summary inside diagram
+          const stTxt = elSvg('text', { x: padL + 6, y: padT + 18, 'font-size': 14, 'font-weight': 700, fill: '#1E1E1E' });
+          stTxt.textContent = stName;
+          const altTxt = elSvg('text', { x: padL + 6, y: padT + 35, 'font-size': 12.5, 'font-weight': 500, fill: '#1E1E1E' });
+          altTxt.textContent = `${stAlt} m ü. NN`;
+          dynamicG.append(stTxt, altTxt);
+
+          if (!opts.drawMode) {
+            const avgTxt = elSvg('text', { x: padL + 6, y: padT + plotH - 7, 'font-size': 13, 'font-weight': 700, fill: '#C2185B' });
+            avgTxt.textContent = `${String(cAvg).replace('.', ',')} °C`;
+            const sumTxt = elSvg('text', { x: padL + 78, y: padT + plotH - 7, 'font-size': 13, 'font-weight': 700, fill: '#4A89DC' });
+            sumTxt.textContent = `${cSum} mm`;
+            dynamicG.append(avgTxt, sumTxt);
+          }
+
+          // Outer frame
+          dynamicG.appendChild(elSvg('rect', { x: padL, y: padT, width: plotW, height: plotH, fill: 'none', stroke: '#1E1E1E', 'stroke-width': 1.2 }));
+
+          // Month labels + interactive hover columns
+          MONTHS.forEach((m, i) => {
+            const x1 = padL + i * step;
+            const mLbl = elSvg('text', { x: x1 + step / 2, y: padT + plotH + 16, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 500, fill: '#1E1E1E' });
+            mLbl.textContent = m;
+            dynamicG.appendChild(mLbl);
+
+            const hitRect = elSvg('rect', { x: x1, y: padT, width: step, height: plotH, fill: 'transparent' });
+            hitRect.addEventListener('mouseenter', () => {
+              hitRect.setAttribute('fill', 'rgba(45, 74, 62, 0.08)');
+              const tv = curT[i] ?? 0;
+              const pv = curP[i] ?? 0;
+              const state = pv < tv * 2 && tv > 0 ? 'arid (trocken)' : 'humid (feucht)';
+              hoverLbl.textContent = `${monthNamesFull[i]}: ${String(tv).replace('.', ',')} °C · ${pv} mm (${state})`;
+            });
+            hitRect.addEventListener('mouseleave', () => {
+              hitRect.setAttribute('fill', 'transparent');
+              hoverLbl.textContent = opts.drawMode
+                ? 'Klicke in die Monatsspalten, um Werte zu setzen.'
+                : 'Maus über einen Monat bewegen für exakte Werte';
+            });
+            if (opts.drawMode && opts.onPlotClick) {
+              hitRect.addEventListener('click', (e) => {
+                const rect = svg.getBoundingClientRect();
+                const svgY = ((e.clientY - rect.top) / rect.height) * 310;
+                opts.onPlotClick(i, tempForY(svgY), precipForY(svgY));
+              });
+            }
+            dynamicG.appendChild(hitRect);
+          });
+        };
+
+        svg.appendChild(dynamicG);
+        redraw(tArr, pArr);
+        wrap.append(svg, hoverLbl);
+        return { wrap, redraw };
+      };
+
+      // Render chart(s): either interactive draw canvas or standard / side-by-side comparison
+      if (evalMode === 'draw') {
+        // Show 12-month data table for student to plot
+        const tbl = document.createElement('table');
+        tbl.style.cssText = 'width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:0.75rem;text-align:center;';
+        tbl.innerHTML =
+          `<thead><tr style="background:#FAFAFA;"><th style="border:1px solid #E5E5E5;padding:3px;">Monat</th>${MONTHS.map((m) => `<th style="border:1px solid #E5E5E5;padding:3px;">${m}</th>`).join('')}</tr></thead>` +
+          `<tbody>` +
+          `<tr><td style="border:1px solid #E5E5E5;padding:3px;font-weight:600;color:#C2185B;">°C</td>${temps.map((t) => `<td style="border:1px solid #E5E5E5;padding:3px;">${String(t).replace('.', ',')}</td>`).join('')}</tr>` +
+          `<tr><td style="border:1px solid #E5E5E5;padding:3px;font-weight:600;color:#4A89DC;">mm</td>${precip.map((p) => `<td style="border:1px solid #E5E5E5;padding:3px;">${p}</td>`).join('')}</tr>` +
+          `</tbody>`;
+        body.appendChild(tbl);
+
+        let drawTool = 'temp';
+        const userT = new Array(12).fill(0);
+        const userP = new Array(12).fill(0);
+
+        const toolBar = document.createElement('div');
+        toolBar.style.cssText = 'display:flex;gap:0.5rem;justify-content:center;margin-bottom:0.6rem;flex-wrap:wrap;';
+        const btnT = document.createElement('button');
+        btnT.type = 'button';
+        btnT.className = 'btn-secondary';
+        btnT.textContent = '● Temperatur (°C) zeichnen';
+        const btnP = document.createElement('button');
+        btnP.type = 'button';
+        btnP.className = 'inserter-btn';
+        btnP.textContent = '■ Niederschlag (mm) zeichnen';
+
+        const syncTools = () => {
+          btnT.className = drawTool === 'temp' ? 'btn-secondary' : 'inserter-btn';
+          btnP.className = drawTool === 'precip' ? 'btn-secondary' : 'inserter-btn';
+        };
+        btnT.addEventListener('click', () => { drawTool = 'temp'; syncTools(); });
+        btnP.addEventListener('click', () => { drawTool = 'precip'; syncTools(); });
+        toolBar.append(btnT, btnP);
+        body.appendChild(toolBar);
+
+        const chartObj = buildDierckeChartEl(block.station || 'Station', block.altitude ?? 0, userT, userP, {
+          drawMode: true,
+          onPlotClick: (monthIdx, tVal, pVal) => {
+            if (drawTool === 'temp') userT[monthIdx] = tVal;
+            else userP[monthIdx] = pVal;
+            chartObj.redraw(userT, userP);
+          }
         });
-        svg.appendChild(elSvg('path', { d: dTop, fill: 'none', stroke: '#4A89DC', 'stroke-width': 2 }));
+        body.appendChild(chartObj.wrap);
+
+        const drawActions = document.createElement('div');
+        drawActions.className = 'ix-actions';
+        const checkDrawBtn = document.createElement('button');
+        checkDrawBtn.type = 'button';
+        checkDrawBtn.className = 'btn-secondary';
+        checkDrawBtn.textContent = 'Zeichnung prüfen';
+        const drawFb = document.createElement('span');
+        drawFb.className = 'ix-feedback';
+
+        checkDrawBtn.addEventListener('click', () => {
+          let okT = 0, okP = 0;
+          for (let i = 0; i < 12; i++) {
+            if (Math.abs(userT[i] - temps[i]) <= 3) okT++;
+            if (Math.abs(userP[i] - precip[i]) <= Math.max(12, precip[i] * 0.2)) okP++;
+          }
+          const score = okT + okP;
+          const passed = score >= 18;
+          chartObj.redraw(userT, userP, temps, precip);
+          const res = passed && ctx ? ctx.recordBlockScore(blockKey, 3, 3) : { delta: 0 };
+          drawFb.textContent = passed
+            ? `Stark gezeichnet! (${okT}/12 Temp., ${okP}/12 Niederschlag richtig; grün = Musterlösung)` + (res.delta > 0 ? ` (+${res.delta} Pkt.)` : '')
+            : `${okT}/12 Temperatur- und ${okP}/12 Niederschlagswerte passen. Grün gestrichelt siehst du die exakte Kurve.`;
+          drawFb.className = `ix-feedback ${passed ? 'is-ok' : 'is-err'}`;
+        });
+        drawActions.append(checkDrawBtn, drawFb);
+        body.appendChild(drawActions);
+      } else {
+        const chartsRow = document.createElement('div');
+        chartsRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:1rem;justify-content:center;align-items:flex-start;margin-bottom:0.75rem;';
+        chartsRow.appendChild(buildDierckeChartEl(block.station || 'Station', block.altitude ?? 0, temps, precip).wrap);
+        if (block.compareEnabled) {
+          const t2 = parse12(block.temps2 || PRESETS.kairo.temps);
+          const p2 = parse12(block.precip2 || PRESETS.kairo.precip);
+          chartsRow.appendChild(buildDierckeChartEl(block.station2 || 'Kairo', block.altitude2 ?? 74, t2, p2).wrap);
+        }
+        body.appendChild(chartsRow);
       }
-
-      // Redraw 0°C baseline cleanly on top of precipitation fill
-      svg.appendChild(elSvg('line', { x1: padL, y1: zeroY, x2: padL + plotW, y2: zeroY, stroke: '#1E1E1E', 'stroke-width': 1.2 }));
-
-      // Temperature curve (smooth magenta-red)
-      if (temps.length > 0) {
-        const pts = temps.map((t, i) => `${(padL + i * step + step / 2).toFixed(1)},${yForTemp(t).toFixed(1)}`).join(' ');
-        svg.appendChild(elSvg('polyline', {
-          fill: 'none',
-          stroke: '#C2185B',
-          'stroke-width': 2.6,
-          'stroke-linejoin': 'round',
-          'stroke-linecap': 'round',
-          points: pts
-        }));
-      }
-
-      // Station name & altitude inside top-left of chart
-      const stTxt = elSvg('text', { x: padL + 6, y: padT + 18, 'font-size': 14, 'font-weight': 700, fill: '#1E1E1E' });
-      stTxt.textContent = block.station || 'Station';
-      const altTxt = elSvg('text', { x: padL + 6, y: padT + 35, 'font-size': 12.5, 'font-weight': 500, fill: '#1E1E1E' });
-      altTxt.textContent = `${block.altitude ?? 0} m ü. NN`;
-      svg.append(stTxt, altTxt);
-
-      // Summary values inside bottom strip (below 0°C line)
-      const avgTxt = elSvg('text', { x: padL + 6, y: padT + plotH - 7, 'font-size': 13, 'font-weight': 700, fill: '#C2185B' });
-      avgTxt.textContent = `${String(avgTemp).replace('.', ',')} °C`;
-      const sumTxt = elSvg('text', { x: padL + 78, y: padT + plotH - 7, 'font-size': 13, 'font-weight': 700, fill: '#4A89DC' });
-      sumTxt.textContent = `${sumPrecip} mm`;
-      svg.append(avgTxt, sumTxt);
-
-      // Crisp black outer frame
-      svg.appendChild(elSvg('rect', {
-        x: padL,
-        y: padT,
-        width: plotW,
-        height: plotH,
-        fill: 'none',
-        stroke: '#1E1E1E',
-        'stroke-width': 1.2
-      }));
-
-      // Month labels below frame
-      MONTHS.forEach((m, i) => {
-        const mLbl = elSvg('text', { x: padL + i * step + step / 2, y: padT + plotH + 16, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 500, fill: '#1E1E1E' });
-        mLbl.textContent = m;
-        svg.appendChild(mLbl);
-      });
-
-      body.appendChild(svg);
 
       if ((block.evalMode || 'compact') === 'freetext') {
         const monthNamesFull = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -534,7 +739,7 @@
 
         actions.append(checkBtn, helpBtn, sampleBtn, fb);
         body.append(actions, highlightBox, checklist, helpBox, sampleBox);
-      } else {
+      } else if (evalMode === 'compact') {
         // Clean 2-column quiz row with labels
         const quizRow = document.createElement('div');
         quizRow.style.cssText =
