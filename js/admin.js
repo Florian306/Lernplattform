@@ -1832,8 +1832,8 @@
             `<span style="display:inline-flex;align-items:center;gap:0.6rem;">` +
             `<span style="width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;background:#2D4A3E;color:#FFFFFF;border-radius:6px;font-size:0.85rem;font-weight:700;">${H5P_ICONS[activeMod.id] || 'H5P'}</span>` +
             `<span style="display:flex;flex-direction:column;line-height:1.25;">` +
-            `<strong style="font-size:0.9rem;color:#1E1E1E;">${escapeHtml(activeMod.name)}</strong>` +
-            `<span style="font-size:0.74rem;color:#666666;">${escapeHtml(activeMod.category)}</span>` +
+            `<strong style="font-size:0.9rem;color:#1E1E1E;">${activeMod.name}</strong>` +
+            `<span style="font-size:0.74rem;color:#666666;">${activeMod.category}</span>` +
             `</span></span>` +
             `<span style="font-size:0.78rem;font-weight:600;color:#2D4A3E;">Modul wechseln ▾</span>`;
 
@@ -1854,8 +1854,8 @@
             tile.innerHTML =
               `<span style="width:24px;height:24px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;font-size:0.78rem;font-weight:700;${isSel ? 'background:#2D4A3E;color:#FFFFFF;' : 'background:#FFFFFF;border:1px solid #E0E0E0;color:#2D4A3E;'}">${H5P_ICONS[m.id] || '•'}</span>` +
               `<span style="display:flex;flex-direction:column;min-width:0;line-height:1.2;">` +
-              `<span style="font-size:0.8rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(m.name)}</span>` +
-              `<span style="font-size:0.7rem;color:#666666;">${escapeHtml(m.category)}</span>` +
+              `<span style="font-size:0.8rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name}</span>` +
+              `<span style="font-size:0.7rem;color:#666666;">${m.category}</span>` +
               `</span>`;
             tile.addEventListener('click', () => {
               block.moduleId = m.id;
