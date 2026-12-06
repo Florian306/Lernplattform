@@ -504,9 +504,26 @@
         '<option value="segment_len">Strecke mit Ziel-Länge (in cm)</option>' +
         '<option value="circle_rad">Kreis mit Ziel-Radius r (in cm)</option>' +
         '<option value="free">Freies Zeichnen (ohne Prüfung)</option>';
+      const buildDefaultTask = (mode) => {
+        if (mode === 'triangle_sss') {
+          return `Konstruiere ein Dreieck mit den Seitenlängen a = ${block.sideA ?? 5} cm, b = ${block.sideB ?? 4} cm und c = ${block.sideC ?? 3} cm mit Zirkel und Lineal.`;
+        }
+        if (mode === 'segment_len') {
+          return `Zeichne mit dem Lineal eine Strecke AB der Länge ${block.targetValue ?? 4} cm.`;
+        }
+        if (mode === 'circle_rad') {
+          return `Zeichne mit dem Zirkel einen Kreis mit dem Radius r = ${block.targetValue ?? 2.5} cm.`;
+        }
+        if (mode === 'bisector') {
+          return 'Konstruiere eine Strecke AB und die zugehörige Mittelsenkrechte mit dem Zirkel.';
+        }
+        return 'Nutze Punkt, Lineal und Zirkel für deine Konstruktion.';
+      };
+
       sel.value = block.checkMode || 'bisector';
       sel.addEventListener('change', (e) => {
         block.checkMode = e.target.value;
+        block.task = buildDefaultTask(block.checkMode);
         helpers.renderBlocks();
         helpers.scheduleAutoSave();
       });
