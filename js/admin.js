@@ -1795,32 +1795,85 @@
         modField.className = 'form-field';
         const modLabel = document.createElement('label');
         modLabel.textContent = 'Aktiviertes H5P-Modul';
-        const modSelect = document.createElement('select');
+        modField.appendChild(modLabel);
 
         const enabledModules = H5P_CATALOG.filter((m) => state.cms.enabledH5PModules.includes(m.id));
+        const H5P_ICONS = {
+          'multiple-choice': '☑',
+          'fill-in-the-blanks': '✎',
+          'drag-the-words': '⇄',
+          'true-false': '✓✗',
+          flashcards: '❏',
+          summary: '≡',
+          accordion: '▾',
+          timeline: '―○―',
+          'drag-and-drop': '⊞',
+          'interactive-video': '▶',
+          'course-presentation': '▣',
+          'mark-the-words': '🖍',
+          'image-hotspots': '◎',
+          'memory-game': '❖'
+        };
+
         if (enabledModules.length === 0) {
-          const opt = document.createElement('option');
-          opt.value = '';
-          opt.textContent = 'Keine H5P-Module aktiviert (siehe Tab "H5P-Module")';
-          modSelect.appendChild(opt);
+          const emptyNote = document.createElement('div');
+          emptyNote.style.cssText = 'padding:0.65rem 0.85rem;background:#FAFAFA;border:1px solid #E5E5E5;border-radius:6px;font-size:0.84rem;color:#666666;';
+          emptyNote.textContent = 'Keine H5P-Module aktiviert (siehe Tab „H5P-Module“).';
+          modField.appendChild(emptyNote);
         } else {
-          enabledModules.forEach((m) => {
-            const opt = document.createElement('option');
-            opt.value = m.id;
-            opt.textContent = `${m.name} (${m.category})`;
-            opt.selected = block.moduleId === m.id;
-            modSelect.appendChild(opt);
-          });
           if (!block.moduleId) block.moduleId = enabledModules[0].id;
+          const activeMod = enabledModules.find((m) => m.id === block.moduleId) || enabledModules[0];
+
+          const pickerBar = document.createElement('button');
+          pickerBar.type = 'button';
+          pickerBar.style.cssText =
+            'width:100%;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.6rem 0.85rem;background:#FAFAFA;border:1px solid #DCDCDC;border-radius:8px;cursor:pointer;text-align:left;transition:border-color 0.15s;';
+          pickerBar.innerHTML =
+            `<span style="display:inline-flex;align-items:center;gap:0.6rem;">` +
+            `<span style="width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;background:#2D4A3E;color:#FFFFFF;border-radius:6px;font-size:0.85rem;font-weight:700;">${H5P_ICONS[activeMod.id] || 'H5P'}</span>` +
+            `<span style="display:flex;flex-direction:column;line-height:1.25;">` +
+            `<strong style="font-size:0.9rem;color:#1E1E1E;">${escapeHtml(activeMod.name)}</strong>` +
+            `<span style="font-size:0.74rem;color:#666666;">${escapeHtml(activeMod.category)}</span>` +
+            `</span></span>` +
+            `<span style="font-size:0.78rem;font-weight:600;color:#2D4A3E;">Modul wechseln ▾</span>`;
+
+          const gridWrap = document.createElement('div');
+          gridWrap.hidden = true;
+          gridWrap.style.cssText =
+            'margin-top:0.55rem;padding:0.65rem;background:#FFFFFF;border:1px solid #E5E5E5;border-radius:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0.45rem;';
+
+          enabledModules.forEach((m) => {
+            const isSel = m.id === activeMod.id;
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.style.cssText =
+              `display:flex;align-items:center;gap:0.55rem;padding:0.5rem 0.65rem;border-radius:6px;cursor:pointer;text-align:left;transition:all 0.12s;` +
+              (isSel
+                ? 'background:#EFF5F2;border:1.5px solid #2D4A3E;color:#1E1E1E;'
+                : 'background:#FAFAFA;border:1px solid #E5E5E5;color:#1E1E1E;');
+            tile.innerHTML =
+              `<span style="width:24px;height:24px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;font-size:0.78rem;font-weight:700;${isSel ? 'background:#2D4A3E;color:#FFFFFF;' : 'background:#FFFFFF;border:1px solid #E0E0E0;color:#2D4A3E;'}">${H5P_ICONS[m.id] || '•'}</span>` +
+              `<span style="display:flex;flex-direction:column;min-width:0;line-height:1.2;">` +
+              `<span style="font-size:0.8rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(m.name)}</span>` +
+              `<span style="font-size:0.7rem;color:#666666;">${escapeHtml(m.category)}</span>` +
+              `</span>`;
+            tile.addEventListener('click', () => {
+              block.moduleId = m.id;
+              block.data = getDefaultModuleData(block.moduleId);
+              renderBlocks(blocks);
+              scheduleAutoSave();
+            });
+            gridWrap.appendChild(tile);
+          });
+
+          pickerBar.addEventListener('click', () => {
+            gridWrap.hidden = !gridWrap.hidden;
+            pickerBar.style.borderColor = gridWrap.hidden ? '#DCDCDC' : '#2D4A3E';
+          });
+
+          modField.append(pickerBar, gridWrap);
         }
 
-        modSelect.addEventListener('change', (e) => {
-          block.moduleId = e.target.value;
-          block.data = getDefaultModuleData(block.moduleId);
-          renderBlocks(blocks);
-        });
-
-        modField.append(modLabel, modSelect);
         card.appendChild(modField);
 
         card.appendChild(createInputField('Titel der Übung', block.title || '', (v) => (block.title = v), 'z. B. Schnelltest'));
