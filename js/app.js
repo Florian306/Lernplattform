@@ -2540,14 +2540,14 @@
     const grid = document.createElement('div');
     grid.className = 'cheatsheet-grid';
 
-    const makeCol = (colTitle, rawText) => {
+    const makeCol = (colTitle, rawText, listClass) => {
       const col = document.createElement('div');
       col.className = 'cheatsheet-col';
-      const h = document.createElement('p');
+      const h = document.createElement('h4');
       h.className = 'cheatsheet-col-title';
       h.textContent = colTitle;
       const ul = document.createElement('ul');
-      ul.className = 'cheatsheet-list';
+      ul.className = listClass;
       String(rawText || '')
         .split('\n')
         .map((l) => l.trim())
@@ -2562,8 +2562,8 @@
     };
 
     grid.append(
-      makeCol('Kernaussagen', block.points),
-      makeCol('Formeln & Begriffe', block.formulas)
+      makeCol('Kernaussagen', block.points, 'cheatsheet-list'),
+      makeCol('Formeln & Begriffe', block.formulas, 'cheatsheet-formulas')
     );
     box.appendChild(grid);
     return box;
