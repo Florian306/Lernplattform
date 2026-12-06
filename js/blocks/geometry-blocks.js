@@ -96,6 +96,7 @@
       const cy = 130;
       const scale = 28;
       let checked = false;
+      let hoverPt = null;
 
       const draw = () => {
         svg.innerHTML = '';
@@ -163,7 +164,36 @@
           lbl.textContent = `${targets[idx] ? targets[idx].name : `P${idx + 1}`}(${p.x}|${p.y})`;
           svg.appendChild(lbl);
         });
+
+        // Live snapped hover crosshair preview
+        if (hoverPt && placed.length < targets.length) {
+          const hx = cx + hoverPt.x * scale;
+          const hy = cy - hoverPt.y * scale;
+          svg.appendChild(elSvg('circle', { cx: hx, cy: hy, r: 7, fill: 'rgba(45,74,62,0.15)', stroke: '#2D4A3E', 'stroke-width': 1.5, 'stroke-dasharray': '2,2' }));
+          const hLbl = elSvg('text', { x: hx + 10, y: hy - 8, 'font-size': 10, 'font-weight': 600, fill: '#2D4A3E' });
+          hLbl.textContent = `(${hoverPt.x}|${hoverPt.y})`;
+          svg.appendChild(hLbl);
+        }
       };
+
+      svg.style.userSelect = 'none';
+      svg.addEventListener('pointermove', (e) => {
+        const rect = svg.getBoundingClientRect();
+        const svgX = ((e.clientX - rect.left) / rect.width) * 420;
+        const svgY = ((e.clientY - rect.top) / rect.height) * 260;
+        const gx = Math.round((svgX - cx) / scale);
+        const gy = Math.round((cy - svgY) / scale);
+        if (gx >= -7 && gx <= 7 && gy >= -4 && gy <= 4) {
+          if (!hoverPt || hoverPt.x !== gx || hoverPt.y !== gy) {
+            hoverPt = { x: gx, y: gy };
+            draw();
+          }
+        }
+      });
+      svg.addEventListener('pointerleave', () => {
+        hoverPt = null;
+        draw();
+      });
 
       svg.addEventListener('click', (e) => {
         if (placed.length >= targets.length) return;
@@ -520,7 +550,52 @@
       let tool = 'point';
       const items = [];
       let pendingStart = null;
+      let cursorPt = null;
       let pointCount = 0;
+
+      // Compute magnetic snap targets: existing points, segment endpoints, and circle-circle intersections
+      const getSnapPoints = () => {
+        const pts = [];
+        const circs = [];
+        items.forEach((it) => {
+          if (it.kind === 'point') pts.push({ x: it.x, y: it.y });
+          if (it.kind === 'segment') {
+            pts.push({ x: it.x1, y: it.y1 }, { x: it.x2, y: it.y2 });
+          }
+          if (it.kind === 'circle') {
+            pts.push({ x: it.cx, y: it.cy });
+            circs.push(it);
+          }
+        });
+        for (let i = 0; i < circs.length; i++) {
+          for (let j = i + 1; j < circs.length; j++) {
+            const c1 = circs[i];
+            const c2 = circs[j];
+            const d = Math.hypot(c2.cx - c1.cx, c2.cy - c1.cy);
+            if (d > 0.1 && d <= c1.r + c2.r && d >= Math.abs(c1.r - c2.r)) {
+              const a = (c1.r * c1.r - c2.r * c2.r + d * d) / (2 * d);
+              const h = Math.sqrt(Math.max(0, c1.r * c1.r - a * a));
+              const xm = c1.cx + (a * (c2.cx - c1.cx)) / d;
+              const ym = c1.cy + (a * (c2.cy - c1.cy)) / d;
+              const rx = (-(c2.cy - c1.cy) * h) / d;
+              const ry = ((c2.cx - c1.cx) * h) / d;
+              pts.push({ x: xm + rx, y: ym + ry, isIntersection: true });
+              pts.push({ x: xm - rx, y: ym - ry, isIntersection: true });
+            }
+          }
+        }
+        return pts;
+      };
+
+      const snapCoords = (rawX, rawY) => {
+        const snaps = getSnapPoints();
+        for (const s of snaps) {
+          if (Math.hypot(s.x - rawX, s.y - rawY) <= 12) {
+            return { x: s.x, y: s.y, snapped: true };
+          }
+        }
+        return { x: Math.round(rawX / 10) * 10, y: Math.round(rawY / 10) * 10, snapped: false };
+      };
 
       const toolBar = document.createElement('div');
       toolBar.className = 'ta-pens';
@@ -597,12 +672,92 @@
         if (pendingStart) {
           svg.appendChild(elSvg('circle', { cx: pendingStart.x, cy: pendingStart.y, r: 5, fill: 'none', stroke: '#2D4A3E', 'stroke-width': 2 }));
         }
+
+        // Live rubber-band preview for Ruler & Compass + magnetic snap ring
+        if (cursorPt) {
+          if (cursorPt.snapped) {
+            svg.appendChild(elSvg('circle', { cx: cursorPt.x, cy: cursorPt.y, r: 7, fill: 'rgba(45,74,62,0.18)', stroke: '#2D4A3E', 'stroke-width': 1.5 }));
+          }
+          if (pendingStart && tool === 'segment') {
+            svg.appendChild(
+              elSvg('line', {
+                x1: pendingStart.x,
+                y1: pendingStart.y,
+                x2: cursorPt.x,
+                y2: cursorPt.y,
+                stroke: '#2D4A3E',
+                'stroke-width': 1.75,
+                'stroke-dasharray': '4,3'
+              })
+            );
+            const cm = (Math.hypot(cursorPt.x - pendingStart.x, cursorPt.y - pendingStart.y) / 40).toFixed(1);
+            const lbl = elSvg('text', {
+              x: (pendingStart.x + cursorPt.x) / 2,
+              y: (pendingStart.y + cursorPt.y) / 2 - 8,
+              'text-anchor': 'middle',
+              'font-size': 10,
+              'font-weight': 600,
+              fill: '#2D4A3E'
+            });
+            lbl.textContent = `${cm} cm`;
+            svg.appendChild(lbl);
+          } else if (pendingStart && tool === 'circle') {
+            const r = Math.hypot(cursorPt.x - pendingStart.x, cursorPt.y - pendingStart.y);
+            if (r > 3) {
+              svg.appendChild(
+                elSvg('circle', {
+                  cx: pendingStart.x,
+                  cy: pendingStart.y,
+                  r,
+                  fill: 'rgba(42,92,130,0.05)',
+                  stroke: '#2A5C82',
+                  'stroke-width': 1.5,
+                  'stroke-dasharray': '4,3'
+                })
+              );
+              svg.appendChild(
+                elSvg('line', {
+                  x1: pendingStart.x,
+                  y1: pendingStart.y,
+                  x2: cursorPt.x,
+                  y2: cursorPt.y,
+                  stroke: '#2A5C82',
+                  'stroke-width': 1
+                })
+              );
+              const lbl = elSvg('text', {
+                x: (pendingStart.x + cursorPt.x) / 2,
+                y: (pendingStart.y + cursorPt.y) / 2 - 6,
+                'text-anchor': 'middle',
+                'font-size': 10,
+                'font-weight': 600,
+                fill: '#2A5C82'
+              });
+              lbl.textContent = `r = ${(r / 40).toFixed(1)} cm`;
+              svg.appendChild(lbl);
+            }
+          }
+        }
       };
+
+      svg.addEventListener('pointermove', (e) => {
+        const rect = svg.getBoundingClientRect();
+        const rawX = ((e.clientX - rect.left) / rect.width) * 560;
+        const rawY = ((e.clientY - rect.top) / rect.height) * 300;
+        cursorPt = snapCoords(rawX, rawY);
+        draw();
+      });
+
+      svg.addEventListener('pointerleave', () => {
+        cursorPt = null;
+        draw();
+      });
 
       svg.addEventListener('click', (e) => {
         const rect = svg.getBoundingClientRect();
-        const x = Math.round((((e.clientX - rect.left) / rect.width) * 560) / 10) * 10;
-        const y = Math.round((((e.clientY - rect.top) / rect.height) * 300) / 10) * 10;
+        const rawX = ((e.clientX - rect.left) / rect.width) * 560;
+        const rawY = ((e.clientY - rect.top) / rect.height) * 300;
+        const { x, y } = snapCoords(rawX, rawY);
 
         if (tool === 'point') {
           const name = String.fromCharCode(65 + (pointCount % 26));
