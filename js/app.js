@@ -2568,9 +2568,13 @@
       svg.innerHTML = '';
       const cx = 200;
       const cy = 120;
-      const scale = 25;
+      const maxExtentY = Math.max(4, Math.ceil(Math.abs(targetB) + 2));
+      const scale = Math.min(25, Math.floor(105 / maxExtentY));
+      const maxGridX = Math.floor(190 / scale);
+      const maxGridY = Math.floor(110 / scale);
+      const stepLabel = maxExtentY > 7 ? 3 : 2;
 
-      for (let x = -7; x <= 7; x++) {
+      for (let x = -maxGridX; x <= maxGridX; x++) {
         const line = document.createElementNS(svgNS, 'line');
         line.setAttribute('x1', cx + x * scale);
         line.setAttribute('y1', 0);
@@ -2579,7 +2583,7 @@
         line.setAttribute('stroke', x === 0 ? '#777' : '#ECECEC');
         line.setAttribute('stroke-width', x === 0 ? '1.5' : '1');
         svg.appendChild(line);
-        if (x !== 0 && x % 2 === 0) {
+        if (x !== 0 && x % stepLabel === 0) {
           const t = document.createElementNS(svgNS, 'text');
           t.setAttribute('x', cx + x * scale);
           t.setAttribute('y', cy + 13);
@@ -2590,7 +2594,7 @@
           svg.appendChild(t);
         }
       }
-      for (let y = -4; y <= 4; y++) {
+      for (let y = -maxGridY; y <= maxGridY; y++) {
         const line = document.createElementNS(svgNS, 'line');
         line.setAttribute('x1', 0);
         line.setAttribute('y1', cy - y * scale);
@@ -2599,7 +2603,7 @@
         line.setAttribute('stroke', y === 0 ? '#777' : '#ECECEC');
         line.setAttribute('stroke-width', y === 0 ? '1.5' : '1');
         svg.appendChild(line);
-        if (y !== 0 && y % 2 === 0) {
+        if (y !== 0 && y % stepLabel === 0) {
           const t = document.createElementNS(svgNS, 'text');
           t.setAttribute('x', cx - 6);
           t.setAttribute('y', cy - y * scale + 3);
@@ -2631,7 +2635,7 @@
       svg.appendChild(yLbl);
 
       const pts = [];
-      for (let x = -8; x <= 8; x += 0.25) {
+      for (let x = -maxGridX - 2; x <= maxGridX + 2; x += 0.25) {
         pts.push(`${(cx + x * scale).toFixed(1)},${(cy - (m * x + b) * scale).toFixed(1)}`);
       }
       const poly = document.createElementNS(svgNS, 'polyline');
@@ -2671,9 +2675,14 @@
         return f;
       };
 
+      const minM = Math.min(-6, Math.floor(targetM - 3));
+      const maxM = Math.max(6, Math.ceil(targetM + 3));
+      const minB = Math.min(-6, Math.floor(targetB - 3));
+      const maxB = Math.max(6, Math.ceil(targetB + 3));
+
       sliders.append(
-        makeSl('Steigung m', -3, 3, 0.5, curM, (v) => (curM = v)),
-        makeSl('y-Achsenabschnitt b', -4, 4, 0.5, curB, (v) => (curB = v))
+        makeSl('Steigung m', minM, maxM, 0.5, curM, (v) => (curM = v)),
+        makeSl('y-Achsenabschnitt b', minB, maxB, 0.5, curB, (v) => (curB = v))
       );
       body.appendChild(sliders);
     } else {
@@ -2724,8 +2733,30 @@
       if (ok) awardActiveLesson();
     });
 
-    actions.append(checkBtn, fb);
-    body.appendChild(actions);
+    const helpBtn = document.createElement('button');
+    helpBtn.type = 'button';
+    helpBtn.className = 'sidebar-toggle';
+    helpBtn.textContent = '? Hilfe & Tipps';
+
+    const helpBox = document.createElement('div');
+    helpBox.className = 'callout-block';
+    helpBox.style.marginTop = '1rem';
+    helpBox.style.marginBottom = '0';
+    helpBox.hidden = true;
+    helpBox.innerHTML =
+      '<strong>Bestandteile von f(x) = m · x + b:</strong><br>' +
+      '• <strong>b (y-Achsenabschnitt):</strong> Wo die Gerade die senkrechte y-Achse schneidet (bei x = 0).<br>' +
+      '• <strong>m (Steigung):</strong> Wie weit der Graph pro 1 Schritt nach rechts nach oben (m &gt; 0) oder unten (m &lt; 0) geht.<br><br>' +
+      '<strong>Schritt-für-Schritt-Tipp (für jede Aufgabe):</strong><br>' +
+      '1. <strong>Zuerst b</strong> an der y-Achse einstellen bzw. ablesen.<br>' +
+      '2. <strong>Danach m</strong> prüfen: Vom Schnittpunkt (0 | b) einen Schritt nach rechts gehen und schauen, wie weit es hoch oder runter geht.';
+
+    helpBtn.addEventListener('click', () => {
+      helpBox.hidden = !helpBox.hidden;
+    });
+
+    actions.append(checkBtn, helpBtn, fb);
+    body.append(actions, helpBox);
     box.appendChild(body);
 
     drawGridAndLine(curM, curB);
