@@ -985,7 +985,7 @@
         lbl.textContent = 'Aufgaben-Modus';
         const sel = document.createElement('select');
         sel.innerHTML =
-          '<option value="match_graph">Modus 1: Gerade passend zur Formel einstellen</option><option value="read_formula">Modus 2: Formel aus dem Graphen ablesen</option>';
+          '<option value="match_graph">Modus 1: Graph passend zur Formel einstellen</option><option value="read_formula">Modus 2: Formel aus dem Graphen ablesen</option>';
         sel.value = block.quizMode || 'match_graph';
         sel.addEventListener('change', (e) => {
           block.quizMode = e.target.value;
@@ -994,20 +994,31 @@
         modeWrap.append(lbl, sel);
         card.appendChild(modeWrap);
 
+        const fnLabels = {
+          linear: ['Steigung m', 'y-Achsenabschnitt b'],
+          quadratic: ['Streckung a', 'Scheitel-Verschiebung b'],
+          cubic: ['Streckung a', 'Sattelpunkt-Verschiebung b'],
+          sine: ['Amplitude a', 'Mittellinie b'],
+          exp: ['Startfaktor a', 'Asymptote b']
+        };
+        const curFn = block.fnType || 'linear';
+        const [p1Lbl, p2Lbl] = fnLabels[curFn] || fnLabels.linear;
+
         const fnWrap = document.createElement('div');
         fnWrap.className = 'form-field';
         const fnLbl = document.createElement('label');
         fnLbl.textContent = 'Funktionstyp';
         const fnSel = document.createElement('select');
         fnSel.innerHTML =
-          '<option value="linear">Linear: f(x) = a · x + b</option>' +
+          '<option value="linear">Linear: f(x) = m · x + b</option>' +
           '<option value="quadratic">Quadratisch (Parabel): f(x) = a · x² + b</option>' +
           '<option value="cubic">Kubisch: f(x) = a · x³ + b</option>' +
           '<option value="sine">Sinus: f(x) = a · sin(x) + b</option>' +
           '<option value="exp">Exponential: f(x) = a · 2ˣ + b</option>';
-        fnSel.value = block.fnType || 'linear';
+        fnSel.value = curFn;
         fnSel.addEventListener('change', (e) => {
           block.fnType = e.target.value;
+          renderBlocks(blocks);
           scheduleAutoSave();
         });
         fnWrap.append(fnLbl, fnSel);
@@ -1017,8 +1028,8 @@
         paramRow.className = 'pair-editor-row';
         paramRow.style.gridTemplateColumns = '1fr 1fr';
         paramRow.append(
-          createInputField('Parameter a (Steigung / Streckung)', String(block.targetM ?? 2), (v) => (block.targetM = Number(v.replace(',', '.')) || 0)),
-          createInputField('Parameter b (y-Verschiebung)', String(block.targetB ?? -1), (v) => (block.targetB = Number(v.replace(',', '.')) || 0))
+          createInputField(p1Lbl, String(block.targetM ?? 2), (v) => (block.targetM = Number(v.replace(',', '.')) || 0)),
+          createInputField(p2Lbl, String(block.targetB ?? -1), (v) => (block.targetB = Number(v.replace(',', '.')) || 0))
         );
         card.appendChild(paramRow);
       } else if (block.type === 'geometry') {
