@@ -1917,7 +1917,16 @@
         window.mermaid.initialize({
           startOnLoad: false,
           theme: 'base',
+          flowchart: {
+            htmlLabels: false,
+            padding: 18,
+            nodeSpacing: 45,
+            rankSpacing: 55,
+            curve: 'basis'
+          },
           themeVariables: {
+            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+            fontSize: '14px',
             primaryColor: '#EEF3F0',
             primaryTextColor: '#1E1E1E',
             primaryBorderColor: '#2D4A3E',
@@ -1929,6 +1938,11 @@
         const id = `mmd-${Math.random().toString(36).slice(2, 9)}`;
         const { svg } = await window.mermaid.render(id, block.code);
         target.innerHTML = svg;
+        const svgEl = target.querySelector('svg');
+        if (svgEl) {
+          svgEl.style.maxWidth = '100%';
+          svgEl.style.height = 'auto';
+        }
       })
       .catch(() => {
         target.textContent = 'Mermaid-Diagramm konnte nicht geladen werden.';
@@ -2108,15 +2122,71 @@
     return wrap;
   }
 
+  function buildCircularSolid(type) {
+    const v = [];
+    const e = [];
+    const segs = 16;
+    if (type === 'cylinder') {
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        v.push([Math.cos(a), -1, Math.sin(a)]);
+        v.push([Math.cos(a), 1, Math.sin(a)]);
+      }
+      for (let i = 0; i < segs; i++) {
+        const next = (i + 1) % segs;
+        e.push([i * 2, next * 2]);
+        e.push([i * 2 + 1, next * 2 + 1]);
+        if (i % 4 === 0) e.push([i * 2, i * 2 + 1]);
+      }
+    } else if (type === 'cone') {
+      v.push([0, -1.25, 0]);
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        v.push([Math.cos(a), 1, Math.sin(a)]);
+      }
+      for (let i = 0; i < segs; i++) {
+        const next = (i + 1) % segs;
+        e.push([1 + i, 1 + next]);
+        if (i % 4 === 0) e.push([0, 1 + i]);
+      }
+    } else if (type === 'sphere') {
+      const rings = 5;
+      for (let r = 1; r < rings; r++) {
+        const phi = (r / rings) * Math.PI;
+        for (let i = 0; i < segs; i++) {
+          const th = (i / segs) * Math.PI * 2;
+          v.push([1.2 * Math.sin(phi) * Math.cos(th), 1.2 * Math.cos(phi), 1.2 * Math.sin(phi) * Math.sin(th)]);
+        }
+      }
+      for (let r = 0; r < rings - 1; r++) {
+        for (let i = 0; i < segs; i++) {
+          const cur = r * segs + i;
+          const next = r * segs + ((i + 1) % segs);
+          e.push([cur, next]);
+          if (r < rings - 2 && i % 2 === 0) e.push([cur, cur + segs]);
+        }
+      }
+    }
+    return { v, e };
+  }
+
   function create3DSolidElement(block) {
     const shapes = {
       cube: {
         v: [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],
         e: [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]
       },
+      cuboid: {
+        v: [[-1.5,-0.7,-0.9],[1.5,-0.7,-0.9],[1.5,0.7,-0.9],[-1.5,0.7,-0.9],[-1.5,-0.7,0.9],[1.5,-0.7,0.9],[1.5,0.7,0.9],[-1.5,0.7,0.9]],
+        e: [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]
+      },
       pyramid: {
         v: [[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1],[0,-1.2,0]],
         e: [[0,1],[1,2],[2,3],[3,0],[0,4],[1,4],[2,4],[3,4]]
+      },
+      tetrahedron: {
+        v: [[1,1,1],[-1,-1,1],[-1,1,-1],[1,-1,-1]],
+        e: [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]]
       },
       octahedron: {
         v: [[1.3,0,0],[-1.3,0,0],[0,1.3,0],[0,-1.3,0],[0,0,1.3],[0,0,-1.3]],
@@ -2125,7 +2195,10 @@
       prism: {
         v: [[-1,1,-1],[1,1,-1],[0,-0.8,-1],[-1,1,1],[1,1,1],[0,-0.8,1]],
         e: [[0,1],[1,2],[2,0],[3,4],[4,5],[5,3],[0,3],[1,4],[2,5]]
-      }
+      },
+      cylinder: buildCircularSolid('cylinder'),
+      cone: buildCircularSolid('cone'),
+      sphere: buildCircularSolid('sphere')
     };
 
     const geom = shapes[block.shape] || shapes.cube;

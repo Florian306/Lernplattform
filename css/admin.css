@@ -1264,17 +1264,52 @@
 
 .symbol-bar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  padding: 0.6rem 0.85rem;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
   margin: -1.1rem 0 1.5rem 0;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-subtle);
 }
 
 .symbol-bar[hidden] {
   display: none;
+}
+
+.symbol-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0.5rem;
+}
+
+.symbol-tab-btn {
+  padding: 0.22rem 0.55rem;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.symbol-tab-btn.is-active {
+  color: var(--accent);
+  background-color: var(--accent-subtle);
+  border-color: var(--border-color);
+}
+
+.symbol-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-height: 150px;
+  overflow-y: auto;
 }
 
 .symbol-btn {
@@ -1312,17 +1347,52 @@
 
 .symbol-bar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  padding: 0.6rem 0.85rem;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
   margin: -1.1rem 0 1.5rem 0;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-subtle);
 }
 
 .symbol-bar[hidden] {
   display: none;
+}
+
+.symbol-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0.5rem;
+}
+
+.symbol-tab-btn {
+  padding: 0.22rem 0.55rem;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.symbol-tab-btn.is-active {
+  color: var(--accent);
+  background-color: var(--accent-subtle);
+  border-color: var(--border-color);
+}
+
+.symbol-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-height: 150px;
+  overflow-y: auto;
 }
 
 .symbol-btn {

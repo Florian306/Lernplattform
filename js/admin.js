@@ -703,7 +703,20 @@
         scheduleAutoSave();
       });
 
-      controls.append(upBtn, downBtn, dupBtn, delBtn);
+      const symBtn = document.createElement('button');
+      symBtn.type = 'button';
+      symBtn.className = 'block-ctrl-btn';
+      symBtn.textContent = 'Ω';
+      symBtn.title = 'Zeichentabelle öffnen';
+      symBtn.addEventListener('mousedown', (e) => e.preventDefault());
+      symBtn.addEventListener('click', () => {
+        if (dom.symbolBar) {
+          dom.symbolBar.hidden = !dom.symbolBar.hidden;
+          if (!dom.symbolBar.hidden) dom.symbolBar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+
+      controls.append(symBtn, upBtn, downBtn, dupBtn, delBtn);
       header.appendChild(controls);
       card.appendChild(header);
 
@@ -947,7 +960,7 @@
         lbl.textContent = '3D-Körper auswählen';
         const sel = document.createElement('select');
         sel.innerHTML =
-          '<option value="cube">Würfel (Hexaeder)</option><option value="pyramid">Pyramide (quadratisch)</option><option value="octahedron">Oktaeder</option><option value="prism">Dreiecksprisma</option>';
+          '<option value="cube">Würfel (Hexaeder)</option><option value="cuboid">Quader</option><option value="pyramid">Pyramide (quadratisch)</option><option value="tetrahedron">Tetraeder</option><option value="octahedron">Oktaeder</option><option value="prism">Dreiecksprisma</option><option value="cylinder">Zylinder</option><option value="cone">Kegel</option><option value="sphere">Kugel</option>';
         sel.value = block.shape || 'cube';
         sel.addEventListener('change', (e) => { block.shape = e.target.value; scheduleAutoSave(); });
         shWrap.append(lbl, sel);
@@ -2358,13 +2371,36 @@
     dom.blocksContainer.addEventListener('input', scheduleAutoSave);
     dom.blocksContainer.addEventListener('change', scheduleAutoSave);
 
-    // Special characters & math symbols toolbar
+    // Comprehensive categorized character map (Windows Character Map style)
     if (dom.symbolBar && dom.symbolBarToggle) {
-      const symbols = [
-        'α', 'β', 'γ', 'δ', 'π', 'Δ', 'Σ', '∫', '√', '∞',
-        '≠', '≈', '≤', '≥', '±', '·', '×', '÷', '°',
-        '∈', '∉', '∅', '⊂', '∪', '∩', '⇒', '⇔', '→', '²', '³'
+      const symbolCategories = [
+        {
+          name: 'Mathe & Operatoren',
+          chars: '+ − ± ∓ × · ÷ ⁄ √ ∛ ∜ ∞ ∝ ∂ ∇ ∑ ∏ ∫ ∬ ∭ ∮ = ≠ ≈ ≡ ≢ ≤ ≥ ≪ ≫ ≅ ≃ ∼ ⊥ ∥ ∠ ∡ ∢ ∟ ∴ ∵ ∶ ∷ % ‰ ′ ″ °'.split(' ')
+        },
+        {
+          name: 'Mengen & Logik',
+          chars: '∈ ∉ ∋ ∌ ∅ ⊂ ⊃ ⊄ ⊅ ⊆ ⊇ ⊈ ⊉ ∪ ∩ ∖ ∆ ℕ ℤ ℚ ℝ ℂ ℙ ∀ ∃ ∄ ¬ ∧ ∨ ⊕ ⊻ ⇒ ⇐ ⇔ ⊤ ⊥ ⊢ ⊨'.split(' ')
+        },
+        {
+          name: 'Griechisch',
+          chars: 'α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ ς τ υ φ χ ψ ω Α Β Γ Δ Ε Ζ Η Θ Ι Κ Λ Μ Ν Ξ Ο Π Ρ Σ Τ Υ Φ Χ Ψ Ω'.split(' ')
+        },
+        {
+          name: 'Hoch / Tief',
+          chars: '⁰ ¹ ² ³ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹ ⁺ ⁻ ⁼ ⁽ ⁾ ⁿ ⁱ ₀ ₁ ₂ ₃ ₄ ₅ ₆ ₇ ₈ ₉ ₊ ₋ ₌ ₍ ₎ ₐ ₑ ₒ ₓ'.split(' ')
+        },
+        {
+          name: 'Brüche & Pfeile',
+          chars: '½ ⅓ ⅔ ¼ ¾ ⅕ ⅖ ⅗ ⅘ ⅙ ⅚ ⅛ ⅜ ⅝ ⅞ ← ↑ → ↓ ↔ ↕ ↖ ↗ ↘ ↙ ⇐ ⇑ ⇒ ⇓ ⇔ ↦ ↪ ↺ ↻'.split(' ')
+        },
+        {
+          name: 'Physik & Zeichen',
+          chars: '℃ ℉ Å Ω µ ℏ ℓ ℮ № § † ‡ • ◦ ▪ ◆ ◇ ★ ☆ ✓ ✗ ⚠ ⇌ ⇋ „ “ ‚ ‘ — – …'.split(' ')
+        }
       ];
+
+      let activeCatIdx = 0;
       let lastFocused = null;
       document.addEventListener('focusin', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
@@ -2372,23 +2408,48 @@
         }
       });
 
-      symbols.forEach((sym) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'symbol-btn';
-        b.textContent = sym;
-        b.addEventListener('mousedown', (e) => e.preventDefault());
-        b.addEventListener('click', () => {
-          if (!lastFocused) return;
-          const start = lastFocused.selectionStart ?? lastFocused.value.length;
-          const end = lastFocused.selectionEnd ?? lastFocused.value.length;
-          lastFocused.value = lastFocused.value.slice(0, start) + sym + lastFocused.value.slice(end);
-          lastFocused.selectionStart = lastFocused.selectionEnd = start + sym.length;
-          lastFocused.dispatchEvent(new Event('input', { bubbles: true }));
-          lastFocused.focus();
+      const renderSymbolBar = () => {
+        dom.symbolBar.innerHTML = '';
+        const tabs = document.createElement('div');
+        tabs.className = 'symbol-tabs';
+
+        symbolCategories.forEach((cat, i) => {
+          const tb = document.createElement('button');
+          tb.type = 'button';
+          tb.className = `symbol-tab-btn${i === activeCatIdx ? ' is-active' : ''}`;
+          tb.textContent = cat.name;
+          tb.addEventListener('mousedown', (e) => e.preventDefault());
+          tb.addEventListener('click', () => {
+            activeCatIdx = i;
+            renderSymbolBar();
+          });
+          tabs.appendChild(tb);
         });
-        dom.symbolBar.appendChild(b);
-      });
+
+        const grid = document.createElement('div');
+        grid.className = 'symbol-grid';
+        symbolCategories[activeCatIdx].chars.forEach((sym) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'symbol-btn';
+          b.textContent = sym;
+          b.addEventListener('mousedown', (e) => e.preventDefault());
+          b.addEventListener('click', () => {
+            if (!lastFocused) return;
+            const start = lastFocused.selectionStart ?? lastFocused.value.length;
+            const end = lastFocused.selectionEnd ?? lastFocused.value.length;
+            lastFocused.value = lastFocused.value.slice(0, start) + sym + lastFocused.value.slice(end);
+            lastFocused.selectionStart = lastFocused.selectionEnd = start + sym.length;
+            lastFocused.dispatchEvent(new Event('input', { bubbles: true }));
+            lastFocused.focus();
+          });
+          grid.appendChild(b);
+        });
+
+        dom.symbolBar.append(tabs, grid);
+      };
+
+      renderSymbolBar();
 
       dom.symbolBarToggle.addEventListener('click', () => {
         dom.symbolBar.hidden = !dom.symbolBar.hidden;
