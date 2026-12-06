@@ -1026,13 +1026,117 @@
         card.appendChild(createInputField('Audio-URL (MP3 / WAV / OGG)', block.src || '', (v) => (block.src = v), 'assets/audio/beispiel.mp3'));
         card.appendChild(createTextareaField('Optionales Transkript / Aufgabe', block.transcript || '', (v) => (block.transcript = v)));
       } else if (block.type === 'table') {
-        card.appendChild(
-          createTextareaField(
-            'Tabellenzeilen (Spalten mit | trennen, erste Zeile = Kopfzeile)',
-            block.tableText || 'x | f(x)\n0 | 2\n1 | 5\n2 | 8',
-            (v) => (block.tableText = v)
-          )
-        );
+        const parseRows = (txt) => {
+          const r = (txt || 'x | f(x)\n0 | 2\n1 | 5')
+            .split('\n')
+            .map((line) => line.split('|').map((c) => c.trim()))
+            .filter((cells) => cells.length > 0);
+          return r.length > 0 ? r : [['Spalte 1', 'Spalte 2'], ['', '']];
+        };
+
+        let gridRows = parseRows(block.tableText);
+        const syncTableText = () => {
+          block.tableText = gridRows.map((r) => r.join(' | ')).join('\n');
+          scheduleAutoSave();
+        };
+
+        const tableEditorWrap = document.createElement('div');
+
+        const renderTableGrid = () => {
+          tableEditorWrap.innerHTML = '';
+
+          const ctrlBar = document.createElement('div');
+          ctrlBar.className = 'wp-doc-meta';
+          ctrlBar.style.marginBottom = '0.6rem';
+
+          const addRowBtn = document.createElement('button');
+          addRowBtn.type = 'button';
+          addRowBtn.className = 'inserter-btn';
+          addRowBtn.textContent = '+ Zeile';
+          addRowBtn.addEventListener('click', () => {
+            const cols = gridRows[0] ? gridRows[0].length : 2;
+            gridRows.push(Array(cols).fill(''));
+            syncTableText();
+            renderTableGrid();
+          });
+
+          const addColBtn = document.createElement('button');
+          addColBtn.type = 'button';
+          addColBtn.className = 'inserter-btn';
+          addColBtn.textContent = '+ Spalte';
+          addColBtn.addEventListener('click', () => {
+            gridRows.forEach((r, idx) => r.push(idx === 0 ? `Spalte ${r.length + 1}` : ''));
+            syncTableText();
+            renderTableGrid();
+          });
+
+          const rmColBtn = document.createElement('button');
+          rmColBtn.type = 'button';
+          rmColBtn.className = 'block-ctrl-btn';
+          rmColBtn.textContent = '− Spalte';
+          rmColBtn.disabled = !gridRows[0] || gridRows[0].length <= 1;
+          rmColBtn.addEventListener('click', () => {
+            gridRows.forEach((r) => {
+              if (r.length > 1) r.pop();
+            });
+            syncTableText();
+            renderTableGrid();
+          });
+
+          ctrlBar.append(addRowBtn, addColBtn, rmColBtn);
+          tableEditorWrap.appendChild(ctrlBar);
+
+          const tbl = document.createElement('table');
+          tbl.className = 'lesson-table';
+          tbl.style.margin = '0';
+
+          gridRows.forEach((row, rIdx) => {
+            const tr = document.createElement('tr');
+            row.forEach((val, cIdx) => {
+              const cell = document.createElement(rIdx === 0 ? 'th' : 'td');
+              cell.style.padding = '0.25rem';
+              const inp = document.createElement('input');
+              inp.type = 'text';
+              inp.value = val;
+              inp.placeholder = rIdx === 0 ? `Kopf ${cIdx + 1}` : 'Wert';
+              inp.style.width = '100%';
+              inp.style.padding = '0.35rem 0.5rem';
+              inp.style.fontWeight = rIdx === 0 ? '600' : '400';
+              inp.style.border = '1px solid var(--border-color)';
+              inp.style.borderRadius = '4px';
+              inp.addEventListener('input', (e) => {
+                gridRows[rIdx][cIdx] = e.target.value;
+                syncTableText();
+              });
+              cell.appendChild(inp);
+              tr.appendChild(cell);
+            });
+
+            const actCell = document.createElement(rIdx === 0 ? 'th' : 'td');
+            actCell.style.width = '36px';
+            actCell.style.padding = '0.25rem';
+            if (gridRows.length > 1) {
+              const rmRow = document.createElement('button');
+              rmRow.type = 'button';
+              rmRow.className = 'block-ctrl-btn';
+              rmRow.textContent = '×';
+              rmRow.title = 'Zeile entfernen';
+              rmRow.addEventListener('click', () => {
+                gridRows.splice(rIdx, 1);
+                syncTableText();
+                renderTableGrid();
+              });
+              actCell.appendChild(rmRow);
+            }
+            tr.appendChild(actCell);
+            tbl.appendChild(tr);
+          });
+
+          tableEditorWrap.appendChild(tbl);
+        };
+
+        renderTableGrid();
+        card.appendChild(tableEditorWrap);
       } else if (block.type === 'formula') {
         const preview = document.createElement('div');
         preview.className = 'editor-live-preview';
