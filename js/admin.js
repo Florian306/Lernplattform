@@ -598,6 +598,7 @@
       video: 'Video',
       chart: 'Statistik-Diagramm (Chart.js)',
       plotter: 'Funktionsplotter (Interaktiv)',
+      graph_quiz: 'Graph-Übung (Interaktiv mit Prüfung)',
       geometry: 'Tangente & Kurve (Interaktiv)',
       mermaid: 'Fluss- / Baumdiagramm (Mermaid)',
       three3d: '3D-Körper (Drehbar)',
@@ -975,6 +976,32 @@
         });
         modeWrap.append(lbl, sel);
         card.appendChild(modeWrap);
+      } else if (block.type === 'graph_quiz') {
+        card.appendChild(createInputField('Titel der Übung', block.title || '', (v) => (block.title = v), 'z. B. Gerade einstellen'));
+
+        const modeWrap = document.createElement('div');
+        modeWrap.className = 'form-field';
+        const lbl = document.createElement('label');
+        lbl.textContent = 'Aufgaben-Modus';
+        const sel = document.createElement('select');
+        sel.innerHTML =
+          '<option value="match_graph">Modus 1: Gerade passend zur Formel einstellen</option><option value="read_formula">Modus 2: Formel aus dem Graphen ablesen</option>';
+        sel.value = block.quizMode || 'match_graph';
+        sel.addEventListener('change', (e) => {
+          block.quizMode = e.target.value;
+          scheduleAutoSave();
+        });
+        modeWrap.append(lbl, sel);
+        card.appendChild(modeWrap);
+
+        const paramRow = document.createElement('div');
+        paramRow.className = 'pair-editor-row';
+        paramRow.style.gridTemplateColumns = '1fr 1fr';
+        paramRow.append(
+          createInputField('Ziel-Steigung m (z. B. 2 oder -0.5)', String(block.targetM ?? 2), (v) => (block.targetM = Number(v.replace(',', '.')) || 0)),
+          createInputField('Ziel-y-Achsenabschnitt b (z. B. -1)', String(block.targetB ?? -1), (v) => (block.targetB = Number(v.replace(',', '.')) || 0))
+        );
+        card.appendChild(paramRow);
       } else if (block.type === 'geometry') {
         card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. Tangente & Steigung erkunden'));
         const fnWrap = document.createElement('div');
@@ -2211,7 +2238,7 @@
   function updateDidacticBar(blocks) {
     if (!dom.edDidacticBar) return;
     const count = blocks.length;
-    const hasExercise = blocks.some((b) => b.type === 'h5p');
+    const hasExercise = blocks.some((b) => b.type === 'h5p' || b.type === 'graph_quiz');
     const textAll = blocks
       .map((b) => [b.text, b.itemsText, b.left, b.right, b.code].filter(Boolean).join(' '))
       .join(' ');
@@ -2617,6 +2644,7 @@
         if (type === 'video') blocks.push({ type: 'video', src: '', caption: '' });
         if (type === 'chart') blocks.push({ type: 'chart', chartType: 'bar', title: '', dataText: 'x = 0: 2\nx = 1: 5\nx = 2: 8\nx = 3: 11' });
         if (type === 'plotter') blocks.push({ type: 'plotter', title: 'Funktionsgraph erkunden', mode: 'linear' });
+        if (type === 'graph_quiz') blocks.push({ type: 'graph_quiz', title: 'Gerade einstellen', quizMode: 'match_graph', targetM: 2, targetB: -1 });
         if (type === 'geometry') blocks.push({ type: 'geometry', title: 'Tangente & Ableitung erkunden', fn: 'parabola' });
         if (type === 'mermaid') {
           blocks.push({

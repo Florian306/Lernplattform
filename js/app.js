@@ -991,6 +991,8 @@
         wrapper.appendChild(createSvgChartElement(block));
       } else if (block.type === 'plotter') {
         wrapper.appendChild(createInteractivePlotterElement(block));
+      } else if (block.type === 'graph_quiz') {
+        wrapper.appendChild(createGraphQuizElement(block));
       } else if (block.type === 'geometry') {
         wrapper.appendChild(createTangentGeometryElement(block));
       } else if (block.type === 'mermaid' && block.code) {
@@ -2516,6 +2518,218 @@
 
     render3D();
     return wrap;
+  }
+
+  function createGraphQuizElement(block) {
+    const mode = block.quizMode || 'match_graph';
+    const targetM = Number(block.targetM ?? 2);
+    const targetB = Number(block.targetB ?? -1);
+
+    const fmtFormula = (m, b) => {
+      const sign = b >= 0 ? '+' : '−';
+      return `f(x) = ${m}·x ${sign} ${Math.abs(b)}`;
+    };
+
+    const box = document.createElement('div');
+    box.className = 'inline-h5p-block';
+
+    const header = document.createElement('div');
+    header.className = 'inline-h5p-header';
+    const title = document.createElement('h3');
+    title.className = 'inline-h5p-title';
+    title.textContent = block.title || (mode === 'match_graph' ? 'Gerade einstellen' : 'Formel ablesen');
+    const badge = document.createElement('span');
+    badge.className = 'inline-h5p-badge';
+    badge.textContent = 'Graph-Übung';
+    header.append(title, badge);
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'inline-h5p-body';
+
+    const prompt = document.createElement('p');
+    prompt.className = 'ix-question';
+    prompt.textContent =
+      mode === 'match_graph'
+        ? `Stelle die Gerade so ein, dass sie zu ${fmtFormula(targetM, targetB)} passt:`
+        : 'Lies die Steigung m und den y-Achsenabschnitt b aus dem Graphen ab:';
+    body.appendChild(prompt);
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 400 240');
+    svg.setAttribute('class', 'plotter-svg');
+    body.appendChild(svg);
+
+    let curM = mode === 'match_graph' ? 0 : targetM;
+    let curB = mode === 'match_graph' ? 0 : targetB;
+
+    const drawGridAndLine = (m, b) => {
+      svg.innerHTML = '';
+      const cx = 200;
+      const cy = 120;
+      const scale = 25;
+
+      for (let x = -7; x <= 7; x++) {
+        const line = document.createElementNS(svgNS, 'line');
+        line.setAttribute('x1', cx + x * scale);
+        line.setAttribute('y1', 0);
+        line.setAttribute('x2', cx + x * scale);
+        line.setAttribute('y2', 240);
+        line.setAttribute('stroke', x === 0 ? '#777' : '#ECECEC');
+        line.setAttribute('stroke-width', x === 0 ? '1.5' : '1');
+        svg.appendChild(line);
+        if (x !== 0 && x % 2 === 0) {
+          const t = document.createElementNS(svgNS, 'text');
+          t.setAttribute('x', cx + x * scale);
+          t.setAttribute('y', cy + 13);
+          t.setAttribute('text-anchor', 'middle');
+          t.setAttribute('font-size', '9');
+          t.setAttribute('fill', '#666');
+          t.textContent = String(x);
+          svg.appendChild(t);
+        }
+      }
+      for (let y = -4; y <= 4; y++) {
+        const line = document.createElementNS(svgNS, 'line');
+        line.setAttribute('x1', 0);
+        line.setAttribute('y1', cy - y * scale);
+        line.setAttribute('x2', 400);
+        line.setAttribute('y2', cy - y * scale);
+        line.setAttribute('stroke', y === 0 ? '#777' : '#ECECEC');
+        line.setAttribute('stroke-width', y === 0 ? '1.5' : '1');
+        svg.appendChild(line);
+        if (y !== 0 && y % 2 === 0) {
+          const t = document.createElementNS(svgNS, 'text');
+          t.setAttribute('x', cx - 6);
+          t.setAttribute('y', cy - y * scale + 3);
+          t.setAttribute('text-anchor', 'end');
+          t.setAttribute('font-size', '9');
+          t.setAttribute('fill', '#666');
+          t.textContent = String(y);
+          svg.appendChild(t);
+        }
+      }
+
+      const xLbl = document.createElementNS(svgNS, 'text');
+      xLbl.setAttribute('x', '392');
+      xLbl.setAttribute('y', cy - 6);
+      xLbl.setAttribute('text-anchor', 'end');
+      xLbl.setAttribute('font-size', '11');
+      xLbl.setAttribute('font-weight', '600');
+      xLbl.setAttribute('fill', '#1E1E1E');
+      xLbl.textContent = 'x';
+      svg.appendChild(xLbl);
+
+      const yLbl = document.createElementNS(svgNS, 'text');
+      yLbl.setAttribute('x', cx + 8);
+      yLbl.setAttribute('y', '13');
+      yLbl.setAttribute('font-size', '11');
+      yLbl.setAttribute('font-weight', '600');
+      yLbl.setAttribute('fill', '#1E1E1E');
+      yLbl.textContent = 'y';
+      svg.appendChild(yLbl);
+
+      const pts = [];
+      for (let x = -8; x <= 8; x += 0.25) {
+        pts.push(`${(cx + x * scale).toFixed(1)},${(cy - (m * x + b) * scale).toFixed(1)}`);
+      }
+      const poly = document.createElementNS(svgNS, 'polyline');
+      poly.setAttribute('fill', 'none');
+      poly.setAttribute('stroke', '#2D4A3E');
+      poly.setAttribute('stroke-width', '2.5');
+      poly.setAttribute('points', pts.join(' '));
+      svg.appendChild(poly);
+    };
+
+    let mInp = null;
+    let bInp = null;
+
+    if (mode === 'match_graph') {
+      const sliders = document.createElement('div');
+      sliders.className = 'plotter-sliders';
+      sliders.style.marginBottom = '1rem';
+
+      const makeSl = (lblText, min, max, step, initVal, onCh) => {
+        const f = document.createElement('label');
+        f.className = 'plotter-slider-field';
+        const sp = document.createElement('span');
+        sp.textContent = `${lblText} = ${initVal}`;
+        const inp = document.createElement('input');
+        inp.type = 'range';
+        inp.min = String(min);
+        inp.max = String(max);
+        inp.step = String(step);
+        inp.value = String(initVal);
+        inp.addEventListener('input', () => {
+          const val = Number(inp.value);
+          sp.textContent = `${lblText} = ${val}`;
+          onCh(val);
+          drawGridAndLine(curM, curB);
+        });
+        f.append(sp, inp);
+        return f;
+      };
+
+      sliders.append(
+        makeSl('Steigung m', -3, 3, 0.5, curM, (v) => (curM = v)),
+        makeSl('y-Achsenabschnitt b', -4, 4, 0.5, curB, (v) => (curB = v))
+      );
+      body.appendChild(sliders);
+    } else {
+      const eqRow = document.createElement('p');
+      eqRow.className = 'ix-blanks-text';
+      eqRow.appendChild(document.createTextNode('f(x) = '));
+      mInp = document.createElement('input');
+      mInp.type = 'text';
+      mInp.className = 'ix-blank-input';
+      mInp.placeholder = 'm';
+      eqRow.appendChild(mInp);
+      eqRow.appendChild(document.createTextNode(' · x + '));
+      bInp = document.createElement('input');
+      bInp.type = 'text';
+      bInp.className = 'ix-blank-input';
+      bInp.placeholder = 'b';
+      eqRow.appendChild(bInp);
+      body.appendChild(eqRow);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'ix-actions';
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'btn-secondary';
+    checkBtn.textContent = 'Überprüfen';
+    const fb = document.createElement('span');
+    fb.className = 'ix-feedback';
+
+    checkBtn.addEventListener('click', () => {
+      let ok = false;
+      if (mode === 'match_graph') {
+        ok = Math.abs(curM - targetM) < 0.01 && Math.abs(curB - targetB) < 0.01;
+      } else {
+        const userM = Number((mInp.value || '').replace(',', '.').trim());
+        const userB = Number((bInp.value || '').replace(',', '.').trim());
+        ok = !Number.isNaN(userM) && !Number.isNaN(userB) && Math.abs(userM - targetM) < 0.01 && Math.abs(userB - targetB) < 0.01;
+        mInp.classList.toggle('is-correct', Math.abs(userM - targetM) < 0.01);
+        mInp.classList.toggle('is-wrong', !(Math.abs(userM - targetM) < 0.01));
+        bInp.classList.toggle('is-correct', Math.abs(userB - targetB) < 0.01);
+        bInp.classList.toggle('is-wrong', !(Math.abs(userB - targetB) < 0.01));
+      }
+
+      fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
+      fb.textContent = ok
+        ? `Richtig! ${fmtFormula(targetM, targetB)} stimmt exakt.`
+        : 'Noch nicht ganz — prüfe Steigung m und y-Achsenabschnitt b.';
+      if (ok) awardActiveLesson();
+    });
+
+    actions.append(checkBtn, fb);
+    body.appendChild(actions);
+    box.appendChild(body);
+
+    drawGridAndLine(curM, curB);
+    return box;
   }
 
   function createInteractivePlotterElement(block) {
