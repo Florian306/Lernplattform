@@ -1985,6 +1985,73 @@ body.focus-mode .reading-progress-track {
   font-weight: 600;
 }
 
+/* Cheatsheet ("Das Wichtigste auf einen Blick") */
+.cheatsheet-block {
+  margin: 2.25rem 0;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-subtle);
+  overflow: hidden;
+}
+
+.cheatsheet-head {
+  padding: 0.85rem 1.35rem;
+  background-color: var(--accent-subtle);
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.cheatsheet-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+}
+
+.cheatsheet-col {
+  padding: 1.25rem 1.35rem;
+}
+
+.cheatsheet-col + .cheatsheet-col {
+  background-color: var(--bg-page);
+  border-left: 1px solid var(--border-color);
+}
+
+.cheatsheet-col-title {
+  margin: 0 0 0.65rem 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.cheatsheet-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  font-family: var(--font-reading);
+  font-size: 0.97rem;
+  line-height: 1.65;
+}
+
+.cheatsheet-list li {
+  margin-bottom: 0.35rem;
+}
+
+@media (max-width: 680px) {
+  .cheatsheet-grid {
+    grid-template-columns: 1fr;
+  }
+  .cheatsheet-col + .cheatsheet-col {
+    border-left: 0;
+    border-top: 1px solid var(--border-color);
+  }
+}
+
 /* Clean print / PDF worksheet mode */
 @media print {
   .site-header,

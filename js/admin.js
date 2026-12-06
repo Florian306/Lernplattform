@@ -588,6 +588,7 @@
       list: 'Liste',
       callout: 'Merksatz / Hinweis',
       objectives: 'Lernziele (Das lernst du hier)',
+      cheatsheet: 'Das Wichtigste auf einen Blick',
       definition: 'Definition',
       example: 'Beispiel',
       quote: 'Zitat',
@@ -601,6 +602,7 @@
       graph_quiz: 'Graph-Übung (Interaktiv mit Prüfung)',
       image_labels: 'Bild beschriften / Hotspots',
       chem_balance: 'Chemie: Reaktionsgleichung ausgleichen',
+      calc_quiz: 'Rechenaufgabe mit gestuften Tipps',
       geometry: 'Tangente & Kurve (Interaktiv)',
       mermaid: 'Fluss- / Baumdiagramm (Mermaid)',
       three3d: '3D-Körper (Drehbar)',
@@ -872,6 +874,30 @@
             (v) => (block.itemsText = v)
           )
         );
+      } else if (block.type === 'cheatsheet') {
+        card.appendChild(createInputField('Überschrift', block.title || 'Das Wichtigste auf einen Blick', (v) => (block.title = v)));
+        const cols = document.createElement('div');
+        cols.className = 'pair-editor-row';
+        cols.style.gridTemplateColumns = '1fr 1fr';
+        cols.append(
+          createTextareaField('Kernaussagen (eine Zeile pro Punkt)', block.points || '', (v) => (block.points = v)),
+          createTextareaField('Wichtigste Formeln / Begriffe (unterstützt $...$ LaTeX)', block.formulas || '', (v) => (block.formulas = v))
+        );
+        card.appendChild(cols);
+      } else if (block.type === 'calc_quiz') {
+        card.appendChild(createInputField('Titel der Aufgabe', block.title || '', (v) => (block.title = v), 'z. B. Geschwindigkeit berechnen'));
+        card.appendChild(createTextareaField('Aufgabenstellung (unterstützt $...$ LaTeX)', block.question || '', (v) => (block.question = v)));
+        const ansRow = document.createElement('div');
+        ansRow.className = 'pair-editor-row';
+        ansRow.style.gridTemplateColumns = '1fr 1fr';
+        ansRow.append(
+          createInputField('Erwartetes Zahlen-Ergebnis (z. B. 12,5)', String(block.answer ?? ''), (v) => (block.answer = v)),
+          createInputField('Einheit (optional, z. B. m/s)', block.unit || '', (v) => (block.unit = v))
+        );
+        card.appendChild(ansRow);
+        card.appendChild(createInputField('Tipp 1 (optional)', block.tip1 || '', (v) => (block.tip1 = v), 'z. B. Nutze die Formel v = s / t'));
+        card.appendChild(createInputField('Tipp 2 (optional)', block.tip2 || '', (v) => (block.tip2 = v), 'z. B. Achte auf Meter und Sekunden'));
+        card.appendChild(createTextareaField('Muster-Rechenweg (optional)', block.solution || '', (v) => (block.solution = v)));
       } else if (block.type === 'definition') {
         card.appendChild(createInputField('Begriff', block.term || '', (v) => (block.term = v), 'z. B. Steigung'));
         card.appendChild(createTextareaField('Definition', block.text || '', (v) => (block.text = v)));
@@ -2460,7 +2486,12 @@
     if (!dom.edDidacticBar) return;
     const count = blocks.length;
     const hasExercise = blocks.some(
-      (b) => b.type === 'h5p' || b.type === 'graph_quiz' || b.type === 'image_labels' || b.type === 'chem_balance'
+      (b) =>
+        b.type === 'h5p' ||
+        b.type === 'graph_quiz' ||
+        b.type === 'image_labels' ||
+        b.type === 'chem_balance' ||
+        b.type === 'calc_quiz'
     );
     const textAll = blocks
       .map((b) => [b.text, b.itemsText, b.left, b.right, b.code].filter(Boolean).join(' '))
@@ -2857,6 +2888,8 @@
         if (type === 'list') blocks.push({ type: 'list', style: 'ul', itemsText: '' });
         if (type === 'callout') blocks.push({ type: 'callout', text: '' });
         if (type === 'objectives') blocks.push({ type: 'objectives', title: 'Das lernst du in diesem Kapitel', itemsText: '' });
+        if (type === 'cheatsheet') blocks.push({ type: 'cheatsheet', title: 'Das Wichtigste auf einen Blick', points: '', formulas: '' });
+        if (type === 'calc_quiz') blocks.push({ type: 'calc_quiz', title: 'Rechenaufgabe', question: '', answer: '', unit: '', tip1: '', tip2: '', solution: '' });
         if (type === 'definition') blocks.push({ type: 'definition', term: '', text: '' });
         if (type === 'example') blocks.push({ type: 'example', title: '', text: '' });
         if (type === 'quote') blocks.push({ type: 'quote', text: '', author: '' });

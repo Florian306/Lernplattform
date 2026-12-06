@@ -997,6 +997,10 @@
         wrapper.appendChild(createImageLabelsElement(block));
       } else if (block.type === 'chem_balance') {
         wrapper.appendChild(createChemBalanceElement(block));
+      } else if (block.type === 'cheatsheet') {
+        wrapper.appendChild(createCheatsheetElement(block));
+      } else if (block.type === 'calc_quiz') {
+        wrapper.appendChild(createCalcQuizElement(block));
       } else if (block.type === 'geometry') {
         wrapper.appendChild(createTangentGeometryElement(block));
       } else if (block.type === 'mermaid' && block.code) {
@@ -2522,6 +2526,150 @@
 
     render3D();
     return wrap;
+  }
+
+  function createCheatsheetElement(block) {
+    const box = document.createElement('section');
+    box.className = 'cheatsheet-block';
+
+    const head = document.createElement('div');
+    head.className = 'cheatsheet-head';
+    head.textContent = block.title || 'Das Wichtigste auf einen Blick';
+    box.appendChild(head);
+
+    const grid = document.createElement('div');
+    grid.className = 'cheatsheet-grid';
+
+    const makeCol = (colTitle, rawText) => {
+      const col = document.createElement('div');
+      col.className = 'cheatsheet-col';
+      const h = document.createElement('p');
+      h.className = 'cheatsheet-col-title';
+      h.textContent = colTitle;
+      const ul = document.createElement('ul');
+      ul.className = 'cheatsheet-list';
+      String(rawText || '')
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .forEach((l) => {
+          const li = document.createElement('li');
+          li.textContent = l;
+          ul.appendChild(li);
+        });
+      col.append(h, ul);
+      return col;
+    };
+
+    grid.append(
+      makeCol('Kernaussagen', block.points),
+      makeCol('Formeln & Begriffe', block.formulas)
+    );
+    box.appendChild(grid);
+    return box;
+  }
+
+  function createCalcQuizElement(block) {
+    const box = document.createElement('div');
+    box.className = 'inline-h5p-block';
+
+    const header = document.createElement('div');
+    header.className = 'inline-h5p-header';
+    const title = document.createElement('h3');
+    title.className = 'inline-h5p-title';
+    title.textContent = block.title || 'Rechenaufgabe';
+    const badge = document.createElement('span');
+    badge.className = 'inline-h5p-badge';
+    badge.textContent = 'Rechenübung';
+    header.append(title, badge);
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'inline-h5p-body';
+
+    const q = document.createElement('p');
+    q.className = 'ix-question';
+    q.textContent = block.question || '';
+    body.appendChild(q);
+
+    const inputRow = document.createElement('p');
+    inputRow.className = 'ix-blanks-text';
+    inputRow.appendChild(document.createTextNode('Ergebnis: '));
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'ix-blank-input';
+    inp.style.width = '14ch';
+    inp.placeholder = 'Zahl';
+    inputRow.appendChild(inp);
+    if (block.unit) {
+      inputRow.appendChild(document.createTextNode(` ${block.unit}`));
+    }
+    body.appendChild(inputRow);
+
+    const actions = document.createElement('div');
+    actions.className = 'ix-actions';
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'btn-secondary';
+    checkBtn.textContent = 'Überprüfen';
+
+    const hints = [
+      block.tip1 ? `Tipp 1: ${block.tip1}` : null,
+      block.tip2 ? `Tipp 2: ${block.tip2}` : null,
+      block.solution ? `Rechenweg: ${block.solution}` : null
+    ].filter(Boolean);
+
+    let revealed = 0;
+    const hintBox = document.createElement('div');
+    hintBox.className = 'callout-block';
+    hintBox.style.marginTop = '1rem';
+    hintBox.style.marginBottom = '0';
+    hintBox.hidden = true;
+
+    let hintBtn = null;
+    if (hints.length > 0) {
+      hintBtn = document.createElement('button');
+      hintBtn.type = 'button';
+      hintBtn.className = 'sidebar-toggle';
+      hintBtn.textContent = 'Tipp 1 anzeigen';
+      hintBtn.addEventListener('click', () => {
+        revealed = Math.min(hints.length, revealed + 1);
+        hintBox.hidden = false;
+        hintBox.innerHTML = '';
+        hints.slice(0, revealed).forEach((h, i) => {
+          if (i > 0) hintBox.appendChild(document.createElement('br'));
+          hintBox.appendChild(document.createTextNode(h));
+        });
+        renderMathHook(hintBox);
+        if (revealed >= hints.length) {
+          hintBtn.disabled = true;
+          hintBtn.textContent = 'Alle Tipps angezeigt';
+        } else {
+          hintBtn.textContent = revealed === hints.length - 1 && block.solution ? 'Rechenweg zeigen' : `Tipp ${revealed + 1} anzeigen`;
+        }
+      });
+    }
+
+    const fb = document.createElement('span');
+    fb.className = 'ix-feedback';
+
+    checkBtn.addEventListener('click', () => {
+      const target = Number(String(block.answer || '').replace(',', '.').trim());
+      const user = Number(inp.value.replace(',', '.').trim());
+      const ok = !Number.isNaN(target) && !Number.isNaN(user) && Math.abs(user - target) <= 0.02;
+      inp.classList.toggle('is-correct', ok);
+      inp.classList.toggle('is-wrong', !ok);
+      fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
+      fb.textContent = ok ? 'Richtig gerechnet!' : 'Noch nicht ganz — prüfe deinen Rechenweg oder nutze einen Tipp.';
+      if (ok) awardActiveLesson();
+    });
+
+    actions.append(checkBtn);
+    if (hintBtn) actions.append(hintBtn);
+    actions.append(fb);
+    body.append(actions, hintBox);
+    box.appendChild(body);
+    return box;
   }
 
   function createChemBalanceElement(block) {
