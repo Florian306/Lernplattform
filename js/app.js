@@ -639,11 +639,18 @@
 
     blocks.forEach((block) => {
       if (block.type === 'heading' && block.text) {
-        const h2 = document.createElement('h2');
-        h2.textContent = block.text;
-        wrapper.appendChild(h2);
+        const tag = ['h2', 'h3', 'h4'].includes(block.level) ? block.level : 'h2';
+        const h = document.createElement(tag);
+        h.className = `lesson-${tag}`;
+        if (block.font) h.classList.add(`font-${block.font}`);
+        if (block.align) h.classList.add(`align-${block.align}`);
+        h.textContent = block.text;
+        wrapper.appendChild(h);
       } else if (block.type === 'paragraph' && block.text) {
         const p = document.createElement('p');
+        if (block.font) p.classList.add(`font-${block.font}`);
+        if (block.size) p.classList.add(`size-${block.size}`);
+        if (block.align) p.classList.add(`align-${block.align}`);
         p.textContent = block.text;
         wrapper.appendChild(p);
       } else if (block.type === 'callout' && block.text) {
@@ -1673,7 +1680,7 @@
         const layout = s.layout || 'standard';
         const theme = s.theme || 'light';
 
-        stage.className = `ix-slide-stage layout-${layout} theme-${theme}`;
+        stage.className = `ix-slide-stage layout-${layout} theme-${theme}${s.font ? ` font-${s.font}` : ''}`;
         stage.innerHTML = '';
 
         const textCol = document.createElement('div');
@@ -1681,6 +1688,13 @@
         titleEl.className = 'ix-slide-title';
         titleEl.textContent = s.title || `Folie ${idx + 1}`;
         textCol.appendChild(titleEl);
+
+        if (s.subtitle) {
+          const subEl = document.createElement('p');
+          subEl.className = 'ix-slide-subtitle';
+          subEl.textContent = s.subtitle;
+          textCol.appendChild(subEl);
+        }
 
         const lines = (s.content || '').split('\n').map((l) => l.trim()).filter(Boolean);
         const bullets = lines.filter((l) => l.startsWith('- '));

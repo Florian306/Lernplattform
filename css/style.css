@@ -1677,6 +1677,46 @@ body.focus-mode .reading-progress-track {
   background-color: var(--accent);
 }
 
+/* Block typography & alignment utilities */
+.font-sans,
+.font-sans .ix-slide-title,
+.font-sans .ix-slide-content,
+.font-sans .ix-slide-list {
+  font-family: var(--font-ui) !important;
+}
+
+.font-serif,
+.font-serif .ix-slide-title,
+.font-serif .ix-slide-content,
+.font-serif .ix-slide-list {
+  font-family: var(--font-reading) !important;
+}
+
+.font-mono,
+.font-mono .ix-slide-title,
+.font-mono .ix-slide-content,
+.font-mono .ix-slide-list {
+  font-family: var(--font-mono) !important;
+}
+
+.align-left { text-align: left; }
+.align-center { text-align: center; }
+.align-right { text-align: right; }
+
+.size-sm { font-size: 0.92rem !important; }
+.size-lg { font-size: 1.2rem !important; }
+
+.lesson-h2 { font-size: 1.4rem; margin: 1.75rem 0 0.75rem; font-weight: 600; }
+.lesson-h3 { font-size: 1.18rem; margin: 1.4rem 0 0.6rem; font-weight: 600; }
+.lesson-h4 { font-size: 1rem; margin: 1.15rem 0 0.45rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
+
+.ix-slide-subtitle {
+  margin: -0.45rem 0 0.9rem 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
 .ix-video-checkpoint {
   margin-top: 1rem;
   padding: 1rem 1.15rem;

@@ -701,8 +701,30 @@
       header.appendChild(controls);
       card.appendChild(header);
 
-      // Block-specific fields (WordPress seamless style for text blocks)
+      // Block-specific fields (WordPress seamless style + typography controls)
       if (block.type === 'heading') {
+        const styleRow = document.createElement('div');
+        styleRow.className = 'wp-doc-meta';
+        styleRow.style.marginBottom = '0.5rem';
+
+        const lvlSel = document.createElement('select');
+        lvlSel.innerHTML = '<option value="h2">H2 (Groß)</option><option value="h3">H3 (Mittel)</option><option value="h4">H4 (Klein)</option>';
+        lvlSel.value = block.level || 'h2';
+        lvlSel.addEventListener('change', (e) => { block.level = e.target.value; scheduleAutoSave(); });
+
+        const fontSel = document.createElement('select');
+        fontSel.innerHTML = '<option value="">Schrift: Standard</option><option value="sans">Sans-Serif</option><option value="serif">Serif (Lehrbuch)</option><option value="mono">Monospace</option>';
+        fontSel.value = block.font || '';
+        fontSel.addEventListener('change', (e) => { block.font = e.target.value; scheduleAutoSave(); });
+
+        const alignSel = document.createElement('select');
+        alignSel.innerHTML = '<option value="left">Links</option><option value="center">Zentriert</option>';
+        alignSel.value = block.align || 'left';
+        alignSel.addEventListener('change', (e) => { block.align = e.target.value; scheduleAutoSave(); });
+
+        styleRow.append(lvlSel, fontSel, alignSel);
+        card.appendChild(styleRow);
+
         const inp = document.createElement('input');
         inp.type = 'text';
         inp.className = 'wp-inline-heading';
@@ -714,6 +736,28 @@
         });
         card.appendChild(inp);
       } else if (block.type === 'paragraph') {
+        const styleRow = document.createElement('div');
+        styleRow.className = 'wp-doc-meta';
+        styleRow.style.marginBottom = '0.45rem';
+
+        const fontSel = document.createElement('select');
+        fontSel.innerHTML = '<option value="">Schrift: Lehrbuch (Serif)</option><option value="sans">Sans-Serif</option><option value="mono">Monospace</option>';
+        fontSel.value = block.font || '';
+        fontSel.addEventListener('change', (e) => { block.font = e.target.value; scheduleAutoSave(); });
+
+        const sizeSel = document.createElement('select');
+        sizeSel.innerHTML = '<option value="">Größe: Normal</option><option value="sm">Klein</option><option value="lg">Groß</option>';
+        sizeSel.value = block.size || '';
+        sizeSel.addEventListener('change', (e) => { block.size = e.target.value; scheduleAutoSave(); });
+
+        const alignSel = document.createElement('select');
+        alignSel.innerHTML = '<option value="left">Links</option><option value="center">Zentriert</option>';
+        alignSel.value = block.align || 'left';
+        alignSel.addEventListener('change', (e) => { block.align = e.target.value; scheduleAutoSave(); });
+
+        styleRow.append(fontSel, sizeSel, alignSel);
+        card.appendChild(styleRow);
+
         const ta = document.createElement('textarea');
         ta.className = 'wp-inline-paragraph';
         ta.value = block.text || '';
@@ -1513,11 +1557,11 @@
 
         const cfgRow = document.createElement('div');
         cfgRow.className = 'pair-editor-row';
-        cfgRow.style.gridTemplateColumns = '1fr 1fr';
+        cfgRow.style.gridTemplateColumns = '1fr 1fr 1fr';
 
         const layoutSel = document.createElement('select');
         layoutSel.innerHTML =
-          '<option value="standard">Layout: Standard</option><option value="title">Layout: Titelfolie (zentriert)</option><option value="split">Layout: Text + Bild</option>';
+          '<option value="standard">Layout: Standard</option><option value="title">Layout: Titelfolie</option><option value="split">Layout: Text + Bild</option>';
         layoutSel.value = sl.layout || 'standard';
         layoutSel.addEventListener('change', (e) => {
           sl.layout = e.target.value;
@@ -1526,17 +1570,27 @@
 
         const themeSel = document.createElement('select');
         themeSel.innerHTML =
-          '<option value="light">Design: Papierweiß</option><option value="tinted">Design: Sanftes Grün</option><option value="dark">Design: Waldgrün (Dunkel)</option>';
+          '<option value="light">Design: Papierweiß</option><option value="tinted">Design: Sanftes Grün</option><option value="dark">Design: Waldgrün</option>';
         themeSel.value = sl.theme || 'light';
         themeSel.addEventListener('change', (e) => {
           sl.theme = e.target.value;
           scheduleAutoSave();
         });
 
-        cfgRow.append(layoutSel, themeSel);
+        const fontSel = document.createElement('select');
+        fontSel.innerHTML =
+          '<option value="">Schrift: Standard</option><option value="sans">Sans-Serif</option><option value="serif">Serif (Lehrbuch)</option><option value="mono">Monospace</option>';
+        fontSel.value = sl.font || '';
+        fontSel.addEventListener('change', (e) => {
+          sl.font = e.target.value;
+          scheduleAutoSave();
+        });
+
+        cfgRow.append(layoutSel, themeSel, fontSel);
         slideBox.appendChild(cfgRow);
 
         slideBox.appendChild(createInputField('Folientitel', sl.title || '', (v) => (sl.title = v), `Folie ${i + 1}`));
+        slideBox.appendChild(createInputField('Untertitel / Zwischenüberschrift (optional)', sl.subtitle || '', (v) => (sl.subtitle = v)));
         slideBox.appendChild(createTextareaField('Inhalt (Zeilen mit "- " werden zu Aufzählungspunkten)', sl.content || '', (v) => (sl.content = v)));
         slideBox.appendChild(createInputField('Bild-URL (optional, für Layout "Text + Bild")', sl.image || '', (v) => (sl.image = v), 'https://… oder assets/…'));
 
