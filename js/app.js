@@ -106,13 +106,21 @@
 
   // --- View switching ---
 
-  function showHome() {
+  function updateUrlHash(lessonId, level) {
+    const nextHash = lessonId ? `#lektion/${encodeURIComponent(lessonId)}/${encodeURIComponent(level || 'basis')}` : '#start';
+    if (window.location.hash !== nextHash) {
+      history.replaceState(null, '', nextHash);
+    }
+  }
+
+  function showHome(skipHash) {
     state.activeLesson = null;
     document.body.classList.remove('focus-mode');
     if (dom.focusModeBtn) dom.focusModeBtn.classList.remove('is-active');
     if (dom.progressTrack) dom.progressTrack.hidden = true;
     dom.homeView.hidden = false;
     dom.lessonView.hidden = true;
+    if (!skipHash) updateUrlHash(null);
     renderSidebar();
     renderHome();
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -2685,7 +2693,7 @@
 
   // --- Data loading ---
 
-  async function loadLesson(filePath) {
+  async function loadLesson(filePath, initialLevel) {
     try {
       if (filePath.startsWith('cms://') && state.cms && state.cms.lessons) {
         const id = filePath.replace('cms://', '');
@@ -2698,7 +2706,8 @@
         state.activeLesson = await response.json();
       }
 
-      state.activeLevel = 'basis';
+      state.activeLevel = initialLevel || 'basis';
+      updateUrlHash(state.activeLesson.id, state.activeLevel);
 
       try {
         localStorage.setItem('kompendium_last_lesson', JSON.stringify({ id: state.activeLesson.id }));
@@ -2785,6 +2794,7 @@
       if (!tab || !tab.dataset.level) return;
 
       state.activeLevel = tab.dataset.level;
+      if (state.activeLesson) updateUrlHash(state.activeLesson.id, state.activeLevel);
       renderLessonContent();
     });
 
@@ -2895,7 +2905,26 @@
 
       state.activeSubjectId = firstSubject.id;
       renderSubjectSelect();
-      showHome();
+
+      const openFromHash = async () => {
+        const hash = window.location.hash || '';
+        const match = hash.match(/^#lektion\/([^/]+)(?:\/([^/]+))?$/);
+        if (match) {
+          const targetId = decodeURIComponent(match[1]);
+          const targetLevel = match[2] ? decodeURIComponent(match[2]) : 'basis';
+          const chapter = getAllAvailableChapters().find((c) => c.id === targetId);
+          if (chapter) {
+            state.activeSubjectId = chapter.subjectId;
+            renderSubjectSelect();
+            await loadLesson(chapter.file, targetLevel);
+            return;
+          }
+        }
+        showHome(true);
+      };
+
+      window.addEventListener('hashchange', openFromHash);
+      await openFromHash();
     } catch (err) {
       dom.lessonTitle.textContent = 'Inhaltsverzeichnis konnte nicht geladen werden';
       dom.lessonBody.textContent =
