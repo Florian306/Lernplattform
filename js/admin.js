@@ -712,7 +712,6 @@
       symBtn.addEventListener('click', () => {
         if (dom.symbolBar) {
           dom.symbolBar.hidden = !dom.symbolBar.hidden;
-          if (!dom.symbolBar.hidden) dom.symbolBar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       });
 
