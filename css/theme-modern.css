@@ -289,3 +289,26 @@ body {
   border-radius: 16px;
   border-color: #E2E8F0;
 }
+
+/* Modern app-like dashboard spacing & cleaner startpage hierarchy */
+.home-hero-grid {
+  padding: 1.9rem 2rem;
+  margin-bottom: 1.25rem;
+}
+
+.home-search-wrap {
+  margin-bottom: 1.5rem;
+}
+
+.home-subjects {
+  margin-bottom: 2rem;
+}
+
+.subject-grid {
+  gap: 1.15rem;
+}
+
+.home-highlights {
+  margin-top: 2rem;
+  margin-bottom: 1.5rem;
+}
