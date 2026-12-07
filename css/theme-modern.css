@@ -239,3 +239,53 @@ body {
   border: none;
   border-radius: 999px;
 }
+
+/* Fix dark-hero contrast, typography & cohesive rest-of-page styling */
+.home-title,
+.home-lead {
+  font-family: var(--font-ui);
+}
+
+.home-title {
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+.home-progress-card,
+.home-progress-card * {
+  color: #F8FAFC !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+.home-progress-card .progress-card-label,
+.home-progress-card .fact-label,
+.home-progress-card span {
+  color: rgba(203, 213, 225, 0.9) !important;
+}
+
+.home-progress-card strong,
+.home-progress-card .fact-value {
+  color: #FFFFFF !important;
+  font-weight: 700;
+}
+
+/* Harmonize logo tint with indigo theme */
+.site-title img {
+  filter: hue-rotate(85deg) saturate(2.1) brightness(1.08);
+}
+
+.home-last-read {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-left: 4px solid #4F46E5;
+  border-radius: 14px;
+  box-shadow: var(--shadow-subtle);
+}
+
+.home-toc-item,
+.home-method {
+  background: #FFFFFF;
+  border-radius: 16px;
+  border-color: #E2E8F0;
+}
