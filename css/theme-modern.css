@@ -475,3 +475,36 @@ body:has(#home-view:not([hidden])) .layout-shell {
   color: #B91C1C;
   border: 1px solid #FECACA;
 }
+
+/* Clean Cheatsheet ("Das Wichtigste auf einen Blick") card */
+.cheatsheet-block {
+  border: 1px solid #E2E8F0 !important;
+  border-top: 1px solid #E2E8F0 !important;
+  border-radius: 16px !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03), 0 10px 24px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+
+.cheatsheet-head {
+  background: linear-gradient(90deg, #F8FAFC 0%, #EEF2FF 100%) !important;
+  color: #4338CA !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+  padding: 0.85rem 1.35rem !important;
+}
+
+.cheatsheet-col {
+  background: #FFFFFF !important;
+  padding: 1.15rem 1.35rem !important;
+}
+
+.cheatsheet-col + .cheatsheet-col {
+  background: #FAFBFD !important;
+  border-left: 1px solid #E2E8F0 !important;
+}
+
+.cheatsheet-formulas li {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 10px !important;
+}
