@@ -60,31 +60,36 @@
                 Klar strukturierte Lerneinheiten in drei Erklärungstiefen — vom kompakten Einstieg
                 bis zur fachlichen Vertiefung, direkt verbunden mit interaktiven Übungen.
               </p>
+
+              <div class="home-search-wrap">
+                <label for="home-search" class="sr-only">Fächer und Kapitel durchsuchen</label>
+                <span class="home-search-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </span>
+                <input
+                  type="search"
+                  id="home-search"
+                  class="home-search-input"
+                  placeholder="Fächer, Kapitel oder Themen suchen …"
+                >
+              </div>
+
               <div class="home-hero-actions">
                 <button type="button" id="home-continue-btn" class="btn-primary">
                   Erste Lektion öffnen
                 </button>
-                <a href="#subjects-heading" class="home-ghost-link">Fächer entdecken ↓</a>
+                <div class="home-last-read" id="home-last-read" hidden></div>
               </div>
             </header>
 
             <div class="home-progress-card" id="home-status-bar">
               <span class="progress-card-label">Dein Lernstand</span>
               <div class="home-status-text" id="home-status-text"></div>
+              <div class="home-progress-meter" aria-hidden="true">
+                <div class="home-progress-meter-fill" id="home-progress-meter-fill" style="width:0%"></div>
+              </div>
               <div class="home-facts" id="home-facts" aria-label="Plattform-Übersicht"></div>
             </div>
-          </div>
-
-          <div class="home-last-read" id="home-last-read" hidden></div>
-
-          <div class="home-search-wrap">
-            <label for="home-search" class="sr-only">Fächer und Kapitel durchsuchen</label>
-            <input
-              type="search"
-              id="home-search"
-              class="home-search-input"
-              placeholder="Fächer, Kapitel oder Themen suchen …"
-            >
           </div>
 
           <section class="home-subjects" aria-labelledby="subjects-heading">
@@ -121,36 +126,9 @@
             </div>
           </div>
 
-          <section class="home-method" aria-labelledby="method-heading">
-            <h2 id="method-heading" class="home-section-heading">So arbeitest du hier</h2>
-            <div class="home-method-grid">
-              <div class="method-step">
-                <span class="method-num">01</span>
-                <h3 class="method-title">Tiefe wählen</h3>
-                <p class="method-desc">
-                  Starte im Basis-Überblick und wechsle jederzeit ohne Neuladen in Anwendung oder Vertiefung.
-                </p>
-              </div>
-              <div class="method-step">
-                <span class="method-num">02</span>
-                <h3 class="method-title">Fokussiert lesen</h3>
-                <p class="method-desc">
-                  Ruhige Typografie, klare Formeln und der Fokus-Modus halten deine Aufmerksamkeit beim Stoff.
-                </p>
-              </div>
-              <div class="method-step">
-                <span class="method-num">03</span>
-                <h3 class="method-title">Wissen prüfen</h3>
-                <p class="method-desc">
-                  Festige jedes Kapitel direkt mit interaktiven Übungen und behalte deinen Fortschritt im Blick.
-                </p>
-              </div>
-            </div>
-          </section>
-
           <footer class="site-footer">
             <p class="footer-brand">
-              <strong>Kompendium</strong> — Modulare Lernplattform für konzentriertes, selbstständiges Lernen.
+              <strong>Campus</strong> — Modulare Lernplattform für konzentriertes, selbstständiges Lernen.
             </p>
             <div class="footer-links">
               <a href="admin.html">Admin-Bereich</a>

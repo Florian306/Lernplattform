@@ -1,61 +1,86 @@
 /* ==========================================================================
-   Campus Unified Modern Theme (calm, cohesive Indigo + Slate for App & Admin)
+   Campus — Modern Academic Studio Theme (Nordic Cobalt + Slate Surface)
+   Applies consistently across Startpage, Lesson Reader & Admin Editor
    ========================================================================== */
 :root {
-  --bg-page: #F8FAFC;
+  --bg-page: #F1F4F8;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F1F5F9;
+  --bg-subtle: #E6ECF4;
   --text-primary: #0F172A;
   --text-secondary: #475569;
   --text-muted: #64748B;
-  --border-color: #E2E8F0;
-  --accent: #4F46E5;
-  --accent-hover: #4338CA;
-  --accent-subtle: #EEF2FF;
+  --border-color: #DCE3EC;
+  --accent: #1D4ED8;
+  --accent-hover: #1E40AF;
+  --accent-subtle: #EFF6FF;
+  --accent-border: #BFDBFE;
+  --font-reading: var(--font-ui);
   --radius-sm: 8px;
-  --radius-md: 12px;
-  --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
-  --shadow-hover: 0 6px 18px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --focus-ring: 0 0 0 3px rgba(79, 70, 229, 0.16);
+  --radius-md: 14px;
+  --shadow-subtle: 0 1px 3px rgba(15, 23, 42, 0.05), 0 6px 16px rgba(15, 23, 42, 0.03);
+  --shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --focus-ring: 0 0 0 3px rgba(29, 78, 216, 0.16);
+}
+
+/* 100% consistent sans-serif typography across all UI & cards */
+body,
+.home-title,
+.home-title em,
+.home-lead,
+.subject-tile-desc,
+.method-desc,
+.lesson-summary {
+  font-family: var(--font-ui) !important;
 }
 
 body {
   background-color: var(--bg-page);
   color: var(--text-primary);
-  font-family: var(--font-ui);
 }
 
 /* Header */
 .site-header {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-color);
-  box-shadow: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
+}
+
+/* Context-sensitive header & layout on Startpage */
+body:has(#home-view:not([hidden])) .sidebar,
+body:has(#home-view:not([hidden])) #sidebar-toggle,
+body:has(#home-view:not([hidden])) #subject-select {
+  display: none !important;
+}
+
+body:has(#home-view:not([hidden])) .layout-shell {
+  grid-template-columns: 1fr;
 }
 
 .progress-indicator {
   background: var(--accent-subtle);
   color: var(--accent-hover);
-  border: 1px solid #C7D2FE;
+  border: 1px solid var(--accent-border);
   font-weight: 600;
 }
 
-/* Unified Buttons */
+/* Buttons */
 .btn-primary {
   background: var(--accent);
   border: 1px solid var(--accent);
   border-radius: var(--radius-sm);
   color: #FFFFFF;
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.2);
+  padding: 0.58rem 1.15rem;
+  box-shadow: 0 1px 2px rgba(29, 78, 216, 0.22);
 }
 
 .btn-primary:hover {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.22);
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.24);
 }
 
 .btn-secondary {
@@ -72,35 +97,29 @@ body {
   background: var(--accent-subtle);
 }
 
-/* Startpage: calm, spacious & cohesive */
-body:has(#home-view:not([hidden])) .sidebar {
-  display: none;
-}
-
-body:has(#home-view:not([hidden])) .layout-shell {
-  grid-template-columns: 1fr;
-}
-
+/* Startpage Hero with integrated search & progress meter */
 .home-hero-grid {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
-  padding: 2rem 2.2rem;
+  border-radius: 18px;
+  padding: 2.15rem 2.3rem;
   box-shadow: var(--shadow-subtle);
-  margin-bottom: 1.25rem;
+  margin-bottom: 2rem;
+  align-items: center;
 }
 
 .home-kicker {
   background: var(--accent-subtle);
   color: var(--accent);
-  border: 1px solid #E0E7FF;
+  border: 1px solid var(--accent-border);
   border-radius: 999px;
+  font-weight: 600;
 }
 
 .home-title {
-  font-family: var(--font-ui);
   font-weight: 800;
   letter-spacing: -0.03em;
+  line-height: 1.14;
   color: var(--text-primary);
 }
 
@@ -110,60 +129,150 @@ body:has(#home-view:not([hidden])) .layout-shell {
 }
 
 .home-lead {
-  font-family: var(--font-ui);
   color: var(--text-secondary);
+  font-size: 0.98rem;
+  line-height: 1.6;
+  margin-bottom: 1.15rem;
 }
 
-.home-progress-card {
-  background: var(--bg-page);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  box-shadow: none;
+/* Integrated search bar inside Hero */
+.home-search-wrap {
+  position: relative;
+  margin: 0 0 1.15rem;
+  max-width: 520px;
 }
 
-.home-last-read {
-  margin: 1rem 0 1.15rem !important;
-  padding: 0.75rem 1.1rem !important;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-subtle);
+.home-search-icon {
+  position: absolute;
+  left: 0.95rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  display: inline-flex;
+  pointer-events: none;
 }
 
 .home-search-input {
-  border-radius: var(--radius-md);
+  width: 100%;
+  padding: 0.7rem 1rem 0.7rem 2.55rem !important;
+  background: #F8FAFC;
   border: 1px solid var(--border-color);
+  border-radius: 10px;
+  font-size: 0.92rem;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.02);
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.home-search-input:focus {
+  background: #FFFFFF;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.home-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.home-last-read {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.home-last-read-chip {
+  padding: 0.56rem 0.95rem;
+  font-size: 0.86rem;
+}
+
+/* Right Hero Progress Card + Bar */
+.home-progress-card {
+  background: #F8FAFC;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 1.3rem 1.4rem;
+  box-shadow: none;
+}
+
+.progress-card-label {
+  color: var(--accent) !important;
+  font-weight: 700 !important;
+  font-size: 0.72rem !important;
+  letter-spacing: 0.06em !important;
+}
+
+.home-progress-meter {
+  width: 100%;
+  height: 8px;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 0.65rem 0 1rem;
+}
+
+.home-progress-meter-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+/* Adaptive Subject Grid (fills space cleanly even with 1-2 subjects) */
+.subject-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important;
+  gap: 1.15rem !important;
+}
+
+.subject-tile,
+.subject-card,
+.home-highlight-item,
+.home-toc-list {
   background: var(--bg-surface);
-  padding: 0.78rem 1.1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-subtle);
 }
 
-/* Unified Subject & Highlight Cards (no rainbow clutter) */
-.subject-tile,
-.subject-card,
-.home-highlight-item {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-subtle);
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+.subject-tile {
+  padding: 1.35rem 1.45rem;
 }
 
 .subject-tile:hover,
 .subject-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-hover);
-  border-color: #C7D2FE;
+  border-color: var(--accent-border);
 }
 
+.subject-tile-symbol,
 .home-highlight-icon {
-  background: var(--accent-subtle);
-  color: var(--accent);
-  border-radius: 8px;
+  background: var(--accent-subtle) !important;
+  color: var(--accent) !important;
+  border-radius: 9px;
+  font-weight: 700;
 }
 
-/* Lesson Sidebar & Tabs */
+.subject-tile-desc {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.home-toc-list {
+  padding: 1rem 1.25rem;
+}
+
+.home-highlights {
+  margin-top: 2.2rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Lesson View & Admin Sidebar */
 .sidebar,
 .admin-sidebar {
   background: var(--bg-surface);
@@ -174,7 +283,6 @@ body:has(#home-view:not([hidden])) .layout-shell {
 .chapter-link,
 .admin-nav-btn {
   border-radius: var(--radius-sm);
-  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .chapter-nav a.is-active,
@@ -183,11 +291,27 @@ body:has(#home-view:not([hidden])) .layout-shell {
   background: var(--accent-subtle);
   color: var(--accent-hover);
   font-weight: 600;
-  box-shadow: none;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Lesson reading card container for clear contrast on #F1F4F8 */
+#lesson-view {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 2rem 2.25rem;
+  box-shadow: var(--shadow-subtle);
+}
+
+@media (max-width: 720px) {
+  #lesson-view,
+  .home-hero-grid {
+    padding: 1.35rem 1.15rem;
+  }
 }
 
 .level-tabs {
-  background: var(--bg-subtle);
+  background: #F1F5F9;
   border: 1px solid var(--border-color);
   border-radius: 10px;
   padding: 4px;
@@ -204,7 +328,7 @@ body:has(#home-view:not([hidden])) .layout-shell {
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
-/* Unified Lesson Blocks & Admin Editor Cards */
+/* Unified Lesson Interactive Blocks & Admin Cards */
 .interactive-box,
 .inline-h5p-block,
 .interactive-card,
@@ -234,8 +358,8 @@ body:has(#home-view:not([hidden])) .layout-shell {
   align-items: center !important;
   justify-content: space-between !important;
   gap: 0.75rem;
-  padding: 0.8rem 1.25rem !important;
-  background: var(--bg-page) !important;
+  padding: 0.82rem 1.25rem !important;
+  background: #F8FAFC !important;
   border-bottom: 1px solid var(--border-color) !important;
   color: var(--text-primary) !important;
   font-weight: 600 !important;
@@ -257,7 +381,7 @@ body:has(#home-view:not([hidden])) .layout-shell {
 .admin-badge {
   background: var(--accent-subtle) !important;
   color: var(--accent-hover) !important;
-  border: 1px solid #C7D2FE !important;
+  border: 1px solid var(--accent-border) !important;
   border-radius: 999px !important;
   font-weight: 600;
 }
@@ -307,7 +431,7 @@ body:has(#home-view:not([hidden])) .layout-shell {
   padding: 0.3rem 0.7rem !important;
   background: var(--accent-subtle) !important;
   color: var(--accent-hover) !important;
-  border: 1px solid #C7D2FE !important;
+  border: 1px solid var(--accent-border) !important;
   border-radius: 999px !important;
   font-family: var(--font-ui) !important;
   font-size: 0.83rem !important;
@@ -319,7 +443,7 @@ body:has(#home-view:not([hidden])) .layout-shell {
 .formula-box {
   margin: 1.4rem 0;
   padding: 1.15rem 1.35rem;
-  background: var(--bg-page);
+  background: #F8FAFC;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   text-align: center;
@@ -333,7 +457,7 @@ body:has(#home-view:not([hidden])) .layout-shell {
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
   border-left: 3.5px solid var(--accent);
-  background: var(--bg-surface);
+  background: #F8FAFC;
 }
 
 /* Feedback pills */
@@ -344,7 +468,7 @@ body:has(#home-view:not([hidden])) .layout-shell {
   gap: 0.6rem;
   margin-top: 1rem;
   padding-top: 0.8rem;
-  border-top: 1px solid var(--bg-subtle);
+  border-top: 1px solid #F1F5F9;
 }
 
 .ix-feedback.is-ok,
@@ -379,4 +503,12 @@ body:has(#home-view:not([hidden])) .layout-shell {
 .wp-inserter-tile.is-accent:hover {
   border-color: var(--accent) !important;
   background: var(--accent-subtle) !important;
+}
+
+.block-editor-pane {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 1.5rem 1.75rem;
+  box-shadow: var(--shadow-subtle);
 }

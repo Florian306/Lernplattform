@@ -340,7 +340,7 @@
       });
     }
 
-    // Last read banner
+    // Last read inline chip inside Hero actions
     if (dom.homeLastRead) {
       let last = null;
       try {
@@ -353,18 +353,16 @@
       if (match) {
         dom.homeLastRead.hidden = false;
         dom.homeLastRead.innerHTML = '';
-        const text = document.createElement('span');
-        text.textContent = `Zuletzt gelesen: ${match.number} ${match.title}`;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'home-last-read-btn';
-        btn.textContent = 'Weiterlesen →';
+        btn.className = 'btn-secondary home-last-read-chip';
+        btn.textContent = `↺ Zuletzt: ${match.number} ${match.title}`;
         btn.addEventListener('click', () => {
           state.activeSubjectId = match.subjectId;
           renderSubjectSelect();
           loadLesson(match.file);
         });
-        dom.homeLastRead.append(text, btn);
+        dom.homeLastRead.appendChild(btn);
       } else {
         dom.homeLastRead.hidden = true;
       }
@@ -372,11 +370,13 @@
 
     dom.homeStatusText.innerHTML = '';
     const strong = document.createElement('strong');
-    strong.textContent = `${completedCount} von ${available.length} verfügbaren Lektionen abgeschlossen`;
+    strong.textContent = `${completedCount} von ${available.length} Lektionen erledigt`;
     dom.homeStatusText.appendChild(strong);
-    dom.homeStatusText.appendChild(
-      document.createTextNode(` · ${state.progress.points} ${state.progress.points === 1 ? 'Punkt' : 'Punkte'}`)
-    );
+    const pctAll = available.length > 0 ? Math.round((completedCount / available.length) * 100) : 0;
+    const meterFill = document.getElementById('home-progress-meter-fill');
+    if (meterFill) {
+      meterFill.style.width = `${pctAll}%`;
+    }
 
     if (nextChapter) {
       dom.homeContinueBtn.hidden = false;
