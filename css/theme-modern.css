@@ -346,3 +346,132 @@ body:has(#home-view:not([hidden])) .layout-shell {
   background: #EEF2FF;
   color: #4338CA;
 }
+
+/* ==========================================================================
+   Unified Modern Block Presentation (Lessons: reading vs. interactive cards)
+   ========================================================================== */
+
+/* 1. Unified card system for all interactive blocks */
+.interactive-box,
+.inline-h5p-block,
+.interactive-card {
+  margin: 1.75rem 0;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03), 0 10px 24px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+
+.interactive-box-head,
+.inline-h5p-header,
+.interactive-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.35rem;
+  background: linear-gradient(90deg, #F8FAFC 0%, #F1F5FF 100%);
+  border-bottom: 1px solid #E2E8F0;
+  font-weight: 600;
+  font-size: 0.94rem;
+  color: #0F172A;
+}
+
+.interactive-box-body,
+.inline-h5p-body,
+.interactive-card-body {
+  padding: 1.25rem 1.35rem;
+}
+
+/* 2 & 3. Reading rhythm & clear heading hierarchy */
+.lesson-content h2,
+.lesson-content h3,
+.lesson-section h2,
+.lesson-section h3 {
+  margin-top: 2.1rem;
+  margin-bottom: 0.65rem;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #0F172A;
+}
+
+.lesson-content p,
+.lesson-section p {
+  line-height: 1.75;
+  color: #1E293B;
+}
+
+.ix-prompt,
+.interactive-prompt {
+  font-family: var(--font-ui);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: #334155;
+  margin: 0 0 1rem;
+}
+
+/* 4. Elevated formula & callout / merksatz boxes */
+.formula-block,
+.formula-box {
+  margin: 1.5rem 0;
+  padding: 1.25rem 1.4rem;
+  background: linear-gradient(180deg, #F8FAFF 0%, #FFFFFF 100%);
+  border: 1px solid #DBE4FF;
+  border-radius: 14px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.04);
+}
+
+.callout,
+.callout-box,
+.merksatz-box,
+.note-box {
+  margin: 1.5rem 0;
+  padding: 1.05rem 1.25rem;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  border-left: 4px solid #4F46E5;
+  background: #F8FAFC;
+}
+
+/* 5. Clean action bars & pill feedback badges */
+.ix-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #F1F5F9;
+}
+
+.ix-feedback,
+.feedback-text {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ix-feedback.is-ok,
+.feedback-text.is-correct {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: #ECFDF5;
+  color: #15803D;
+  border: 1px solid #BBF7D0;
+}
+
+.ix-feedback.is-err,
+.feedback-text.is-wrong {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: #FEF2F2;
+  color: #B91C1C;
+  border: 1px solid #FECACA;
+}
