@@ -3060,3 +3060,106 @@ select:focus {
     padding: 1.35rem 1.2rem;
   }
 }
+
+/* ==========================================================================
+   Swiss-Editorial / Warm-Paper Refinement (timeless, non-generic polish)
+   ========================================================================== */
+:root {
+  --bg-page: #F9F8F6;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2F0EC;
+  --text-primary: #1A1A19;
+  --text-secondary: #575551;
+  --text-muted: #827F7A;
+  --border-color: #E7E4DE;
+  --accent: #264236;
+  --accent-subtle: #ECF2EE;
+}
+
+body {
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, .home-title, .lesson-title {
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.progress-indicator,
+.picker-item-num,
+.chapter-number,
+.home-facts {
+  font-variant-numeric: tabular-nums;
+}
+
+.site-header {
+  background-color: rgba(249, 248, 246, 0.92);
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: none;
+}
+
+.sidebar {
+  background-color: var(--bg-page);
+  border-right: 1px solid var(--border-color);
+}
+
+.chapter-link.is-active,
+.chapter-nav a.is-active {
+  background-color: var(--bg-surface);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 2.5px 0 0 var(--accent), 0 1px 2px rgba(26, 26, 25, 0.04);
+}
+
+.home-hero-grid {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 1px 2px rgba(26, 26, 25, 0.03);
+}
+
+.home-highlight-item,
+.subject-tile,
+.subject-card,
+.lesson-card,
+.module-card {
+  border-color: var(--border-color);
+}
+
+.interactive-box,
+.inline-h5p-block,
+.interactive-card {
+  border-color: var(--border-color);
+  background-color: var(--bg-surface);
+}
+
+.interactive-box-head,
+.inline-h5p-header,
+.interactive-card-header {
+  background-color: #F6F5F2;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.level-tabs {
+  background: var(--bg-subtle);
+  border-color: var(--border-color);
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D8D5CE;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B8B4AC;
+}
