@@ -42,6 +42,19 @@
 
       card.appendChild(helpers.createInputField('Titel', block.title || '', (v) => (block.title = v)));
 
+      const dWrap = document.createElement('div');
+      dWrap.className = 'form-field';
+      const dLbl = document.createElement('label');
+      dLbl.textContent = 'Darstellung';
+      const dSel = document.createElement('select');
+      dSel.innerHTML =
+        '<option value="exercise">Interaktive Aufgabe (Schüler rechnet selbst)</option>' +
+        '<option value="example">Beispiel im Text (fertig gelöst inkl. Übertrag)</option>';
+      dSel.value = block.displayMode || 'exercise';
+      dSel.addEventListener('change', () => { block.displayMode = dSel.value; helpers.scheduleAutoSave(); });
+      dWrap.append(dLbl, dSel);
+      card.appendChild(dWrap);
+
       const oWrap = document.createElement('div');
       oWrap.className = 'form-field';
       const lbl = document.createElement('label');
@@ -73,9 +86,10 @@
       head.className = 'interactive-box-head';
       const t = document.createElement('span');
       t.textContent = block.title || 'Schriftliches Rechnen';
+      const isExample = (block.displayMode || 'exercise') === 'example';
       const b = document.createElement('span');
       b.className = 'interactive-tag';
-      b.textContent = 'Kästchenrechnen';
+      b.textContent = isExample ? 'Rechenbeispiel' : 'Kästchenrechnen';
       head.append(t, b);
       box.appendChild(head);
 
@@ -95,12 +109,14 @@
       const sExp = String(expected);
       const opSym = op === 'add' ? '+' : (op === 'sub' ? '−' : '·');
 
-      const prompt = document.createElement('p');
-      prompt.className = 'ix-prompt';
-      prompt.textContent = op === 'mul'
-        ? `Berechne ${n1} · ${n2} schriftlich und trage jede Ziffer des Ergebnisses in das Kästchenraster ein.`
-        : `Rechne schriftlich (${n1} ${opSym} ${n2}). Du kannst die kleinen Kästchen über dem Strich für deine Überträge nutzen.`;
-      body.appendChild(prompt);
+      if (!isExample) {
+        const prompt = document.createElement('p');
+        prompt.className = 'ix-prompt';
+        prompt.textContent = op === 'mul'
+          ? `Berechne ${n1} · ${n2} schriftlich und trage jede Ziffer des Ergebnisses in das Kästchenraster ein.`
+          : `Rechne schriftlich (${n1} ${opSym} ${n2}). Du kannst die kleinen Kästchen über dem Strich für deine Überträge nutzen.`;
+        body.appendChild(prompt);
+      }
 
       const cols = Math.max(s1.length, s2.length, sExp.length) + 1; // +1 for operator column
       const padDigits = (str) => str.padStart(cols, ' ').split('');
@@ -149,14 +165,37 @@
       });
       gridWrap.appendChild(r2);
 
-      // Carry row (for add / sub)
+      // Carry row (for add / sub; auto-computed in example mode)
       if (op === 'add' || op === 'sub') {
+        const carries = new Array(cols).fill('');
+        if (isExample) {
+          let carry = 0;
+          const aDigs = padDigits(s1);
+          const bDigs = padDigits(s2);
+          for (let c = cols - 1; c >= 1; c--) {
+            const da = parseInt(aDigs[c], 10) || 0;
+            const db = parseInt(bDigs[c], 10) || 0;
+            if (op === 'add') {
+              const sum = da + db + carry;
+              carry = Math.floor(sum / 10);
+            } else {
+              const diff = da - db - carry;
+              carry = diff < 0 ? 1 : 0;
+            }
+            if (carry > 0 && c - 1 >= 1) carries[c - 1] = String(carry);
+          }
+        }
         const rCarry = document.createElement('div');
         rCarry.style.cssText = 'display:flex;gap:4px;margin-bottom:6px;';
         for (let c = 0; c < cols; c++) {
           if (c === 0 || c === cols - 1) {
             const sp = document.createElement('span');
             sp.style.width = '40px';
+            rCarry.appendChild(sp);
+          } else if (isExample) {
+            const sp = document.createElement('span');
+            sp.style.cssText = 'width:40px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:0.78rem;font-weight:700;color:#1D4ED8;';
+            sp.textContent = carries[c];
             rCarry.appendChild(sp);
           } else {
             const inp = document.createElement('input');
@@ -176,7 +215,7 @@
       bar.style.cssText = 'height:2.5px;background:#0F172A;border-radius:2px;margin-bottom:8px;';
       gridWrap.appendChild(bar);
 
-      // Result digit inputs
+      // Result row (static solved cells in example mode, inputs in exercise mode)
       const rRes = document.createElement('div');
       rRes.style.cssText = 'display:flex;gap:4px;';
       const expPadded = padDigits(sExp);
@@ -187,6 +226,13 @@
           const sp = document.createElement('span');
           sp.style.width = '40px';
           rRes.appendChild(sp);
+          return;
+        }
+        if (isExample) {
+          const cell = document.createElement('span');
+          cell.style.cssText = cellStyle + 'border-radius:6px;background:#EFF6FF;border-color:#93C5FD;color:#1E40AF;';
+          cell.textContent = expCh.trim();
+          rRes.appendChild(cell);
           return;
         }
         const inp = document.createElement('input');
@@ -213,34 +259,36 @@
       gridWrap.appendChild(rRes);
       body.appendChild(gridWrap);
 
-      const actions = document.createElement('div');
-      actions.className = 'ix-actions';
-      const checkBtn = document.createElement('button');
-      checkBtn.type = 'button';
-      checkBtn.className = 'btn-primary';
-      checkBtn.textContent = 'Überprüfen';
-      const fb = document.createElement('span');
-      fb.className = 'ix-feedback';
+      if (!isExample) {
+        const actions = document.createElement('div');
+        actions.className = 'ix-actions';
+        const checkBtn = document.createElement('button');
+        checkBtn.type = 'button';
+        checkBtn.className = 'btn-primary';
+        checkBtn.textContent = 'Überprüfen';
+        const fb = document.createElement('span');
+        fb.className = 'ix-feedback';
 
-      checkBtn.addEventListener('click', () => {
-        let allOk = true;
-        resInputs.forEach((inp) => {
-          const val = inp.value.trim();
-          const exp = inp.dataset.expected;
-          const ok = val === exp;
-          if (!ok) allOk = false;
-          inp.classList.toggle('is-correct', ok);
-          inp.classList.toggle('is-wrong', !ok);
+        checkBtn.addEventListener('click', () => {
+          let allOk = true;
+          resInputs.forEach((inp) => {
+            const val = inp.value.trim();
+            const exp = inp.dataset.expected;
+            const ok = val === exp;
+            if (!ok) allOk = false;
+            inp.classList.toggle('is-correct', ok);
+            inp.classList.toggle('is-wrong', !ok);
+          });
+          const res = allOk && ctx ? ctx.recordBlockScore(blockKey, 2, 2) : { delta: 0 };
+          fb.textContent = allOk
+            ? `Perfekt gerechnet! (${n1} ${opSym} ${n2} = ${expected})` + (res.delta > 0 ? ` (+${res.delta} Pkt.)` : '')
+            : 'Mindestens eine Ziffer stimmt noch nicht – prüfe die rot markierten Kästchen (Übertrag beachten!).';
+          fb.className = `ix-feedback ${allOk ? 'is-ok' : 'is-err'}`;
         });
-        const res = allOk && ctx ? ctx.recordBlockScore(blockKey, 2, 2) : { delta: 0 };
-        fb.textContent = allOk
-          ? `Perfekt gerechnet! (${n1} ${opSym} ${n2} = ${expected})` + (res.delta > 0 ? ` (+${res.delta} Pkt.)` : '')
-          : 'Mindestens eine Ziffer stimmt noch nicht – prüfe die rot markierten Kästchen (Übertrag beachten!).';
-        fb.className = `ix-feedback ${allOk ? 'is-ok' : 'is-err'}`;
-      });
 
-      actions.append(checkBtn, fb);
-      body.appendChild(actions);
+        actions.append(checkBtn, fb);
+        body.appendChild(actions);
+      }
       box.appendChild(body);
       return box;
     }

@@ -63,8 +63,9 @@
       lbl.textContent = 'Aufgaben-Modus';
       const sel = document.createElement('select');
       sel.innerHTML =
-        '<option value="mark">Zahl auf dem Zahlenstrahl anklicken (markieren)</option>' +
-        '<option value="read">Markierte Zahl vom Zahlenstrahl ablesen</option>';
+        '<option value="mark">Aufgabe: Zahl auf dem Zahlenstrahl markieren</option>' +
+        '<option value="read">Aufgabe: Markierte Zahl ablesen</option>' +
+        '<option value="example">Beispiel im Text (fertig markiert, ohne Aufgabe)</option>';
       sel.value = block.mode || 'mark';
       sel.addEventListener('change', () => { block.mode = sel.value; helpers.scheduleAutoSave(); });
       mWrap.append(lbl, sel);
@@ -91,7 +92,7 @@
       t.textContent = block.title || 'Zahlenstrahl-Übung';
       const b = document.createElement('span');
       b.className = 'interactive-tag';
-      b.textContent = 'Zahlenstrahl';
+      b.textContent = (block.mode || 'mark') === 'example' ? 'Beispiel' : 'Zahlenstrahl';
       head.append(t, b);
       box.appendChild(head);
 
@@ -105,12 +106,14 @@
       const step = Math.max(0.05, Number(block.step ?? 2));
       const target = Number(block.target ?? 0);
 
-      const prompt = document.createElement('p');
-      prompt.className = 'ix-prompt';
-      prompt.textContent = mode === 'mark'
-        ? `Markiere die Zahl ${fmtNum(target)} durch Klicken auf dem Zahlenstrahl.`
-        : 'Lies die markierte Zahl vom Zahlenstrahl ab und gib sie unten ein.';
-      body.appendChild(prompt);
+      if (mode !== 'example') {
+        const prompt = document.createElement('p');
+        prompt.className = 'ix-prompt';
+        prompt.textContent = mode === 'mark'
+          ? `Markiere die Zahl ${fmtNum(target)} durch Klicken auf dem Zahlenstrahl.`
+          : 'Lies die markierte Zahl vom Zahlenstrahl ab und gib sie unten ein.';
+        body.appendChild(prompt);
+      }
 
       const padL = 36, padR = 36, w = 560, h = 110, lineY = 62;
       const plotW = w - padL - padR;
@@ -123,7 +126,7 @@
       if (mode === 'mark') svg.style.cursor = 'pointer';
 
       let userVal = null;
-      let revealed = false;
+      let revealed = mode === 'example';
 
       const draw = () => {
         svg.innerHTML = '';
@@ -215,47 +218,49 @@
         body.appendChild(inpRow);
       }
 
-      const actions = document.createElement('div');
-      actions.className = 'ix-actions';
-      const checkBtn = document.createElement('button');
-      checkBtn.type = 'button';
-      checkBtn.className = 'btn-primary';
-      checkBtn.textContent = 'Überprüfen';
-      const fb = document.createElement('span');
-      fb.className = 'ix-feedback';
+      if (mode !== 'example') {
+        const actions = document.createElement('div');
+        actions.className = 'ix-actions';
+        const checkBtn = document.createElement('button');
+        checkBtn.type = 'button';
+        checkBtn.className = 'btn-primary';
+        checkBtn.textContent = 'Überprüfen';
+        const fb = document.createElement('span');
+        fb.className = 'ix-feedback';
 
-      checkBtn.addEventListener('click', () => {
-        const tol = step * 0.15;
-        let ok = false;
-        if (mode === 'mark') {
-          if (userVal === null) {
-            fb.textContent = 'Klicke zuerst auf den Zahlenstrahl, um deine Markierung zu setzen.';
-            fb.className = 'ix-feedback is-err';
-            return;
+        checkBtn.addEventListener('click', () => {
+          const tol = step * 0.15;
+          let ok = false;
+          if (mode === 'mark') {
+            if (userVal === null) {
+              fb.textContent = 'Klicke zuerst auf den Zahlenstrahl, um deine Markierung zu setzen.';
+              fb.className = 'ix-feedback is-err';
+              return;
+            }
+            ok = Math.abs(userVal - target) <= tol;
+          } else {
+            const val = parseFloat((readInp.value || '').replace(',', '.').trim());
+            if (isNaN(val)) {
+              fb.textContent = 'Bitte gib eine Zahl ein.';
+              fb.className = 'ix-feedback is-err';
+              return;
+            }
+            ok = Math.abs(val - target) <= tol;
+            readInp.classList.toggle('is-correct', ok);
+            readInp.classList.toggle('is-wrong', !ok);
           }
-          ok = Math.abs(userVal - target) <= tol;
-        } else {
-          const val = parseFloat((readInp.value || '').replace(',', '.').trim());
-          if (isNaN(val)) {
-            fb.textContent = 'Bitte gib eine Zahl ein.';
-            fb.className = 'ix-feedback is-err';
-            return;
-          }
-          ok = Math.abs(val - target) <= tol;
-          readInp.classList.toggle('is-correct', ok);
-          readInp.classList.toggle('is-wrong', !ok);
-        }
-        revealed = true;
-        draw();
-        const res = ok && ctx ? ctx.recordBlockScore(blockKey, 2, 2) : { delta: 0 };
-        fb.textContent = ok
-          ? `Perfekt! Die Zahl ist ${fmtNum(target)}.` + (res.delta > 0 ? ` (+${res.delta} Pkt.)` : '')
-          : `Noch nicht ganz – die gesuchte Stelle (${fmtNum(target)}) ist jetzt grün markiert.`;
-        fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
-      });
+          revealed = true;
+          draw();
+          const res = ok && ctx ? ctx.recordBlockScore(blockKey, 2, 2) : { delta: 0 };
+          fb.textContent = ok
+            ? `Perfekt! Die Zahl ist ${fmtNum(target)}.` + (res.delta > 0 ? ` (+${res.delta} Pkt.)` : '')
+            : `Noch nicht ganz – die gesuchte Stelle (${fmtNum(target)}) ist jetzt grün markiert.`;
+          fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
+        });
 
-      actions.append(checkBtn, fb);
-      body.appendChild(actions);
+        actions.append(checkBtn, fb);
+        body.appendChild(actions);
+      }
       box.appendChild(body);
       return box;
     }
