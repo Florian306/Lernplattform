@@ -38,8 +38,8 @@
         y: y0,
         width: segW,
         height: 10,
-        fill: i % 2 === 0 ? '#2D4A3E' : '#FFFFFF',
-        stroke: '#2D4A3E',
+        fill: i % 2 === 0 ? '#1D4ED8' : '#FFFFFF',
+        stroke: '#1D4ED8',
         'stroke-width': 1.2
       }));
       const t = elSvg('text', {
@@ -58,7 +58,7 @@
         y: y0 + 26,
         'text-anchor': 'middle',
         'font-size': 11,
-        fill: '#2D4A3E',
+        fill: '#1D4ED8',
         'font-weight': 600
       });
       t2.textContent = i === 0 ? '0' : `${fmtNum(kmVal)} km`;
@@ -69,7 +69,7 @@
     endCm.textContent = '5 cm';
     svg.appendChild(endCm);
 
-    const endKm = elSvg('text', { x: x0 + 5 * segW, y: y0 + 26, 'text-anchor': 'middle', 'font-size': 11, fill: '#2D4A3E', 'font-weight': 600 });
+    const endKm = elSvg('text', { x: x0 + 5 * segW, y: y0 + 26, 'text-anchor': 'middle', 'font-size': 11, fill: '#1D4ED8', 'font-weight': 600 });
     endKm.textContent = `${fmtNum(+(5 * kmPerCm).toFixed(2))} km`;
     svg.appendChild(endKm);
 

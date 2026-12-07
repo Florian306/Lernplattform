@@ -512,3 +512,439 @@ body:has(#home-view:not([hidden])) .layout-shell {
   padding: 1.5rem 1.75rem;
   box-shadow: var(--shadow-subtle);
 }
+
+/* ==========================================================================
+   4-Stage Graphic & Interactive Block Upgrade
+   ========================================================================== */
+
+/* --- Stage 1: Didactic & Content Blocks --- */
+
+/* Objectives ("Das lernst du in diesem Kapitel") */
+.objectives-block {
+  margin: 1.5rem 0;
+  padding: 1.15rem 1.35rem;
+  background: linear-gradient(180deg, #EFF6FF 0%, #F8FAFF 100%);
+  border: 1px solid #BFDBFE;
+  border-radius: 14px;
+}
+
+.objectives-title {
+  color: #1E40AF;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin-bottom: 0.65rem;
+}
+
+.objectives-list li {
+  font-family: var(--font-ui);
+  color: #1E293B;
+}
+
+.objectives-list li::before {
+  color: #1D4ED8;
+  font-weight: 700;
+}
+
+/* Definition (Theory = Cobalt Blue) vs. Example (Practice = Emerald/Teal) */
+.definition-block {
+  margin: 1.5rem 0;
+  padding: 1.15rem 1.35rem;
+  background: #F8FAFF;
+  border: 1px solid #DBEAFE;
+  border-left: 4px solid #1D4ED8;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(29, 78, 216, 0.04);
+}
+
+.definition-term {
+  display: inline-block;
+  padding: 0.18rem 0.6rem;
+  margin: 0 0 0.55rem;
+  background: #DBEAFE;
+  color: #1E40AF;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.definition-text {
+  margin: 0;
+  font-family: var(--font-ui);
+  color: #0F172A;
+  line-height: 1.65;
+}
+
+.example-block {
+  margin: 1.5rem 0;
+  padding: 1.15rem 1.35rem;
+  background: #F4FBF9;
+  border: 1px solid #CCFBF1;
+  border-left: 4px solid #0D9488;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(13, 148, 136, 0.04);
+}
+
+.example-label {
+  display: inline-block;
+  padding: 0.18rem 0.6rem;
+  margin: 0 0 0.55rem;
+  background: #CCFBF1;
+  color: #0F766E;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.example-text {
+  margin: 0;
+  font-family: var(--font-ui);
+  color: #0F172A;
+  line-height: 1.65;
+}
+
+.callout-block {
+  margin: 1.4rem 0;
+  padding: 1rem 1.25rem;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-left: 4px solid #0284C7;
+  border-radius: 12px;
+  font-family: var(--font-ui);
+  color: #1E293B;
+}
+
+.quote-block {
+  margin: 1.5rem 0;
+  padding: 1.05rem 1.35rem;
+  background: #F8FAFC;
+  border-left: 3.5px solid #1D4ED8;
+  border-radius: 0 12px 12px 0;
+  font-style: italic;
+  color: #334155;
+}
+
+/* Dark Modern Code Terminal with Copy Button */
+.code-block {
+  margin: 1.5rem 0;
+  background: #0F172A !important;
+  border: 1px solid #1E293B !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+}
+
+.code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.95rem;
+  background: #1E293B;
+  border-bottom: 1px solid #334155;
+}
+
+.code-block-lang {
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  color: #93C5FD !important;
+  font-family: var(--font-mono);
+  font-size: 0.75rem !important;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.code-copy-btn {
+  padding: 0.2rem 0.6rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  color: #E2E8F0;
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.code-copy-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 1rem 1.15rem !important;
+  color: #F1F5F9 !important;
+  background: transparent !important;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+/* Modern Rounded Tables */
+.lesson-table-wrap {
+  margin: 1.5rem 0;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #FFFFFF;
+  box-shadow: var(--shadow-subtle);
+}
+
+.lesson-table {
+  border: none !important;
+  margin: 0 !important;
+}
+
+.lesson-table th {
+  background: #F8FAFC !important;
+  color: #334155 !important;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+.lesson-table td {
+  border-bottom: 1px solid #F1F5F9 !important;
+  color: #1E293B;
+}
+
+.lesson-table tbody tr:last-child td {
+  border-bottom: none !important;
+}
+
+.lesson-table tbody tr:hover td {
+  background: #F8FAFF;
+}
+
+/* --- Stage 2: Plotter, Geometry & SVG Canvases --- */
+.plotter-block {
+  margin: 1.65rem 0;
+  padding: 0 !important;
+  background: #FFFFFF !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-subtle) !important;
+  overflow: hidden;
+}
+
+.plotter-header {
+  padding: 0.82rem 1.25rem;
+  margin: 0 !important;
+  background: #F8FAFC;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.plotter-formula {
+  padding: 0.22rem 0.65rem;
+  background: var(--accent-subtle);
+  color: var(--accent-hover);
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.plotter-block > .plotter-svg,
+.plotter-block > .plotter-sliders {
+  margin-left: 1.25rem;
+  margin-right: 1.25rem;
+}
+
+.plotter-block > .plotter-svg {
+  width: calc(100% - 2.5rem);
+  margin-top: 1.1rem;
+}
+
+.plotter-block > .plotter-sliders {
+  margin-bottom: 1.15rem;
+}
+
+.plotter-svg,
+.geo-svg-canvas {
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 12px !important;
+  background-color: #FCFDFE;
+}
+
+input[type="range"] {
+  accent-color: var(--accent);
+}
+
+/* --- Stage 3: Interactive Inputs, Fractions & Word Chips --- */
+.ix-blank-input,
+.frac-input {
+  background: #F8FAFC !important;
+  border: 1.5px solid #CBD5E1 !important;
+  border-radius: 8px !important;
+  padding: 0.32rem 0.55rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.ix-blank-input:focus,
+.frac-input:focus {
+  background: #FFFFFF !important;
+  border-color: var(--accent) !important;
+  box-shadow: var(--focus-ring) !important;
+}
+
+.ix-blank-input.is-correct,
+.frac-input.is-correct {
+  background: #ECFDF5 !important;
+  border-color: #16A34A !important;
+  color: #15803D !important;
+}
+
+.ix-blank-input.is-wrong,
+.frac-input.is-wrong {
+  background: #FEF2F2 !important;
+  border-color: #DC2626 !important;
+  color: #B91C1C !important;
+}
+
+.ix-word-chip {
+  border-radius: 999px !important;
+  padding: 0.4rem 0.85rem !important;
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.ix-word-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+  box-shadow: 0 3px 8px rgba(29, 78, 216, 0.12);
+}
+
+.ix-dropzone,
+.ix-zone-box {
+  background: #F8FAFC;
+  border: 1.5px dashed #94A3B8;
+  border-radius: 9px;
+}
+
+.ix-dropzone.is-dragover,
+.ix-zone-box.is-dragover {
+  background: var(--accent-subtle);
+  border-color: var(--accent);
+}
+
+/* --- Stage 4: H5P Components (Quiz Cards, Flashcards, Accordion, Timeline) --- */
+.ix-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ix-option {
+  padding: 0.72rem 1rem !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  border-radius: 10px !important;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.ix-option:hover {
+  background: #F8FAFF !important;
+  border-color: #93C5FD !important;
+}
+
+.ix-option:has(input:checked) {
+  background: var(--accent-subtle) !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 1px 4px rgba(29, 78, 216, 0.1);
+}
+
+.ix-option input {
+  accent-color: var(--accent);
+}
+
+.ix-option.is-correct {
+  background: #ECFDF5 !important;
+  border-color: #16A34A !important;
+  color: #15803D !important;
+}
+
+.ix-option.is-wrong {
+  background: #FEF2F2 !important;
+  border-color: #DC2626 !important;
+  color: #B91C1C !important;
+}
+
+.ix-flashcard {
+  padding: 2.3rem 1.75rem !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%) !important;
+  border: 1.5px solid var(--border-color) !important;
+  border-radius: 16px !important;
+  font-family: var(--font-ui) !important;
+  font-weight: 600;
+  box-shadow: var(--shadow-subtle);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ix-flashcard:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-border) !important;
+  box-shadow: var(--shadow-hover);
+}
+
+.ix-accordion-item {
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 10px;
+  background: #FFFFFF;
+  overflow: hidden;
+}
+
+.ix-accordion-item summary {
+  padding: 0.8rem 1rem !important;
+  background: #F8FAFC;
+  font-family: var(--font-ui);
+}
+
+.ix-accordion-item p {
+  padding: 0.85rem 1rem !important;
+  margin: 0 !important;
+  font-family: var(--font-ui) !important;
+}
+
+.ix-timeline {
+  border-left-color: #BFDBFE !important;
+}
+
+.ix-timeline-item::before {
+  background: var(--accent) !important;
+  border-color: #FFFFFF !important;
+  box-shadow: 0 0 0 2px #BFDBFE;
+}
+
+.ix-timeline-date {
+  display: inline-block;
+  padding: 0.14rem 0.55rem;
+  background: var(--accent-subtle);
+  color: var(--accent-hover);
+  border-radius: 999px;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+
+.ix-sort-row,
+.ix-memory-card {
+  border-radius: 10px !important;
+  border: 1.5px solid var(--border-color) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}

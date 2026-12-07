@@ -46,7 +46,7 @@
         y: barY,
         width: colW,
         height: barH,
-        fill: isFrom ? '#2D4A3E' : (isTo ? '#DCE7E1' : (isZero ? '#F3F4F6' : '#FAFAFA')),
+        fill: isFrom ? '#1D4ED8' : (isTo ? '#EFF6FF' : (isZero ? '#F3F4F6' : '#FAFAFA')),
         stroke: '#D5D5D5',
         'stroke-width': 0.8
       }));
@@ -58,7 +58,7 @@
           'text-anchor': 'middle',
           'font-size': 9.5,
           'font-weight': isFrom || isTo ? 700 : 400,
-          fill: isFrom ? '#FFFFFF' : '#2D4A3E'
+          fill: isFrom ? '#FFFFFF' : '#1D4ED8'
         });
         lbl.textContent = u > 0 ? `+${u}` : String(u);
         svg.appendChild(lbl);
@@ -69,7 +69,7 @@
     const xTo = padX + (toUtc - minU + 0.5) * colW;
 
     // Labels above/below
-    const tFrom = elSvg('text', { x: xFrom, y: 24, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#2D4A3E' });
+    const tFrom = elSvg('text', { x: xFrom, y: 24, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#1D4ED8' });
     tFrom.textContent = `${fromCity} (${fmtUtc(fromUtc)})`;
     svg.appendChild(tFrom);
 
@@ -83,7 +83,7 @@
       y1: 31,
       x2: xTo,
       y2: 31,
-      stroke: '#2D4A3E',
+      stroke: '#1D4ED8',
       'stroke-width': 1.8,
       'stroke-dasharray': '4 3'
     }));

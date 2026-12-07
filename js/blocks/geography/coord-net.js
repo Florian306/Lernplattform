@@ -148,14 +148,14 @@
         // Meridians & Parallels
         for (let lon = -150; lon <= 150; lon += 30) {
           const x = toX(lon);
-          svg.appendChild(elSvg('line', { x1: x, y1: 0, x2: x, y2: H, stroke: lon === 0 ? '#2D4A3E' : '#DCE2DE', 'stroke-width': lon === 0 ? 1.5 : 0.8 }));
+          svg.appendChild(elSvg('line', { x1: x, y1: 0, x2: x, y2: H, stroke: lon === 0 ? '#1D4ED8' : '#DCE2DE', 'stroke-width': lon === 0 ? 1.5 : 0.8 }));
           const t = elSvg('text', { x: x + 2, y: H - 5, 'font-size': 8, fill: '#666' });
           t.textContent = lon === 0 ? '0°' : `${Math.abs(lon)}°${lon > 0 ? 'O' : 'W'}`;
           svg.appendChild(t);
         }
         for (let lat = -60; lat <= 60; lat += 30) {
           const y = toY(lat);
-          svg.appendChild(elSvg('line', { x1: 0, y1: y, x2: W, y2: y, stroke: lat === 0 ? '#2D4A3E' : '#DCE2DE', 'stroke-width': lat === 0 ? 1.5 : 0.8 }));
+          svg.appendChild(elSvg('line', { x1: 0, y1: y, x2: W, y2: y, stroke: lat === 0 ? '#1D4ED8' : '#DCE2DE', 'stroke-width': lat === 0 ? 1.5 : 0.8 }));
           const t = elSvg('text', { x: 4, y: y - 3, 'font-size': 8, fill: '#666' });
           t.textContent = lat === 0 ? 'Äquator 0°' : `${Math.abs(lat)}°${lat > 0 ? 'N' : 'S'}`;
           svg.appendChild(t);
@@ -167,7 +167,7 @@
         });
 
         if (mode === 'read' || revealed) {
-          svg.appendChild(elSvg('circle', { cx: toX(targetLon), cy: toY(targetLat), r: 6, fill: '#2D4A3E', stroke: '#FFF', 'stroke-width': 2 }));
+          svg.appendChild(elSvg('circle', { cx: toX(targetLon), cy: toY(targetLat), r: 6, fill: '#1D4ED8', stroke: '#FFF', 'stroke-width': 2 }));
         }
         if (userPin) {
           svg.appendChild(elSvg('circle', { cx: toX(userPin.lon), cy: toY(userPin.lat), r: 6, fill: '#8C2D2D', stroke: '#FFF', 'stroke-width': 2 }));

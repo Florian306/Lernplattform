@@ -19,7 +19,7 @@
     svg.appendChild(elSvg('polygon', {
       points: '40,190 270,42 520,190',
       fill: '#EAECE8',
-      stroke: '#2D4A3E',
+      stroke: '#1D4ED8',
       'stroke-width': 2
     }));
 
@@ -48,7 +48,7 @@
     const labels = [
       { x: 92, y: 184, text: `Luv-Tal (${baseH} m): ${startTemp} °C`, color: '#1E1E1E', anchor: 'start', bold: true },
       { x: 46, y: 123, text: `Kondensation (${condH} m)`, color: '#475569', anchor: 'start', bold: false },
-      { x: 270, y: 30, text: `Gipfel (${peakH} m): ? °C`, color: '#2D4A3E', anchor: 'middle', bold: true },
+      { x: 270, y: 30, text: `Gipfel (${peakH} m): ? °C`, color: '#1D4ED8', anchor: 'middle', bold: true },
       { x: 468, y: 184, text: `Lee-Tal (${baseH} m): ? °C`, color: '#DC2626', anchor: 'end', bold: true },
       { x: 140, y: 152, text: '-1 °C / 100 m', color: '#2563EB', anchor: 'middle', bold: false },
       { x: 205, y: 102, text: '-0,6 °C / 100 m', color: '#2563EB', anchor: 'middle', bold: false },
@@ -97,7 +97,7 @@
     });
     svg.appendChild(g);
 
-    svg.appendChild(elSvg('polygon', { points: '50,200 280,25 510,200', fill: 'none', stroke: '#2D4A3E', 'stroke-width': 2 }));
+    svg.appendChild(elSvg('polygon', { points: '50,200 280,25 510,200', fill: 'none', stroke: '#1D4ED8', 'stroke-width': 2 }));
 
     bands.forEach((b) => {
       svg.appendChild(elSvg('line', { x1: 280, y1: b.y + b.h / 2, x2: 390, y2: b.y + b.h / 2, stroke: '#555555', 'stroke-width': 0.8, 'stroke-dasharray': '2 2' }));

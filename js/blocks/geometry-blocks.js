@@ -147,7 +147,7 @@
             elSvg(placed.length >= 3 ? 'polygon' : 'polyline', {
               points: ptsAttr,
               fill: placed.length >= 3 ? 'rgba(45, 74, 62, 0.12)' : 'none',
-              stroke: '#2D4A3E',
+              stroke: '#1D4ED8',
               'stroke-width': 2
             })
           );
@@ -157,7 +157,7 @@
           const px = cx + p.x * scale;
           const py = cy - p.y * scale;
           const isMatch = targets.some((t) => Math.abs(t.x - p.x) < 0.01 && Math.abs(t.y - p.y) < 0.01);
-          const color = checked ? (isMatch ? '#2D4A3E' : '#8C2D2D') : '#2D4A3E';
+          const color = checked ? (isMatch ? '#1D4ED8' : '#8C2D2D') : '#1D4ED8';
 
           svg.appendChild(elSvg('circle', { cx: px, cy: py, r: 5, fill: color, stroke: '#FFFFFF', 'stroke-width': 1.5 }));
           const lbl = elSvg('text', { x: px + 8, y: py - 6, 'font-size': 11, 'font-weight': 600, fill: color });
@@ -169,8 +169,8 @@
         if (hoverPt && placed.length < targets.length) {
           const hx = cx + hoverPt.x * scale;
           const hy = cy - hoverPt.y * scale;
-          svg.appendChild(elSvg('circle', { cx: hx, cy: hy, r: 7, fill: 'rgba(45,74,62,0.15)', stroke: '#2D4A3E', 'stroke-width': 1.5, 'stroke-dasharray': '2,2' }));
-          const hLbl = elSvg('text', { x: hx + 10, y: hy - 8, 'font-size': 10, 'font-weight': 600, fill: '#2D4A3E' });
+          svg.appendChild(elSvg('circle', { cx: hx, cy: hy, r: 7, fill: 'rgba(45,74,62,0.15)', stroke: '#1D4ED8', 'stroke-width': 1.5, 'stroke-dasharray': '2,2' }));
+          const hLbl = elSvg('text', { x: hx + 10, y: hy - 8, 'font-size': 10, 'font-weight': 600, fill: '#1D4ED8' });
           hLbl.textContent = `(${hoverPt.x}|${hoverPt.y})`;
           svg.appendChild(hLbl);
         }
@@ -380,7 +380,7 @@
             if (deg % 30 === 0) {
               const tx = vx + Math.cos(rad) * 74;
               const ty = vy - Math.sin(rad) * 74 + 3;
-              const lbl = elSvg('text', { x: tx, y: ty, 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 600, fill: '#2D4A3E' });
+              const lbl = elSvg('text', { x: tx, y: ty, 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 600, fill: '#1D4ED8' });
               lbl.textContent = `${deg}°`;
               svg.appendChild(lbl);
             }
@@ -403,15 +403,15 @@
           elSvg('path', {
             d: `M ${vx + arcR} ${vy} A ${arcR} ${arcR} 0 0 0 ${ax} ${ay}`,
             fill: 'none',
-            stroke: '#2D4A3E',
+            stroke: '#1D4ED8',
             'stroke-width': 2
           })
         );
 
-        svg.appendChild(elSvg('line', { x1: vx, y1: vy, x2: rx, y2: ry, stroke: '#2D4A3E', 'stroke-width': 2.5 }));
+        svg.appendChild(elSvg('line', { x1: vx, y1: vy, x2: rx, y2: ry, stroke: '#1D4ED8', 'stroke-width': 2.5 }));
         svg.appendChild(elSvg('circle', { cx: vx, cy: vy, r: 4.5, fill: '#1E1E1E' }));
 
-        const handle = elSvg('circle', { cx: rx, cy: ry, r: 8, fill: '#2D4A3E', stroke: '#FFFFFF', 'stroke-width': 2 });
+        const handle = elSvg('circle', { cx: rx, cy: ry, r: 8, fill: '#1D4ED8', stroke: '#FFFFFF', 'stroke-width': 2 });
         handle.style.cursor = 'grab';
         svg.appendChild(handle);
       };
@@ -691,7 +691,7 @@
 
         items.forEach((it) => {
           if (it.kind === 'segment') {
-            svg.appendChild(elSvg('line', { x1: it.x1, y1: it.y1, x2: it.x2, y2: it.y2, stroke: '#2D4A3E', 'stroke-width': 2 }));
+            svg.appendChild(elSvg('line', { x1: it.x1, y1: it.y1, x2: it.x2, y2: it.y2, stroke: '#1D4ED8', 'stroke-width': 2 }));
             const mx = (it.x1 + it.x2) / 2;
             const my = (it.y1 + it.y2) / 2 - 6;
             const lenCm = (Math.hypot(it.x2 - it.x1, it.y2 - it.y1) / 40).toFixed(1);
@@ -720,13 +720,13 @@
         });
 
         if (pendingStart) {
-          svg.appendChild(elSvg('circle', { cx: pendingStart.x, cy: pendingStart.y, r: 5, fill: 'none', stroke: '#2D4A3E', 'stroke-width': 2 }));
+          svg.appendChild(elSvg('circle', { cx: pendingStart.x, cy: pendingStart.y, r: 5, fill: 'none', stroke: '#1D4ED8', 'stroke-width': 2 }));
         }
 
         // Live rubber-band preview for Ruler & Compass + magnetic snap ring
         if (cursorPt) {
           if (cursorPt.snapped) {
-            svg.appendChild(elSvg('circle', { cx: cursorPt.x, cy: cursorPt.y, r: 7, fill: 'rgba(45,74,62,0.18)', stroke: '#2D4A3E', 'stroke-width': 1.5 }));
+            svg.appendChild(elSvg('circle', { cx: cursorPt.x, cy: cursorPt.y, r: 7, fill: 'rgba(45,74,62,0.18)', stroke: '#1D4ED8', 'stroke-width': 1.5 }));
           }
           if (pendingStart && tool === 'segment') {
             svg.appendChild(
@@ -735,7 +735,7 @@
                 y1: pendingStart.y,
                 x2: cursorPt.x,
                 y2: cursorPt.y,
-                stroke: '#2D4A3E',
+                stroke: '#1D4ED8',
                 'stroke-width': 1.75,
                 'stroke-dasharray': '4,3'
               })
@@ -747,7 +747,7 @@
               'text-anchor': 'middle',
               'font-size': 10,
               'font-weight': 600,
-              fill: '#2D4A3E'
+              fill: '#1D4ED8'
             });
             lbl.textContent = `${cm} cm`;
             svg.appendChild(lbl);

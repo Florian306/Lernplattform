@@ -85,7 +85,7 @@
 
       const mLbl = elSvg('text', { x: 110, y: 16, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 600, fill: '#2A5C82' });
       mLbl.textContent = 'Männlich';
-      const fLbl = elSvg('text', { x: 310, y: 16, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 600, fill: '#2D4A3E' });
+      const fLbl = elSvg('text', { x: 310, y: 16, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 600, fill: '#1D4ED8' });
       fLbl.textContent = 'Weiblich';
       svg.append(mLbl, fLbl);
 
@@ -93,7 +93,7 @@
         const y = 26 + i * 26;
         const w = (v / maxV) * 155;
         svg.appendChild(elSvg('rect', { x: cx - 26 - w, y, width: w, height: 20, fill: '#2A5C82', opacity: 0.78 }));
-        svg.appendChild(elSvg('rect', { x: cx + 26, y, width: w, height: 20, fill: '#2D4A3E', opacity: 0.82 }));
+        svg.appendChild(elSvg('rect', { x: cx + 26, y, width: w, height: 20, fill: '#1D4ED8', opacity: 0.82 }));
         const gLbl = elSvg('text', { x: cx, y: y + 14, 'text-anchor': 'middle', 'font-size': 9.5, fill: '#555' });
         gLbl.textContent = GROUPS[i];
         svg.appendChild(gLbl);

@@ -910,12 +910,25 @@
       } else if (block.type === 'code' && block.code) {
         const box = document.createElement('div');
         box.className = 'code-block';
-        if (block.lang) {
-          const lang = document.createElement('div');
-          lang.className = 'code-block-lang';
-          lang.textContent = block.lang;
-          box.appendChild(lang);
-        }
+        const headBar = document.createElement('div');
+        headBar.className = 'code-block-header';
+        const lang = document.createElement('span');
+        lang.className = 'code-block-lang';
+        lang.textContent = block.lang || 'Code';
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'code-copy-btn';
+        copyBtn.textContent = 'Kopieren';
+        copyBtn.addEventListener('click', () => {
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(block.code).then(() => {
+              copyBtn.textContent = '✓ Kopiert';
+              setTimeout(() => { copyBtn.textContent = 'Kopieren'; }, 1600);
+            });
+          }
+        });
+        headBar.append(lang, copyBtn);
+        box.appendChild(headBar);
         const pre = document.createElement('pre');
         const code = document.createElement('code');
         code.textContent = block.code;
@@ -2192,11 +2205,11 @@
           themeVariables: {
             fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
             fontSize: '14px',
-            primaryColor: '#EEF3F0',
-            primaryTextColor: '#1E1E1E',
-            primaryBorderColor: '#2D4A3E',
-            lineColor: '#2D4A3E',
-            secondaryColor: '#FAFAFA',
+            primaryColor: '#EFF6FF',
+            primaryTextColor: '#0F172A',
+            primaryBorderColor: '#1D4ED8',
+            lineColor: '#1D4ED8',
+            secondaryColor: '#F8FAFC',
             tertiaryColor: '#FFFFFF'
           }
         });
@@ -2265,7 +2278,7 @@
       const ws = window.WaveSurfer.create({
         container: waveEl,
         waveColor: '#C5D1CA',
-        progressColor: '#2D4A3E',
+        progressColor: '#1D4ED8',
         cursorColor: '#1E1E1E',
         height: 64,
         barWidth: 2,
@@ -2389,7 +2402,7 @@
       }
       const curve = document.createElementNS(svgNS, 'polyline');
       curve.setAttribute('fill', 'none');
-      curve.setAttribute('stroke', '#2D4A3E');
+      curve.setAttribute('stroke', '#1D4ED8');
       curve.setAttribute('stroke-width', '2.5');
       curve.setAttribute('points', pts.join(' '));
       svg.appendChild(curve);
@@ -2546,7 +2559,7 @@
         return [canvas.width / 2 + x1 * scale, canvas.height / 2 + y2 * scale];
       });
 
-      ctx.strokeStyle = '#2D4A3E';
+      ctx.strokeStyle = '#1D4ED8';
       ctx.lineWidth = 2;
       geom.e.forEach(([a, b]) => {
         ctx.beginPath();
@@ -2555,7 +2568,7 @@
         ctx.stroke();
       });
 
-      ctx.fillStyle = '#2D4A3E';
+      ctx.fillStyle = '#1D4ED8';
       projected.forEach(([px, py]) => {
         ctx.beginPath();
         ctx.arc(px, py, 3.5, 0, Math.PI * 2);
@@ -3653,7 +3666,7 @@
       .filter(Boolean)
       .slice(0, 8);
 
-    const dotColors = ['#2A5C82', '#2D4A3E', '#9C6914', '#8C2D2D', '#5B4394', '#246B6B', '#7A5B34', '#555555'];
+    const dotColors = ['#2A5C82', '#1D4ED8', '#9C6914', '#8C2D2D', '#5B4394', '#246B6B', '#7A5B34', '#555555'];
     let activeCatIdx = 0;
 
     const box = document.createElement('div');
@@ -4473,7 +4486,7 @@
       }
       const poly = document.createElementNS(svgNS, 'polyline');
       poly.setAttribute('fill', 'none');
-      poly.setAttribute('stroke', '#2D4A3E');
+      poly.setAttribute('stroke', '#1D4ED8');
       poly.setAttribute('stroke-width', '2.5');
       poly.setAttribute('points', pts.join(' '));
       svg.appendChild(poly);
@@ -4724,7 +4737,7 @@
       }
       const poly = document.createElementNS(svgNS, 'polyline');
       poly.setAttribute('fill', 'none');
-      poly.setAttribute('stroke', '#2D4A3E');
+      poly.setAttribute('stroke', '#1D4ED8');
       poly.setAttribute('stroke-width', '2.5');
       poly.setAttribute('points', pts.join(' '));
       svg.appendChild(poly);
@@ -4766,7 +4779,7 @@
 
     loadScriptOnce('assets/libs/chart.umd.min.js').then(() => {
       if (!window.Chart) return;
-      const palette = ['#2D4A3E', '#4F7363', '#7A9B8C', '#A6BFB3', '#C9DAD1', '#595959'];
+      const palette = ['#1D4ED8', '#0284C7', '#0D9488', '#6366F1', '#38BDF8', '#64748B'];
       new window.Chart(canvas, {
         type: block.chartType || 'bar',
         data: {
@@ -4776,8 +4789,8 @@
               label: block.title || 'Werte',
               data: points.map((p) => p.value),
               backgroundColor:
-                block.chartType === 'pie' || block.chartType === 'doughnut' ? palette : '#2D4A3E',
-              borderColor: '#2D4A3E',
+                block.chartType === 'pie' || block.chartType === 'doughnut' ? palette : '#1D4ED8',
+              borderColor: '#1D4ED8',
               borderWidth: 2,
               tension: 0.25
             }
@@ -4832,7 +4845,7 @@
 
       const poly = document.createElementNS(svgNS, 'polyline');
       poly.setAttribute('fill', 'none');
-      poly.setAttribute('stroke', '#2D4A3E');
+      poly.setAttribute('stroke', '#1D4ED8');
       poly.setAttribute('stroke-width', '2.5');
       poly.setAttribute('points', coords.map((c) => `${c.x},${c.y}`).join(' '));
       svg.appendChild(poly);
@@ -4842,7 +4855,7 @@
         dot.setAttribute('cx', c.x);
         dot.setAttribute('cy', c.y);
         dot.setAttribute('r', '4');
-        dot.setAttribute('fill', '#2D4A3E');
+        dot.setAttribute('fill', '#1D4ED8');
         svg.appendChild(dot);
 
         const lbl = document.createElementNS(svgNS, 'text');
@@ -4866,7 +4879,7 @@
         rect.setAttribute('y', y);
         rect.setAttribute('width', barW);
         rect.setAttribute('height', barH);
-        rect.setAttribute('fill', '#2D4A3E');
+        rect.setAttribute('fill', '#1D4ED8');
         svg.appendChild(rect);
 
         const valTxt = document.createElementNS(svgNS, 'text');
