@@ -41,64 +41,64 @@ body {
   box-shadow: 0 2px 10px rgba(79, 70, 229, 0.25);
 }
 
-/* Flagship Dark-Indigo Spotlight Hero */
+/* Bright, harmonious modern Hero (matches the light Bento cards seamlessly) */
 .home-hero-grid {
-  background: radial-gradient(circle at 85% 15%, rgba(45, 212, 191, 0.22), transparent 45%),
-              linear-gradient(135deg, #0F172A 0%, #1E1B4B 60%, #312E81 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: radial-gradient(circle at 90% 10%, rgba(45, 212, 191, 0.16), transparent 45%),
+              linear-gradient(135deg, #EEF2FF 0%, #F5F8FF 52%, #FFFFFF 100%);
+  border: 1px solid #C7D2FE;
   border-radius: 22px;
-  padding: 2.4rem 2.4rem;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
-  color: #FFFFFF;
+  padding: 2.3rem 2.3rem;
+  box-shadow: 0 10px 30px rgba(79, 70, 229, 0.08);
+  color: #0F172A;
 }
 
 .home-kicker {
-  background: rgba(255, 255, 255, 0.12);
-  color: #5EEAD4;
-  border: 1px solid rgba(94, 234, 212, 0.28);
-  backdrop-filter: blur(6px);
+  background: #FFFFFF;
+  color: #4F46E5;
+  border: 1px solid #C7D2FE;
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.08);
 }
 
 .home-title {
-  color: #FFFFFF;
+  color: #0F172A;
   font-size: clamp(2rem, 3.4vw, 2.75rem);
 }
 
 .home-title em {
   font-style: normal;
-  background: linear-gradient(110deg, #818CF8 0%, #2DD4BF 100%);
+  background: linear-gradient(110deg, #4F46E5 0%, #0D9488 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .home-lead {
-  color: rgba(226, 232, 240, 0.86);
+  color: #475569;
 }
 
 .home-ghost-link {
-  color: #E2E8F0 !important;
-  border-color: rgba(255, 255, 255, 0.24) !important;
+  color: #4338CA !important;
+  border-color: #C7D2FE !important;
+  background: rgba(255, 255, 255, 0.7) !important;
   border-radius: 999px;
 }
 
 .home-ghost-link:hover {
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  color: #3730A3 !important;
 }
 
 .home-progress-card {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(12px);
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
   border-radius: 16px;
-  color: #FFFFFF;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  color: #0F172A;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
 }
 
 .home-progress-card .progress-card-label,
 .home-progress-card .home-status-text,
 .home-progress-card .home-facts {
-  color: rgba(241, 245, 249, 0.92);
+  color: #475569;
 }
 
 /* Bento highlight cards */
@@ -254,19 +254,19 @@ body {
 
 .home-progress-card,
 .home-progress-card * {
-  color: #F8FAFC !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #0F172A !important;
+  border-color: #E2E8F0 !important;
 }
 
 .home-progress-card .progress-card-label,
 .home-progress-card .fact-label,
 .home-progress-card span {
-  color: rgba(203, 213, 225, 0.9) !important;
+  color: #64748B !important;
 }
 
 .home-progress-card strong,
 .home-progress-card .fact-value {
-  color: #FFFFFF !important;
+  color: #0F172A !important;
   font-weight: 700;
 }
 
