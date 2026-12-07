@@ -312,3 +312,37 @@ body {
   margin-top: 2rem;
   margin-bottom: 1.5rem;
 }
+
+/* Fix spacing of "Zuletzt gelesen" & hide empty sidebar on startpage */
+.home-last-read {
+  margin-top: 1.15rem !important;
+  margin-bottom: 1.15rem !important;
+  padding: 0.8rem 1.15rem !important;
+}
+
+body:has(#home-view:not([hidden])) .sidebar {
+  display: none;
+}
+
+body:has(#home-view:not([hidden])) .layout-shell {
+  grid-template-columns: 1fr;
+}
+
+/* Modernize sidebar items when visible in lessons */
+.sidebar {
+  padding: 1.25rem 0.9rem;
+  border-right: 1px solid #E2E8F0;
+}
+
+.chapter-nav a,
+.chapter-link {
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+}
+
+.chapter-nav a:hover,
+.chapter-link:hover {
+  background: #EEF2FF;
+  color: #4338CA;
+}
