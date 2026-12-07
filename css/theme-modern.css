@@ -503,8 +503,30 @@ body:has(#home-view:not([hidden])) .layout-shell {
   border-left: 1px solid #E2E8F0 !important;
 }
 
+.cheatsheet-list li {
+  font-family: var(--font-ui) !important;
+  font-size: 0.92rem !important;
+  color: #1E293B !important;
+}
+
+.cheatsheet-formulas {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 0.45rem !important;
+  align-items: flex-start !important;
+}
+
 .cheatsheet-formulas li {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E8F0 !important;
-  border-radius: 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0.35rem 0.75rem !important;
+  background: #EEF2FF !important;
+  color: #3730A3 !important;
+  border: 1px solid #C7D2FE !important;
+  border-radius: 999px !important;
+  font-family: var(--font-ui) !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
 }
