@@ -379,6 +379,8 @@ body:has(#home-view:not([hidden])) .layout-shell {
 .inline-h5p-badge,
 .interactive-card-badge,
 .admin-badge {
+  padding: 0.22rem 0.72rem !important;
+  font-size: 0.76rem !important;
   background: var(--accent-subtle) !important;
   color: var(--accent-hover) !important;
   border: 1px solid var(--accent-border) !important;

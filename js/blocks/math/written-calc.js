@@ -122,19 +122,20 @@
       const padDigits = (str) => str.padStart(cols, ' ').split('');
 
       const gridWrap = document.createElement('div');
-      gridWrap.style.cssText = 'display:inline-block;padding:1rem 1.25rem;background:#F8FAFC;border:1px solid #DCE3EC;border-radius:12px;margin-bottom:0.85rem;';
+      gridWrap.style.cssText = 'display:table;margin:0 auto 0.9rem;padding:1.15rem 1.45rem;background:#F8FAFC;border:1px solid #DCE3EC;border-radius:14px;';
 
-      const cellStyle = 'width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:1.15rem;font-weight:700;color:#0F172A;border:1px solid #E2E8F0;background:#FFFFFF;';
+      const rowGridStyle = `display:grid;grid-template-columns:repeat(${cols}, 44px);gap:6px;align-items:center;justify-items:center;`;
+      const cellStyle = 'width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:1.18rem;font-weight:700;color:#0F172A;border:1px solid #E2E8F0;background:#FFFFFF;box-sizing:border-box;';
 
-      // Place value headers (optional subtle T H Z E)
+      // Place value headers (T H Z E)
       const places = ['', 'M', 'HT', 'ZT', 'T', 'H', 'Z', 'E'];
       const placeRow = document.createElement('div');
-      placeRow.style.cssText = 'display:flex;gap:4px;margin-bottom:4px;';
+      placeRow.style.cssText = rowGridStyle + 'margin-bottom:6px;';
       for (let c = 0; c < cols; c++) {
         const p = document.createElement('span');
         const idxFromRight = cols - 1 - c;
         const label = c === 0 ? '' : (places[places.length - 1 - idxFromRight] || '');
-        p.style.cssText = 'width:40px;text-align:center;font-size:0.7rem;font-weight:700;color:#64748B;';
+        p.style.cssText = 'font-size:0.72rem;font-weight:700;color:#64748B;letter-spacing:0.04em;';
         p.textContent = label;
         placeRow.appendChild(p);
       }
@@ -142,10 +143,10 @@
 
       // Row 1 (first number)
       const r1 = document.createElement('div');
-      r1.style.cssText = 'display:flex;gap:4px;margin-bottom:4px;';
+      r1.style.cssText = rowGridStyle + 'margin-bottom:6px;';
       padDigits(s1).forEach((ch) => {
         const cell = document.createElement('span');
-        cell.style.cssText = cellStyle + (ch === ' ' ? 'background:transparent;border-color:transparent;' : 'border-radius:6px;');
+        cell.style.cssText = cellStyle + (ch === ' ' ? 'background:transparent;border-color:transparent;' : 'border-radius:8px;');
         cell.textContent = ch.trim();
         r1.appendChild(cell);
       });
@@ -153,13 +154,13 @@
 
       // Row 2 (operator + second number)
       const r2 = document.createElement('div');
-      r2.style.cssText = 'display:flex;gap:4px;margin-bottom:6px;';
+      r2.style.cssText = rowGridStyle + 'margin-bottom:8px;';
       const d2 = padDigits(s2);
       d2[0] = opSym;
       d2.forEach((ch, idx) => {
         const cell = document.createElement('span');
         const isOp = idx === 0;
-        cell.style.cssText = cellStyle + (ch === ' ' ? 'background:transparent;border-color:transparent;' : 'border-radius:6px;') + (isOp ? 'color:#1D4ED8;background:#EFF6FF;border-color:#BFDBFE;' : '');
+        cell.style.cssText = cellStyle + (ch === ' ' ? 'background:transparent;border-color:transparent;' : 'border-radius:8px;') + (isOp ? 'color:#1D4ED8;background:#EFF6FF;border-color:#BFDBFE;' : '');
         cell.textContent = ch.trim();
         r2.appendChild(cell);
       });
@@ -186,15 +187,14 @@
           }
         }
         const rCarry = document.createElement('div');
-        rCarry.style.cssText = 'display:flex;gap:4px;margin-bottom:6px;';
+        rCarry.style.cssText = rowGridStyle + 'margin-bottom:8px;';
         for (let c = 0; c < cols; c++) {
           if (c === 0 || c === cols - 1) {
             const sp = document.createElement('span');
-            sp.style.width = '40px';
             rCarry.appendChild(sp);
           } else if (isExample) {
             const sp = document.createElement('span');
-            sp.style.cssText = 'width:40px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:0.78rem;font-weight:700;color:#1D4ED8;';
+            sp.style.cssText = 'width:44px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:0.8rem;font-weight:700;color:#1D4ED8;';
             sp.textContent = carries[c];
             rCarry.appendChild(sp);
           } else {
@@ -203,7 +203,7 @@
             inp.maxLength = 1;
             inp.setAttribute('aria-label', 'Übertrag');
             inp.placeholder = '·';
-            inp.style.cssText = 'width:40px;height:24px;text-align:center;font-family:var(--font-mono);font-size:0.78rem;font-weight:700;color:#1D4ED8;background:#EFF6FF;border:1px dashed #93C5FD;border-radius:5px;';
+            inp.style.cssText = 'width:38px;min-width:38px;height:24px;text-align:center;font-family:var(--font-mono);font-size:0.8rem;font-weight:700;color:#1D4ED8;background:#EFF6FF;border:1px dashed #93C5FD;border-radius:6px;padding:0;box-sizing:border-box;';
             rCarry.appendChild(inp);
           }
         }
@@ -212,25 +212,24 @@
 
       // Horizontal calculation line
       const bar = document.createElement('div');
-      bar.style.cssText = 'height:2.5px;background:#0F172A;border-radius:2px;margin-bottom:8px;';
+      bar.style.cssText = 'height:2.5px;background:#0F172A;border-radius:2px;margin-bottom:10px;';
       gridWrap.appendChild(bar);
 
-      // Result row (static solved cells in example mode, inputs in exercise mode)
+      // Result row (static solved cells in example mode, exact 44x44 inputs in exercise mode)
       const rRes = document.createElement('div');
-      rRes.style.cssText = 'display:flex;gap:4px;';
+      rRes.style.cssText = rowGridStyle;
       const expPadded = padDigits(sExp);
       const resInputs = [];
 
       expPadded.forEach((expCh, idx) => {
         if (idx === 0 && expCh === ' ') {
           const sp = document.createElement('span');
-          sp.style.width = '40px';
           rRes.appendChild(sp);
           return;
         }
         if (isExample) {
           const cell = document.createElement('span');
-          cell.style.cssText = cellStyle + 'border-radius:6px;background:#EFF6FF;border-color:#93C5FD;color:#1E40AF;';
+          cell.style.cssText = cellStyle + 'border-radius:8px;background:#EFF6FF;border-color:#93C5FD;color:#1E40AF;';
           cell.textContent = expCh.trim();
           rRes.appendChild(cell);
           return;
@@ -240,7 +239,7 @@
         inp.inputMode = 'numeric';
         inp.maxLength = 1;
         inp.className = 'ix-blank-input';
-        inp.style.cssText = 'width:40px;height:42px;text-align:center;font-family:var(--font-mono);font-size:1.15rem;font-weight:700;padding:0;';
+        inp.style.cssText = 'width:44px;min-width:44px;max-width:44px;height:44px;text-align:center;font-family:var(--font-mono);font-size:1.18rem;font-weight:700;padding:0;box-sizing:border-box;';
         inp.dataset.expected = expCh.trim();
         resInputs.push(inp);
         rRes.appendChild(inp);
