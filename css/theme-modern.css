@@ -530,3 +530,42 @@ body:has(#home-view:not([hidden])) .layout-shell {
   font-size: 0.84rem !important;
   font-weight: 600 !important;
 }
+
+/* New single-column Key Takeaways Cheatsheet layout */
+.cheatsheet-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  text-transform: none !important;
+  letter-spacing: -0.01em !important;
+  font-size: 0.95rem !important;
+  font-weight: 700 !important;
+}
+
+.cheatsheet-body {
+  padding: 1.15rem 1.35rem;
+}
+
+.cheatsheet-list {
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.cheatsheet-footer {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid #E2E8F0;
+}
+
+.cheatsheet-footer .cheatsheet-col-title {
+  display: block;
+  margin: 0 0 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748B;
+}

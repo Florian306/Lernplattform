@@ -3829,38 +3829,56 @@
 
     const head = document.createElement('div');
     head.className = 'cheatsheet-head';
-    head.textContent = block.title || 'Das Wichtigste auf einen Blick';
+    const titleWrap = document.createElement('span');
+    titleWrap.style.cssText = 'display:inline-flex;align-items:center;gap:0.5rem;';
+    const icon = document.createElement('span');
+    icon.textContent = '✦';
+    icon.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--accent);color:#FFFFFF;font-size:0.75rem;';
+    const titleTxt = document.createElement('span');
+    titleTxt.textContent = block.title || 'Das Wichtigste auf einen Blick';
+    titleWrap.append(icon, titleTxt);
+
+    const badge = document.createElement('span');
+    badge.className = 'interactive-tag';
+    badge.textContent = 'Merke';
+    head.append(titleWrap, badge);
     box.appendChild(head);
 
-    const grid = document.createElement('div');
-    grid.className = 'cheatsheet-grid';
+    const points = String(block.points || '').split('\n').map((l) => l.trim()).filter(Boolean);
+    const formulas = String(block.formulas || '').split('\n').map((l) => l.trim()).filter(Boolean);
 
-    const makeCol = (colTitle, rawText, listClass) => {
-      const col = document.createElement('div');
-      col.className = 'cheatsheet-col';
-      const h = document.createElement('h4');
-      h.className = 'cheatsheet-col-title';
-      h.textContent = colTitle;
+    const body = document.createElement('div');
+    body.className = 'cheatsheet-body';
+
+    if (points.length > 0) {
       const ul = document.createElement('ul');
-      ul.className = listClass;
-      String(rawText || '')
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .forEach((l) => {
-          const li = document.createElement('li');
-          li.textContent = l;
-          ul.appendChild(li);
-        });
-      col.append(h, ul);
-      return col;
-    };
+      ul.className = 'cheatsheet-list';
+      points.forEach((p) => {
+        const li = document.createElement('li');
+        li.textContent = p;
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    }
 
-    grid.append(
-      makeCol('Kernaussagen', block.points, 'cheatsheet-list'),
-      makeCol('Formeln & Begriffe', block.formulas, 'cheatsheet-formulas')
-    );
-    box.appendChild(grid);
+    if (formulas.length > 0) {
+      const fWrap = document.createElement('div');
+      fWrap.className = 'cheatsheet-footer';
+      const fTitle = document.createElement('span');
+      fTitle.className = 'cheatsheet-col-title';
+      fTitle.textContent = 'Formeln & Begriffe';
+      const ul = document.createElement('ul');
+      ul.className = 'cheatsheet-formulas';
+      formulas.forEach((f) => {
+        const li = document.createElement('li');
+        li.textContent = f;
+        ul.appendChild(li);
+      });
+      fWrap.append(fTitle, ul);
+      body.appendChild(fWrap);
+    }
+
+    box.appendChild(body);
     return box;
   }
 
