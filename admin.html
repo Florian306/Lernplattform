@@ -96,26 +96,43 @@
 
         <div class="editor-workspace">
           <div class="lesson-picker">
-            <div class="lesson-picker-head">
-              <h2 class="admin-box-title">Lerneinheiten</h2>
-              <span id="lesson-count-badge" class="picker-count-badge">0</span>
+            <div class="picker-mode-tabs" role="tablist">
+              <button type="button" id="picker-tab-lessons" class="picker-mode-tab is-active" role="tab" aria-selected="true">
+                Lerneinheiten <span id="lesson-count-badge" class="picker-count-badge">0</span>
+              </button>
+              <button type="button" id="picker-tab-outline" class="picker-mode-tab" role="tab" aria-selected="false">
+                ☰ Blöcke <span id="outline-count-badge" class="picker-count-badge">0</span>
+              </button>
             </div>
-            <select
-              id="lesson-picker-subject"
-              class="picker-search-input"
-              aria-label="Nach Fach filtern"
-              style="margin-bottom:0.45rem;"
-            >
-              <option value="all">Alle Fächer</option>
-            </select>
-            <input
-              type="search"
-              id="lesson-picker-search"
-              class="picker-search-input"
-              placeholder="Kapitel filtern …"
-              aria-label="Lerneinheiten filtern"
-            >
-            <div id="admin-lesson-list" class="lesson-picker-list"></div>
+
+            <div id="picker-pane-lessons">
+              <select
+                id="lesson-picker-subject"
+                class="picker-search-input"
+                aria-label="Nach Fach filtern"
+                style="margin-bottom:0.45rem;"
+              >
+                <option value="all">Alle Fächer</option>
+              </select>
+              <input
+                type="search"
+                id="lesson-picker-search"
+                class="picker-search-input"
+                placeholder="Kapitel filtern …"
+                aria-label="Lerneinheiten filtern"
+              >
+              <div id="admin-lesson-list" class="lesson-picker-list"></div>
+            </div>
+
+            <div id="picker-pane-outline" hidden>
+              <div class="outline-toolbar">
+                <span class="outline-hint">Ziehen zum Sortieren</span>
+                <button type="button" id="collapse-all-blocks-btn" class="inserter-btn" style="padding:0.2rem 0.5rem;font-size:0.74rem;">
+                  ⊟ Alle einklappen
+                </button>
+              </div>
+              <div id="admin-block-outline" class="lesson-picker-list outline-list"></div>
+            </div>
           </div>
 
           <div class="block-editor-pane" id="block-editor-pane">
@@ -139,11 +156,13 @@
                   <span class="wp-meta-unit">Pkt.</span>
                 </div>
                 <div class="wp-doc-actions">
+                  <span id="lesson-status-badge" class="status-badge is-published">● Veröffentlicht</span>
                   <span id="wp-autosave-badge" class="wp-meta-unit">Automatisch gespeichert</span>
                   <button type="button" id="symbol-bar-toggle" class="sidebar-toggle" title="Mathe- & Sonderzeichen einfügen">Ω Zeichen</button>
                   <button type="button" id="ed-preview-toggle" class="sidebar-toggle">Vorschau</button>
+                  <button type="button" id="toggle-draft-btn" class="sidebar-toggle" title="Status zwischen Entwurf und Veröffentlicht wechseln">Als Entwurf</button>
                   <button type="button" id="delete-lesson-btn" class="btn-danger">Löschen</button>
-                  <button type="button" id="save-lesson-btn" class="btn-primary">Speichern</button>
+                  <button type="button" id="save-lesson-btn" class="btn-primary">Veröffentlichen</button>
                 </div>
               </div>
 

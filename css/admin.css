@@ -1466,3 +1466,177 @@
   overflow-y: auto;
   padding-right: 2px;
 }
+
+/* ==========================================================================
+   WordPress-style Block Outline, Draft/Published Badges & Collapsible Blocks
+   ========================================================================== */
+.picker-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 0.75rem;
+  background: #F1F5F9;
+  border: 1px solid #DCE3EC;
+  border-radius: 9px;
+}
+
+.picker-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.5rem;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.picker-mode-tab.is-active {
+  background: #FFFFFF;
+  color: #1D4ED8;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.outline-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.55rem;
+}
+
+.outline-hint {
+  font-size: 0.72rem;
+  color: #64748B;
+}
+
+.outline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.outline-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.55rem;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  cursor: grab;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
+}
+
+.outline-item:hover {
+  background: #EFF6FF;
+  border-color: #BFDBFE;
+}
+
+.outline-item.is-dragging {
+  opacity: 0.45;
+}
+
+.outline-item.is-dragover {
+  border-top: 2.5px solid #1D4ED8;
+  background: #EFF6FF;
+}
+
+.outline-drag {
+  color: #94A3B8;
+  font-size: 0.85rem;
+  user-select: none;
+}
+
+.outline-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.outline-type {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #0F172A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.outline-preview {
+  font-size: 0.7rem;
+  color: #64748B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Draft / Published Status Badges */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status-badge.is-published {
+  background: #ECFDF5;
+  color: #15803D;
+  border: 1px solid #BBF7D0;
+}
+
+.status-badge.is-draft {
+  background: #FFFBEB;
+  color: #B45309;
+  border: 1px solid #FDE68A;
+}
+
+.picker-draft-pill {
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  background: #FFFBEB;
+  color: #B45309;
+  border: 1px solid #FDE68A;
+  font-size: 0.66rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* Collapsible blocks & scroll highlight */
+.block-collapse-btn {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: #64748B;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.block-collapse-btn:hover {
+  background: #E2E8F0;
+  color: #0F172A;
+}
+
+.wp-block.is-collapsed > *:not(.wp-block-toolbar) {
+  display: none !important;
+}
+
+.wp-block.is-outline-highlight {
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.32) !important;
+  border-color: #1D4ED8 !important;
+}

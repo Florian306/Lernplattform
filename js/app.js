@@ -5191,7 +5191,13 @@
       }
 
       if (state.cms && Array.isArray(state.cms.subjects) && state.cms.subjects.length > 0) {
-        state.curriculum = { subjects: state.cms.subjects };
+        // Hide draft chapters on public student view
+        state.curriculum = {
+          subjects: state.cms.subjects.map((s) => ({
+            ...s,
+            chapters: (s.chapters || []).filter((c) => c.status !== 'draft')
+          }))
+        };
       } else {
         const response = await fetch('content/curriculum.json');
         if (!response.ok) throw new Error(`HTTP ${response.status}`);

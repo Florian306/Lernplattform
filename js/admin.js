@@ -440,8 +440,15 @@
 
         const title = document.createElement('span');
         title.textContent = chapter.title;
+        title.style.flex = '1';
 
         btn.append(num, title);
+        if (chapter.status === 'draft') {
+          const dBadge = document.createElement('span');
+          dBadge.className = 'picker-draft-pill';
+          dBadge.textContent = 'Entwurf';
+          btn.appendChild(dBadge);
+        }
         btn.addEventListener('click', () => openLessonInEditor(chapter.id));
         dom.lessonList.appendChild(btn);
       });
@@ -502,7 +509,99 @@
     dom.edTitle.value = lesson.title || '';
 
     renderLessonPicker();
+    updateLessonStatusUI();
     renderEditorLevel();
+  }
+
+  function updateLessonStatusUI() {
+    const meta = findChapterMeta(state.selectedLessonId);
+    const isDraft = Boolean(meta && meta.chapter.status === 'draft');
+    const badge = document.getElementById('lesson-status-badge');
+    const toggleDraftBtn = document.getElementById('toggle-draft-btn');
+    if (badge) {
+      badge.textContent = isDraft ? '● Entwurf' : '● Veröffentlicht';
+      badge.className = `status-badge ${isDraft ? 'is-draft' : 'is-published'}`;
+    }
+    if (dom.saveLessonBtn) {
+      dom.saveLessonBtn.textContent = isDraft ? 'Veröffentlichen' : 'Aktualisieren';
+    }
+    if (toggleDraftBtn) {
+      toggleDraftBtn.hidden = isDraft;
+    }
+  }
+
+  // WordPress-style Block List View (Outline Navigator with Drag & Drop)
+  const collapsedBlocksSet = new Set();
+  function renderBlockOutline(blocks, typeLabels) {
+    const outlineEl = document.getElementById('admin-block-outline');
+    const countEl = document.getElementById('outline-count-badge');
+    if (countEl) countEl.textContent = String(blocks.length);
+    if (!outlineEl) return;
+
+    outlineEl.innerHTML = '';
+    if (blocks.length === 0) {
+      const empty = document.createElement('p');
+      empty.style.cssText = 'font-size:0.8rem;color:#64748B;padding:0.5rem 0.25rem;margin:0;';
+      empty.textContent = 'Noch keine Blöcke in dieser Niveaustufe.';
+      outlineEl.appendChild(empty);
+      return;
+    }
+
+    let dragIdx = null;
+    blocks.forEach((block, index) => {
+      const item = document.createElement('div');
+      item.className = 'outline-item';
+      item.draggable = true;
+
+      const modDef = window.KompendiumBlocks && window.KompendiumBlocks[block.type];
+      const typeName = (modDef && modDef.label) || (typeLabels && typeLabels[block.type]) || block.type;
+      const previewRaw = block.title || block.text || block.term || block.station || '';
+      const preview = String(previewRaw).replace(/<[^>]+>/g, '').trim().slice(0, 32);
+
+      item.innerHTML =
+        `<span class="outline-drag" title="Ziehen zum Umsortieren">⋮⋮</span>` +
+        `<span class="outline-info">` +
+        `<strong class="outline-type">${index + 1}. ${typeName}</strong>` +
+        (preview ? `<span class="outline-preview">${preview}</span>` : '') +
+        `</span>`;
+
+      item.addEventListener('click', () => {
+        const targetCard = dom.blocksContainer.querySelector(`.wp-block[data-block-index="${index}"]`);
+        if (targetCard) {
+          targetCard.classList.remove('is-collapsed');
+          targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          targetCard.classList.add('is-outline-highlight');
+          setTimeout(() => targetCard.classList.remove('is-outline-highlight'), 1100);
+        }
+      });
+
+      item.addEventListener('dragstart', () => {
+        dragIdx = index;
+        item.classList.add('is-dragging');
+      });
+      item.addEventListener('dragend', () => {
+        item.classList.remove('is-dragging');
+        outlineEl.querySelectorAll('.is-dragover').forEach((el) => el.classList.remove('is-dragover'));
+        dragIdx = null;
+      });
+      item.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (dragIdx !== null && dragIdx !== index) item.classList.add('is-dragover');
+      });
+      item.addEventListener('dragleave', () => item.classList.remove('is-dragover'));
+      item.addEventListener('drop', (e) => {
+        e.preventDefault();
+        item.classList.remove('is-dragover');
+        if (dragIdx === null || dragIdx === index) return;
+        const [moved] = blocks.splice(dragIdx, 1);
+        blocks.splice(index, 0, moved);
+        dragIdx = null;
+        renderBlocks(blocks);
+        scheduleAutoSave();
+      });
+
+      outlineEl.appendChild(item);
+    });
   }
 
   function renderEditorLevel() {
@@ -664,12 +763,15 @@
     };
 
     let draggedIndex = null;
+    renderBlockOutline(blocks, typeLabels);
 
     const textBlockTypes = new Set(['heading', 'paragraph', 'callout', 'divider']);
 
     blocks.forEach((block, index) => {
       const card = document.createElement('div');
       card.className = textBlockTypes.has(block.type) ? 'wp-block' : 'wp-block is-widget-block';
+      card.dataset.blockIndex = String(index);
+      if (collapsedBlocksSet.has(block)) card.classList.add('is-collapsed');
       card.draggable = true;
 
       card.addEventListener('dragstart', (e) => {
@@ -704,6 +806,19 @@
       handle.className = 'wp-drag-handle';
       handle.title = 'Block ziehen zum Umsortieren';
 
+      const collapseBtn = document.createElement('button');
+      collapseBtn.type = 'button';
+      collapseBtn.className = 'block-collapse-btn';
+      collapseBtn.title = 'Block ein-/ausklappen';
+      collapseBtn.textContent = card.classList.contains('is-collapsed') ? '▸' : '▾';
+      collapseBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isNowCollapsed = card.classList.toggle('is-collapsed');
+        collapseBtn.textContent = isNowCollapsed ? '▸' : '▾';
+        if (isNowCollapsed) collapsedBlocksSet.add(block);
+        else collapsedBlocksSet.delete(block);
+      });
+
       const dots = document.createElement('span');
       dots.className = 'wp-drag-dots';
       dots.textContent = '⋮⋮';
@@ -712,6 +827,7 @@
       label.className = 'block-type-label';
       const modDef = window.KompendiumBlocks && window.KompendiumBlocks[block.type];
       label.textContent = (modDef && modDef.label) || typeLabels[block.type] || block.type;
+      handle.appendChild(collapseBtn);
 
       handle.append(dots, label);
       header.appendChild(handle);
@@ -3130,9 +3246,11 @@
       currentMeta.chapter.title = newTitle;
       currentMeta.chapter.points = newPoints;
       currentMeta.chapter.file = `cms://${lessonId}`;
+      currentMeta.chapter.status = 'published';
     }
 
-    saveCms(`"${newTitle}" gespeichert`);
+    saveCms(`"${newTitle}" veröffentlicht`);
+    updateLessonStatusUI();
     renderLessonPicker();
     renderSubjects();
   }
@@ -3287,6 +3405,7 @@
         id,
         number: num,
         title: 'Neue Lerneinheit',
+        status: 'draft',
         file: `cms://${id}`,
         points: 10
       });
@@ -3631,6 +3750,57 @@
       renderH5PModules();
       dom.saveStatus.textContent = 'Auf Standard zurückgesetzt';
     });
+
+    // WordPress picker mode tabs (Lerneinheiten vs. Block Outline)
+    const tabLessons = document.getElementById('picker-tab-lessons');
+    const tabOutline = document.getElementById('picker-tab-outline');
+    const paneLessons = document.getElementById('picker-pane-lessons');
+    const paneOutline = document.getElementById('picker-pane-outline');
+    if (tabLessons && tabOutline && paneLessons && paneOutline) {
+      tabLessons.addEventListener('click', () => {
+        tabLessons.classList.add('is-active');
+        tabOutline.classList.remove('is-active');
+        paneLessons.hidden = false;
+        paneOutline.hidden = true;
+      });
+      tabOutline.addEventListener('click', () => {
+        tabOutline.classList.add('is-active');
+        tabLessons.classList.remove('is-active');
+        paneOutline.hidden = false;
+        paneLessons.hidden = true;
+      });
+    }
+
+    // Revert lesson to draft
+    const toggleDraftBtn = document.getElementById('toggle-draft-btn');
+    if (toggleDraftBtn) {
+      toggleDraftBtn.addEventListener('click', () => {
+        const meta = findChapterMeta(state.selectedLessonId);
+        if (!meta) return;
+        meta.chapter.status = 'draft';
+        saveCms(`"${meta.chapter.title}" als Entwurf gespeichert`);
+        updateLessonStatusUI();
+        renderLessonPicker();
+      });
+    }
+
+    // Collapse / expand all blocks in current level
+    const collapseAllBtn = document.getElementById('collapse-all-blocks-btn');
+    if (collapseAllBtn) {
+      let allCollapsed = false;
+      collapseAllBtn.addEventListener('click', () => {
+        const lesson = state.cms.lessons[state.selectedLessonId];
+        const blocks = lesson && lesson.levels && lesson.levels[state.activeLevel] && lesson.levels[state.activeLevel].blocks;
+        if (!Array.isArray(blocks)) return;
+        allCollapsed = !allCollapsed;
+        blocks.forEach((b) => {
+          if (allCollapsed) collapsedBlocksSet.add(b);
+          else collapsedBlocksSet.delete(b);
+        });
+        collapseAllBtn.textContent = allCollapsed ? '⊞ Alle aufklappen' : '⊟ Alle einklappen';
+        renderBlocks(blocks);
+      });
+    }
 
     renderSubjects();
     renderLessonPicker();
