@@ -887,6 +887,23 @@
       });
       controls.appendChild(tintBar);
 
+      // Universal size & alignment controls for every block (like Paragraph)
+      const blkSizeSel = document.createElement('select');
+      blkSizeSel.title = 'Textgröße';
+      blkSizeSel.style.cssText = 'height:24px;padding:0 4px;font-size:0.72rem;border:1px solid #DCE3EC;border-radius:5px;background:#FFFFFF;color:#334155;';
+      blkSizeSel.innerHTML = '<option value="">Größe: Normal</option><option value="sm">Klein</option><option value="lg">Groß</option>';
+      blkSizeSel.value = block.size || '';
+      blkSizeSel.addEventListener('change', (e) => { block.size = e.target.value; scheduleAutoSave(); });
+
+      const blkAlignSel = document.createElement('select');
+      blkAlignSel.title = 'Ausrichtung';
+      blkAlignSel.style.cssText = 'height:24px;padding:0 4px;font-size:0.72rem;border:1px solid #DCE3EC;border-radius:5px;background:#FFFFFF;color:#334155;';
+      blkAlignSel.innerHTML = '<option value="left">Links</option><option value="center">Zentriert</option>';
+      blkAlignSel.value = block.align || 'left';
+      blkAlignSel.addEventListener('change', (e) => { block.align = e.target.value; scheduleAutoSave(); });
+
+      controls.append(blkSizeSel, blkAlignSel);
+
       const upBtn = document.createElement('button');
       upBtn.type = 'button';
       upBtn.className = 'block-ctrl-btn';
@@ -1070,15 +1087,46 @@
         });
         card.appendChild(richEl);
       } else if (block.type === 'callout') {
-        const ta = document.createElement('textarea');
-        ta.className = 'wp-inline-callout';
-        ta.value = block.text || '';
-        ta.placeholder = 'Merksatz oder wichtigen Hinweis schreiben …';
-        ta.addEventListener('input', (e) => {
-          block.text = e.target.value;
+        const cBar = document.createElement('div');
+        cBar.className = 'wp-doc-meta';
+        cBar.style.marginBottom = '0.45rem';
+        const cRich = document.createElement('div');
+        cRich.className = 'wp-inline-callout wp-richtext';
+        cRich.contentEditable = 'true';
+        cRich.style.minHeight = '52px';
+        cRich.style.outline = 'none';
+        if (block.html) cRich.innerHTML = block.html;
+        else cRich.textContent = block.text || '';
+
+        const makeCFmt = (label, cmd, title, css) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'block-ctrl-btn';
+          b.textContent = label;
+          b.title = title;
+          if (css) b.style.cssText = css;
+          b.addEventListener('mousedown', (e) => e.preventDefault());
+          b.addEventListener('click', () => {
+            cRich.focus();
+            document.execCommand(cmd, false, null);
+            block.html = cRich.innerHTML;
+            block.text = cRich.textContent || '';
+            scheduleAutoSave();
+          });
+          return b;
+        };
+        cBar.append(
+          makeCFmt('B', 'bold', 'Fett', 'font-weight:700;'),
+          makeCFmt('I', 'italic', 'Kursiv', 'font-style:italic;'),
+          makeCFmt('U', 'underline', 'Unterstrichen', 'text-decoration:underline;'),
+          makeCFmt('S', 'strikeThrough', 'Durchgestrichen', 'text-decoration:line-through;')
+        );
+        cRich.addEventListener('input', () => {
+          block.html = cRich.innerHTML;
+          block.text = cRich.textContent || '';
           scheduleAutoSave();
         });
-        card.appendChild(ta);
+        card.append(cBar, cRich);
       } else if (block.type === 'objectives') {
         card.appendChild(
           createInputField(
@@ -3095,29 +3143,37 @@
   function updateDidacticBar(blocks) {
     if (!dom.edDidacticBar) return;
     const count = blocks.length;
-    const hasExercise = blocks.some(
-      (b) =>
-        b.type === 'h5p' ||
-        b.type === 'graph_quiz' ||
-        b.type === 'image_labels' ||
-        b.type === 'chem_balance' ||
-        b.type === 'calc_quiz' ||
-        b.type === 'text_analysis' ||
-        b.type === 'ortho_quiz' ||
-        b.type === 'wortfeld' ||
-        b.type === 'feldermodell' ||
-        b.type === 'sentence_transform' ||
-        b.type === 'value_table_quiz' ||
-        b.type === 'equation_steps' ||
-        b.type === 'fraction_quiz' ||
-        b.type === 'prob_tree_quiz' ||
-        (window.KompendiumBlocks && window.KompendiumBlocks[b.type] && window.KompendiumBlocks[b.type].isExercise)
-    );
+    const isInteractiveBlock = (b) =>
+      b.type === 'h5p' ||
+      b.type === 'graph_quiz' ||
+      b.type === 'image_labels' ||
+      b.type === 'chem_balance' ||
+      b.type === 'calc_quiz' ||
+      b.type === 'text_analysis' ||
+      b.type === 'ortho_quiz' ||
+      b.type === 'wortfeld' ||
+      b.type === 'feldermodell' ||
+      b.type === 'sentence_transform' ||
+      b.type === 'value_table_quiz' ||
+      b.type === 'equation_steps' ||
+      b.type === 'fraction_quiz' ||
+      b.type === 'prob_tree_quiz' ||
+      b.type === 'plotter' ||
+      (window.KompendiumBlocks && window.KompendiumBlocks[b.type] && window.KompendiumBlocks[b.type].isExercise);
+
+    const mediaTypes = new Set(['image', 'video', 'chart', 'mermaid', 'three3d', 'audio', 'table', 'formula', 'geometry']);
+    const hasExercise = blocks.some(isInteractiveBlock);
     const textAll = blocks
-      .map((b) => [b.text, b.itemsText, b.left, b.right, b.code].filter(Boolean).join(' '))
+      .map((b) =>
+        [b.text, b.html ? String(b.html).replace(/<[^>]+>/g, ' ') : '', b.itemsText, b.points, b.formulas, b.tableText, b.left, b.right, b.code, b.prompt, b.question, b.title]
+          .filter(Boolean)
+          .join(' ')
+      )
       .join(' ');
     const words = textAll.trim().split(/\s+/).filter(Boolean).length;
-    const mins = Math.max(1, Math.round(words / 200));
+    const interactiveMins = blocks.filter(isInteractiveBlock).length * 1.5;
+    const mediaMins = blocks.filter((b) => mediaTypes.has(b.type)).length * 0.5;
+    const mins = Math.max(1, Math.round(words / 180 + interactiveMins + mediaMins));
 
     dom.edDidacticBar.innerHTML = '';
     const left = document.createElement('span');
