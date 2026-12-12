@@ -641,10 +641,28 @@
     if (dom.edLevelLabel) {
       dom.edLevelLabel.value = levelData.label || defaultLabels[state.activeLevel] || '';
     }
+    const isLevelVisible = levelData.enabled !== false;
     if (dom.edLevelEnabled) {
-      dom.edLevelEnabled.checked = levelData.enabled !== false;
+      dom.edLevelEnabled.checked = isLevelVisible;
     }
     dom.edSummary.value = levelData.summary || '';
+    dom.edSummary.hidden = !isLevelVisible;
+    dom.blocksContainer.hidden = !isLevelVisible;
+    const inserterWrap = document.querySelector('.wp-inserter-wrap');
+    if (inserterWrap) inserterWrap.hidden = !isLevelVisible;
+
+    let disabledNotice = document.getElementById('level-disabled-notice');
+    if (!disabledNotice) {
+      disabledNotice = document.createElement('div');
+      disabledNotice.id = 'level-disabled-notice';
+      disabledNotice.style.cssText =
+        'margin:1rem 0;padding:1rem 1.2rem;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:10px;font-size:0.86rem;color:#64748B;text-align:center;';
+      disabledNotice.textContent =
+        'Diese Niveaustufe ist ausgeblendet und wird Schülern nicht angezeigt. Aktiviere oben „Niveaustufe anzeigen“, um sie zu bearbeiten.';
+      dom.blocksContainer.parentNode.insertBefore(disabledNotice, dom.blocksContainer);
+    }
+    disabledNotice.hidden = isLevelVisible;
+
     renderBlocks(levelData.blocks);
   }
 
