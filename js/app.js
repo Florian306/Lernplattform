@@ -877,7 +877,7 @@
           .filter(Boolean)
           .forEach((l) => {
             const li = document.createElement('li');
-            li.textContent = l;
+            li.innerHTML = l;
             ul.appendChild(li);
           });
         box.append(title, ul);
@@ -986,7 +986,7 @@
           .filter(Boolean)
           .forEach((line) => {
             const li = document.createElement('li');
-            li.textContent = line;
+            li.innerHTML = line;
             listEl.appendChild(li);
           });
         wrapper.appendChild(listEl);
@@ -3889,7 +3889,7 @@
       ul.className = 'cheatsheet-list';
       points.forEach((p) => {
         const li = document.createElement('li');
-        li.textContent = p;
+        li.innerHTML = p;
         ul.appendChild(li);
       });
       body.appendChild(ul);

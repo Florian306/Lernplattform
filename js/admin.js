@@ -3365,13 +3365,75 @@
     wrap.className = 'form-field';
     const label = document.createElement('label');
     label.textContent = labelText;
+
     const ta = document.createElement('textarea');
     ta.value = value;
     ta.addEventListener('input', (e) => {
       onChange(e.target.value);
       scheduleAutoSave();
     });
-    wrap.append(label, ta);
+
+    const isRawCode = /code|mermaid|csv|daten|json|latex/i.test(labelText || '');
+    if (!isRawCode) {
+      const bar = document.createElement('div');
+      bar.className = 'wp-doc-meta';
+      bar.style.cssText = 'margin-bottom:0.4rem;flex-wrap:wrap;';
+
+      const wrapSelection = (before, after) => {
+        const s = ta.selectionStart;
+        const e = ta.selectionEnd;
+        const sel = ta.value.slice(s, e) || 'Text';
+        ta.value = ta.value.slice(0, s) + before + sel + after + ta.value.slice(e);
+        ta.focus();
+        ta.setSelectionRange(s + before.length, s + before.length + sel.length);
+        onChange(ta.value);
+        scheduleAutoSave();
+      };
+
+      const makeBtn = (txt, before, after, title, css) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'block-ctrl-btn';
+        b.textContent = txt;
+        b.title = title;
+        if (css) b.style.cssText = css;
+        b.addEventListener('mousedown', (ev) => ev.preventDefault());
+        b.addEventListener('click', () => wrapSelection(before, after));
+        return b;
+      };
+
+      const fontSel = document.createElement('select');
+      [
+        { label: 'Schrift (Auswahl)', val: '' },
+        { label: 'Georgia (Lehrbuch)', val: 'Georgia' },
+        { label: 'Sans-Serif', val: 'Segoe UI' },
+        { label: 'Palatino (Buch)', val: 'Palatino Linotype' },
+        { label: 'Trebuchet', val: 'Trebuchet MS' },
+        { label: 'Monospace', val: 'Consolas' }
+      ].forEach((fc) => {
+        const opt = document.createElement('option');
+        opt.value = fc.val;
+        opt.textContent = fc.label;
+        if (fc.val) opt.style.fontFamily = fc.val;
+        fontSel.appendChild(opt);
+      });
+      fontSel.addEventListener('change', (ev) => {
+        if (!ev.target.value) return;
+        wrapSelection(`<span style="font-family:${ev.target.value}">`, '</span>');
+        ev.target.value = '';
+      });
+
+      bar.append(
+        makeBtn('B', '<b>', '</b>', 'Fett', 'font-weight:700;'),
+        makeBtn('I', '<i>', '</i>', 'Kursiv', 'font-style:italic;'),
+        makeBtn('U', '<u>', '</u>', 'Unterstrichen', 'text-decoration:underline;'),
+        makeBtn('S', '<s>', '</s>', 'Durchgestrichen', 'text-decoration:line-through;'),
+        fontSel
+      );
+      wrap.append(label, bar, ta);
+    } else {
+      wrap.append(label, ta);
+    }
     return wrap;
   }
 
