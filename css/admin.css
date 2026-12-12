@@ -1640,3 +1640,19 @@
   box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.32) !important;
   border-color: #1D4ED8 !important;
 }
+
+/* Keep inline formatting toolbar selects compact in one horizontal row */
+.form-field .wp-doc-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.form-field .wp-doc-meta select {
+  width: auto !important;
+  min-width: 0;
+  flex: 0 0 auto;
+  padding: 0.28rem 0.55rem;
+  font-size: 0.8rem;
+}
