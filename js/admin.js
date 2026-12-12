@@ -853,8 +853,39 @@
       handle.append(dots, label);
       header.appendChild(handle);
 
+      if (block.bgColor) card.classList.add(`block-tint-${block.bgColor}`);
+
       const controls = document.createElement('div');
       controls.className = 'block-controls';
+
+      // Curated Notion-style subtle background tint dots
+      const tintBar = document.createElement('div');
+      tintBar.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin-right:4px;padding-right:6px;border-right:1px solid #E2E8F0;';
+      const tints = [
+        { id: '', label: 'Standard', hex: '#FFFFFF', border: '#CBD5E1' },
+        { id: 'blue', label: 'Blau', hex: '#DBEAFE', border: '#60A5FA' },
+        { id: 'green', label: 'Grün', hex: '#D1FAE5', border: '#34D399' },
+        { id: 'amber', label: 'Bernstein', hex: '#FEF3C7', border: '#FBBF24' },
+        { id: 'rose', label: 'Rose', hex: '#FFE4E6', border: '#FB7185' },
+        { id: 'slate', label: 'Schiefer', hex: '#E2E8F0', border: '#94A3B8' }
+      ];
+      tints.forEach((t) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.title = `Hintergrund: ${t.label}`;
+        const active = (block.bgColor || '') === t.id;
+        dot.style.cssText =
+          `width:13px;height:13px;padding:0;border-radius:999px;background:${t.hex};border:1.5px solid ${active ? '#1D4ED8' : t.border};cursor:pointer;` +
+          (active ? 'box-shadow:0 0 0 2px rgba(29,78,216,0.22);' : '');
+        dot.addEventListener('click', (e) => {
+          e.stopPropagation();
+          block.bgColor = t.id;
+          renderBlocks(blocks);
+          scheduleAutoSave();
+        });
+        tintBar.appendChild(dot);
+      });
+      controls.appendChild(tintBar);
 
       const upBtn = document.createElement('button');
       upBtn.type = 'button';

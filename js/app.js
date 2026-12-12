@@ -1128,6 +1128,10 @@
 
         wrapper.appendChild(box);
       }
+
+      if (block.bgColor && wrapper.lastElementChild) {
+        wrapper.lastElementChild.classList.add(`block-tint-${block.bgColor}`);
+      }
     });
 
     dom.lessonBody.appendChild(wrapper);

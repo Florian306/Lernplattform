@@ -955,3 +955,39 @@ input[type="range"] {
 [hidden] {
   display: none !important;
 }
+
+/* Curated Notion-style subtle block background tints */
+.block-tint-blue {
+  background: #EFF6FF !important;
+  border-color: #BFDBFE !important;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+}
+
+.block-tint-green {
+  background: #ECFDF5 !important;
+  border-color: #A7F3D0 !important;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+}
+
+.block-tint-amber {
+  background: #FFFBEB !important;
+  border-color: #FDE68A !important;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+}
+
+.block-tint-rose {
+  background: #FFF1F2 !important;
+  border-color: #FECDD3 !important;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+}
+
+.block-tint-slate {
+  background: #F1F5F9 !important;
+  border-color: #CBD5E1 !important;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+}
