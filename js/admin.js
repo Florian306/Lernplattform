@@ -484,9 +484,21 @@
     return lesson;
   }
 
-  function openLessonInEditor(lessonId) {
+  function syncAdminHash(blockIndex) {
+    if (!state.selectedLessonId) return;
+    const lvl = state.activeLevel || 'basis';
+    const nextHash =
+      typeof blockIndex === 'number' && !isNaN(blockIndex)
+        ? `#lektion/${encodeURIComponent(state.selectedLessonId)}/${encodeURIComponent(lvl)}/${blockIndex}`
+        : `#lektion/${encodeURIComponent(state.selectedLessonId)}/${encodeURIComponent(lvl)}`;
+    if (window.location.hash !== nextHash) {
+      history.replaceState(null, '', nextHash);
+    }
+  }
+
+  function openLessonInEditor(lessonId, keepLevel) {
     state.selectedLessonId = lessonId;
-    state.activeLevel = 'basis';
+    if (!keepLevel) state.activeLevel = 'basis';
 
     const meta = findChapterMeta(lessonId);
     const lesson = ensureLessonObject(lessonId);
@@ -511,6 +523,7 @@
     renderLessonPicker();
     updateLessonStatusUI();
     renderEditorLevel();
+    syncAdminHash();
   }
 
   function updateLessonStatusUI() {
@@ -566,6 +579,7 @@
         `</span>`;
 
       item.addEventListener('click', () => {
+        syncAdminHash(index);
         const targetCard = dom.blocksContainer.querySelector(`.wp-block[data-block-index="${index}"]`);
         if (targetCard) {
           targetCard.classList.remove('is-collapsed');
@@ -792,6 +806,8 @@
       const card = document.createElement('div');
       card.className = textBlockTypes.has(block.type) ? 'wp-block' : 'wp-block is-widget-block';
       card.dataset.blockIndex = String(index);
+      card.addEventListener('focusin', () => syncAdminHash(index));
+      card.addEventListener('click', () => syncAdminHash(index));
       if (collapsedBlocksSet.has(block)) card.classList.add('is-collapsed');
       card.draggable = true;
 
@@ -4033,6 +4049,30 @@
     renderSubjects();
     renderLessonPicker();
     renderH5PModules();
+
+    // Restore active lesson, level and block position from URL hash on reload
+    const hash = window.location.hash || '';
+    const m = hash.match(/^#lektion\/([^/]+)(?:\/([^/]+))?(?:\/(\d+))?/);
+    if (m) {
+      const lessonId = decodeURIComponent(m[1]);
+      const lvl = m[2] ? decodeURIComponent(m[2]) : 'basis';
+      const blkIdx = m[3] !== undefined ? parseInt(m[3], 10) : null;
+      if (findChapterMeta(lessonId)) {
+        switchTab('lessons');
+        state.activeLevel = ['basis', 'anwendung', 'vertiefung'].includes(lvl) ? lvl : 'basis';
+        openLessonInEditor(lessonId, true);
+        if (blkIdx !== null && !isNaN(blkIdx)) {
+          setTimeout(() => {
+            const targetCard = dom.blocksContainer.querySelector(`.wp-block[data-block-index="${blkIdx}"]`);
+            if (targetCard) {
+              targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              targetCard.classList.add('is-outline-highlight');
+              setTimeout(() => targetCard.classList.remove('is-outline-highlight'), 1100);
+            }
+          }, 80);
+        }
+      }
+    }
   }
 
   init();
