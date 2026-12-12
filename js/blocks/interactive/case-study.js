@@ -96,6 +96,22 @@
         block.startSceneId = def.startSceneId;
       }
 
+      const topActions = document.createElement('div');
+      topActions.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.65rem;';
+      const emptyBtn = document.createElement('button');
+      emptyBtn.type = 'button';
+      emptyBtn.className = 'inserter-btn';
+      emptyBtn.textContent = '✨ Leerer Fall (ohne Vorlage starten)';
+      emptyBtn.addEventListener('click', () => {
+        const s1Id = makeId();
+        block.startSceneId = s1Id;
+        block.scenes = [{ id: s1Id, title: 'Szene 1', outcome: 'step', text: '', reflection: '', choices: [{ label: '', nextId: '' }] }];
+        helpers.renderBlocks();
+        helpers.scheduleAutoSave();
+      });
+      topActions.appendChild(emptyBtn);
+      card.appendChild(topActions);
+
       card.appendChild(helpers.createInputField('Titel des Fallbeispiels', block.title || '', (v) => (block.title = v)));
 
       // Start scene selector
@@ -144,28 +160,40 @@
         scBox.appendChild(scHead);
 
         const topRow = document.createElement('div');
-        topRow.className = 'pair-editor-row';
-        topRow.style.gridTemplateColumns = '2fr 1fr';
+        topRow.style.cssText = 'display:flex;flex-direction:column;gap:0.5rem;margin-bottom:0.55rem;';
         topRow.appendChild(helpers.createInputField('Szenen-Titel', scene.title || '', (v) => (scene.title = v)));
 
-        const oWrap = document.createElement('div');
-        oWrap.className = 'form-field';
-        const oLbl = document.createElement('label');
-        oLbl.textContent = 'Szenen-Typ';
-        const oSel = document.createElement('select');
-        oSel.innerHTML =
-          '<option value="step">Zwischenschritt (weiter)</option>' +
-          '<option value="success">Ende: Optimal gelöst 🟢</option>' +
-          '<option value="warning">Ende: Riskant / Umweg 🟡</option>' +
-          '<option value="danger">Ende: Kritischer Fehler 🔴</option>';
-        oSel.value = scene.outcome || 'step';
-        oSel.addEventListener('change', () => {
-          scene.outcome = oSel.value;
-          helpers.renderBlocks();
-          helpers.scheduleAutoSave();
+        // Modern clickable pill selector for scene type (no boring dropdown!)
+        const typeRow = document.createElement('div');
+        typeRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center;';
+        const typeLbl = document.createElement('span');
+        typeLbl.style.cssText = 'font-size:0.76rem;font-weight:600;color:#64748B;margin-right:0.25rem;';
+        typeLbl.textContent = 'Typ:';
+        typeRow.appendChild(typeLbl);
+
+        [
+          { id: 'step', label: '→ Weiterführen', bg: '#EFF6FF', border: '#93C5FD', color: '#1E40AF' },
+          { id: 'success', label: '🟢 Ende: Optimal', bg: '#ECFDF5', border: '#6EE7B7', color: '#15803D' },
+          { id: 'warning', label: '🟡 Ende: Riskant', bg: '#FFFBEB', border: '#FCD34D', color: '#B45309' },
+          { id: 'danger', label: '🔴 Ende: Kritisch', bg: '#FEF2F2', border: '#FCA5A5', color: '#B91C1C' }
+        ].forEach((opt) => {
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          const isAct = (scene.outcome || 'step') === opt.id;
+          pill.style.cssText =
+            `padding:0.26rem 0.65rem;border-radius:999px;font-size:0.76rem;font-weight:600;cursor:pointer;transition:all 0.12s;` +
+            (isAct
+              ? `background:${opt.bg};border:1.5px solid ${opt.border};color:${opt.color};`
+              : 'background:#FFFFFF;border:1px solid #DCE3EC;color:#475569;');
+          pill.textContent = opt.label;
+          pill.addEventListener('click', () => {
+            scene.outcome = opt.id;
+            helpers.renderBlocks();
+            helpers.scheduleAutoSave();
+          });
+          typeRow.appendChild(pill);
         });
-        oWrap.append(oLbl, oSel);
-        topRow.appendChild(oWrap);
+        topRow.appendChild(typeRow);
         scBox.appendChild(topRow);
 
         scBox.appendChild(helpers.createTextareaField('Situationsbeschreibung', scene.text || '', (v) => (scene.text = v)));
@@ -184,7 +212,7 @@
 
           scene.choices.forEach((ch, cIdx) => {
             const chRow = document.createElement('div');
-            chRow.style.cssText = 'display:grid;grid-template-columns:1fr 220px auto;gap:0.5rem;align-items:center;margin-bottom:0.5rem;';
+            chRow.style.cssText = 'display:grid;grid-template-columns:1fr 200px auto auto;gap:0.45rem;align-items:center;margin-bottom:0.5rem;';
 
             const chInp = document.createElement('input');
             chInp.type = 'text';
@@ -204,6 +232,27 @@
             nextSel.value = ch.nextId || block.scenes[0].id;
             nextSel.addEventListener('change', () => { ch.nextId = nextSel.value; helpers.scheduleAutoSave(); });
 
+            const newTargetBtn = document.createElement('button');
+            newTargetBtn.type = 'button';
+            newTargetBtn.className = 'inserter-btn';
+            newTargetBtn.style.cssText = 'padding:0.38rem 0.55rem;font-size:0.74rem;white-space:nowrap;';
+            newTargetBtn.title = 'Neue Folge-Szene anlegen und direkt mit dieser Option verknüpfen';
+            newTargetBtn.textContent = '+ Folge-Szene';
+            newTargetBtn.addEventListener('click', () => {
+              const newId = makeId();
+              block.scenes.push({
+                id: newId,
+                title: ch.label ? ch.label.slice(0, 28) : `Szene ${block.scenes.length + 1}`,
+                outcome: 'step',
+                text: '',
+                reflection: '',
+                choices: []
+              });
+              ch.nextId = newId;
+              helpers.renderBlocks();
+              helpers.scheduleAutoSave();
+            });
+
             const delChBtn = document.createElement('button');
             delChBtn.type = 'button';
             delChBtn.className = 'block-ctrl-btn';
@@ -216,7 +265,7 @@
               helpers.scheduleAutoSave();
             });
 
-            chRow.append(chInp, nextSel, delChBtn);
+            chRow.append(chInp, nextSel, newTargetBtn, delChBtn);
             chWrap.appendChild(chRow);
           });
 
