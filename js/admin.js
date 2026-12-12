@@ -633,6 +633,23 @@
       };
     }
 
+    // Lesson-wide toggle for showing/hiding level tabs (Basis/Anwendung/Vertiefung)
+    const allLevelsOff =
+      lesson.levels &&
+      ['basis', 'anwendung', 'vertiefung'].every((k) => lesson.levels[k] && lesson.levels[k].enabled === false);
+    const useLevels = lesson.useLevels !== undefined ? lesson.useLevels : !allLevelsOff;
+    if (!useLevels) {
+      state.activeLevel = 'basis';
+    }
+
+    if (dom.edLevelTabs) dom.edLevelTabs.hidden = !useLevels;
+    const labelWrap = document.getElementById('ed-level-label-wrap');
+    if (labelWrap) labelWrap.hidden = !useLevels;
+
+    if (dom.edLevelEnabled) {
+      dom.edLevelEnabled.checked = useLevels;
+    }
+
     const levelData = lesson.levels[state.activeLevel];
     if (!Array.isArray(levelData.blocks)) {
       levelData.blocks = convertSectionsToBlocks(levelData);
@@ -641,27 +658,13 @@
     if (dom.edLevelLabel) {
       dom.edLevelLabel.value = levelData.label || defaultLabels[state.activeLevel] || '';
     }
-    const isLevelVisible = levelData.enabled !== false;
-    if (dom.edLevelEnabled) {
-      dom.edLevelEnabled.checked = isLevelVisible;
-    }
     dom.edSummary.value = levelData.summary || '';
-    dom.edSummary.hidden = !isLevelVisible;
-    dom.blocksContainer.hidden = !isLevelVisible;
+    dom.edSummary.hidden = false;
+    dom.blocksContainer.hidden = false;
     const inserterWrap = document.querySelector('.wp-inserter-wrap');
-    if (inserterWrap) inserterWrap.hidden = !isLevelVisible;
-
-    let disabledNotice = document.getElementById('level-disabled-notice');
-    if (!disabledNotice) {
-      disabledNotice = document.createElement('div');
-      disabledNotice.id = 'level-disabled-notice';
-      disabledNotice.style.cssText =
-        'margin:1rem 0;padding:1rem 1.2rem;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:10px;font-size:0.86rem;color:#64748B;text-align:center;';
-      disabledNotice.textContent =
-        'Diese Niveaustufe ist ausgeblendet und wird Schülern nicht angezeigt. Aktiviere oben „Niveaustufe anzeigen“, um sie zu bearbeiten.';
-      dom.blocksContainer.parentNode.insertBefore(disabledNotice, dom.blocksContainer);
-    }
-    disabledNotice.hidden = isLevelVisible;
+    if (inserterWrap) inserterWrap.hidden = false;
+    const oldNotice = document.getElementById('level-disabled-notice');
+    if (oldNotice) oldNotice.hidden = true;
 
     renderBlocks(levelData.blocks);
   }
@@ -3589,8 +3592,15 @@
     if (dom.edLevelEnabled) {
       dom.edLevelEnabled.addEventListener('change', (e) => {
         const lesson = state.cms.lessons[state.selectedLessonId];
-        if (!lesson || !lesson.levels[state.activeLevel]) return;
-        lesson.levels[state.activeLevel].enabled = e.target.checked;
+        if (!lesson) return;
+        lesson.useLevels = e.target.checked;
+        if (lesson.useLevels) {
+          ['basis', 'anwendung', 'vertiefung'].forEach((k) => {
+            if (lesson.levels[k]) lesson.levels[k].enabled = true;
+          });
+        } else {
+          state.activeLevel = 'basis';
+        }
         renderEditorLevel();
         scheduleAutoSave();
       });

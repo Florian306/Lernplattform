@@ -639,6 +639,11 @@
   }
 
   function renderLevelTabs() {
+    if (state.activeLesson && state.activeLesson.useLevels === false) {
+      state.activeLevel = 'basis';
+      dom.levelTabs.hidden = true;
+      return;
+    }
     const defaultLabels = {
       basis: 'Basis / Einstieg',
       anwendung: 'Anwendung',
