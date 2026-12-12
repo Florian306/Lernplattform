@@ -890,7 +890,8 @@
         term.textContent = `Definition · ${block.term || ''}`;
         const text = document.createElement('p');
         text.className = 'definition-text';
-        text.textContent = block.text || '';
+        if (block.html) text.innerHTML = block.html;
+        else text.textContent = block.text || '';
         div.append(term, text);
         wrapper.appendChild(div);
       } else if (block.type === 'example') {
@@ -901,13 +902,15 @@
         lbl.textContent = block.title || 'Beispiel';
         const text = document.createElement('p');
         text.className = 'example-text';
-        text.textContent = block.text || '';
+        if (block.html) text.innerHTML = block.html;
+        else text.textContent = block.text || '';
         div.append(lbl, text);
         wrapper.appendChild(div);
-      } else if (block.type === 'quote' && block.text) {
+      } else if (block.type === 'quote' && (block.html || block.text)) {
         const bq = document.createElement('blockquote');
         bq.className = 'quote-block';
-        bq.textContent = block.text;
+        if (block.html) bq.innerHTML = block.html;
+        else bq.textContent = block.text;
         if (block.author) {
           const cite = document.createElement('cite');
           cite.className = 'quote-author';
@@ -948,10 +951,12 @@
         grid.className = 'columns-block';
         const colL = document.createElement('div');
         colL.className = 'columns-col';
-        colL.textContent = block.left || '';
+        if (block.leftHtml) colL.innerHTML = block.leftHtml;
+        else colL.textContent = block.left || '';
         const colR = document.createElement('div');
         colR.className = 'columns-col';
-        colR.textContent = block.right || '';
+        if (block.rightHtml) colR.innerHTML = block.rightHtml;
+        else colR.textContent = block.right || '';
         grid.append(colL, colR);
         wrapper.appendChild(grid);
       } else if (block.type === 'video' && block.src) {

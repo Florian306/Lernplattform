@@ -1087,46 +1087,7 @@
         });
         card.appendChild(richEl);
       } else if (block.type === 'callout') {
-        const cBar = document.createElement('div');
-        cBar.className = 'wp-doc-meta';
-        cBar.style.marginBottom = '0.45rem';
-        const cRich = document.createElement('div');
-        cRich.className = 'wp-inline-callout wp-richtext';
-        cRich.contentEditable = 'true';
-        cRich.style.minHeight = '52px';
-        cRich.style.outline = 'none';
-        if (block.html) cRich.innerHTML = block.html;
-        else cRich.textContent = block.text || '';
-
-        const makeCFmt = (label, cmd, title, css) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'block-ctrl-btn';
-          b.textContent = label;
-          b.title = title;
-          if (css) b.style.cssText = css;
-          b.addEventListener('mousedown', (e) => e.preventDefault());
-          b.addEventListener('click', () => {
-            cRich.focus();
-            document.execCommand(cmd, false, null);
-            block.html = cRich.innerHTML;
-            block.text = cRich.textContent || '';
-            scheduleAutoSave();
-          });
-          return b;
-        };
-        cBar.append(
-          makeCFmt('B', 'bold', 'Fett', 'font-weight:700;'),
-          makeCFmt('I', 'italic', 'Kursiv', 'font-style:italic;'),
-          makeCFmt('U', 'underline', 'Unterstrichen', 'text-decoration:underline;'),
-          makeCFmt('S', 'strikeThrough', 'Durchgestrichen', 'text-decoration:line-through;')
-        );
-        cRich.addEventListener('input', () => {
-          block.html = cRich.innerHTML;
-          block.text = cRich.textContent || '';
-          scheduleAutoSave();
-        });
-        card.append(cBar, cRich);
+        card.appendChild(createRichTextField('Merksatz / Hinweis', block, 'html', 'text'));
       } else if (block.type === 'objectives') {
         card.appendChild(
           createInputField(
@@ -1403,19 +1364,19 @@
         card.appendChild(createInputField('Optionaler Tipp', block.tip || '', (v) => (block.tip = v)));
       } else if (block.type === 'definition') {
         card.appendChild(createInputField('Begriff', block.term || '', (v) => (block.term = v), 'z. B. Steigung'));
-        card.appendChild(createTextareaField('Definition', block.text || '', (v) => (block.text = v)));
+        card.appendChild(createRichTextField('Definition', block, 'html', 'text'));
       } else if (block.type === 'example') {
         card.appendChild(createInputField('Beispiel-Titel', block.title || '', (v) => (block.title = v), 'z. B. Rechenbeispiel'));
-        card.appendChild(createTextareaField('Beispiel-Inhalt (unterstützt $...$ LaTeX)', block.text || '', (v) => (block.text = v)));
+        card.appendChild(createRichTextField('Beispiel-Inhalt (unterstützt $...$ LaTeX)', block, 'html', 'text'));
       } else if (block.type === 'quote') {
-        card.appendChild(createTextareaField('Zitat', block.text || '', (v) => (block.text = v)));
+        card.appendChild(createRichTextField('Zitat', block, 'html', 'text'));
         card.appendChild(createInputField('Quelle / Autor', block.author || '', (v) => (block.author = v)));
       } else if (block.type === 'code') {
         card.appendChild(createInputField('Sprache', block.lang || '', (v) => (block.lang = v), 'z. B. Python, JavaScript, SQL'));
         card.appendChild(createTextareaField('Code', block.code || '', (v) => (block.code = v)));
       } else if (block.type === 'columns') {
-        card.appendChild(createTextareaField('Linke Spalte', block.left || '', (v) => (block.left = v)));
-        card.appendChild(createTextareaField('Rechte Spalte', block.right || '', (v) => (block.right = v)));
+        card.appendChild(createRichTextField('Linke Spalte', block, 'leftHtml', 'left'));
+        card.appendChild(createRichTextField('Rechte Spalte', block, 'rightHtml', 'right'));
       } else if (block.type === 'video') {
         card.appendChild(createInputField('Video-URL (MP4/WebM)', block.src || '', (v) => (block.src = v), 'assets/video.mp4'));
         card.appendChild(createInputField('Bildunterschrift', block.caption || '', (v) => (block.caption = v)));
@@ -3306,6 +3267,96 @@
       scheduleAutoSave();
     });
     wrap.append(label, input);
+    return wrap;
+  }
+
+  function createRichTextField(labelText, block, htmlKey, textKey) {
+    const wrap = document.createElement('div');
+    wrap.className = 'form-field';
+    if (labelText) {
+      const lbl = document.createElement('label');
+      lbl.textContent = labelText;
+      wrap.appendChild(lbl);
+    }
+
+    const bar = document.createElement('div');
+    bar.className = 'wp-doc-meta';
+    bar.style.cssText = 'margin-bottom:0.45rem;flex-wrap:wrap;';
+
+    const editor = document.createElement('div');
+    editor.className = 'wp-inline-paragraph wp-richtext';
+    editor.contentEditable = 'true';
+    editor.style.cssText = 'min-height:68px;padding:0.55rem 0.75rem;border:1px solid #DCE3EC;border-radius:8px;background:#FFFFFF;outline:none;';
+    if (block[htmlKey]) editor.innerHTML = block[htmlKey];
+    else editor.textContent = block[textKey] || '';
+
+    const sync = () => {
+      block[htmlKey] = editor.innerHTML;
+      block[textKey] = editor.textContent || '';
+      scheduleAutoSave();
+    };
+
+    const makeFmt = (label, cmd, title, css) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'block-ctrl-btn';
+      b.textContent = label;
+      b.title = title;
+      if (css) b.style.cssText = css;
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => {
+        editor.focus();
+        document.execCommand(cmd, false, null);
+        sync();
+      });
+      return b;
+    };
+
+    const fontSel = document.createElement('select');
+    [
+      { label: 'Schrift (Auswahl)', val: '' },
+      { label: 'Georgia (Lehrbuch)', val: 'Georgia' },
+      { label: 'Sans-Serif', val: 'Segoe UI' },
+      { label: 'Palatino (Buch)', val: 'Palatino Linotype' },
+      { label: 'Trebuchet', val: 'Trebuchet MS' },
+      { label: 'Monospace', val: 'Consolas' }
+    ].forEach((fc) => {
+      const opt = document.createElement('option');
+      opt.value = fc.val;
+      opt.textContent = fc.label;
+      if (fc.val) opt.style.fontFamily = fc.val;
+      fontSel.appendChild(opt);
+    });
+    fontSel.addEventListener('change', (e) => {
+      if (!e.target.value) return;
+      editor.focus();
+      document.execCommand('fontName', false, e.target.value);
+      e.target.value = '';
+      sync();
+    });
+
+    const sizeSel = document.createElement('select');
+    sizeSel.innerHTML = '<option value="">Größe: Normal</option><option value="sm">Klein</option><option value="lg">Groß</option>';
+    sizeSel.value = block.size || '';
+    sizeSel.addEventListener('change', (e) => { block.size = e.target.value; scheduleAutoSave(); });
+
+    const alignSel = document.createElement('select');
+    alignSel.innerHTML = '<option value="left">Links</option><option value="center">Zentriert</option>';
+    alignSel.value = block.align || 'left';
+    alignSel.addEventListener('change', (e) => { block.align = e.target.value; scheduleAutoSave(); });
+
+    bar.append(
+      makeFmt('B', 'bold', 'Fett', 'font-weight:700;'),
+      makeFmt('I', 'italic', 'Kursiv', 'font-style:italic;'),
+      makeFmt('U', 'underline', 'Unterstrichen', 'text-decoration:underline;'),
+      makeFmt('S', 'strikeThrough', 'Durchgestrichen', 'text-decoration:line-through;'),
+      fontSel,
+      sizeSel,
+      alignSel
+    );
+
+    editor.addEventListener('input', sync);
+    wrap.append(bar, editor);
     return wrap;
   }
 
