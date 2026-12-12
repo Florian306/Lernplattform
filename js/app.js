@@ -123,7 +123,66 @@
       renderHome();
     }
 
+    if (cleanEarned > 0) {
+      updateBlockGates();
+    }
+
     return { delta, best: Math.max(prevBest, cleanEarned), max };
+  }
+
+  function isGateUnlocked(blockKey) {
+    if (!blockKey) return true;
+    const score = Number(state.progress.blockScores && state.progress.blockScores[blockKey]) || 0;
+    const manual = Boolean(state.progress.unlockedGates && state.progress.unlockedGates[blockKey]);
+    return score > 0 || manual;
+  }
+
+  function updateBlockGates() {
+    const wrapper = dom.lessonBody && dom.lessonBody.querySelector('.lesson-blocks-wrapper');
+    if (!wrapper) return;
+    wrapper.querySelectorAll('.block-gate-banner').forEach((el) => el.remove());
+
+    const children = Array.from(wrapper.children);
+    let locked = false;
+
+    children.forEach((el) => {
+      if (locked) {
+        el.hidden = true;
+        return;
+      }
+      el.hidden = false;
+
+      if (el.dataset.gateNext === '1') {
+        const key = el.dataset.blockKey;
+        if (!isGateUnlocked(key)) {
+          locked = true;
+          const isEx = el.dataset.isExercise === '1';
+          const banner = document.createElement('div');
+          banner.className = 'block-gate-banner';
+          if (isEx) {
+            banner.innerHTML =
+              '<span class="block-gate-icon">🔒</span>' +
+              '<span><strong>Nächster Abschnitt gesperrt:</strong> Löse zuerst diese Aufgabe, um weiterzumachen.</span>';
+          } else {
+            const msg = document.createElement('span');
+            msg.innerHTML = '<span class="block-gate-icon">🔒</span> <strong>Bereit für den nächsten Schritt?</strong>';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-primary';
+            btn.style.cssText = 'padding:0.42rem 0.9rem;font-size:0.84rem;';
+            btn.textContent = '✓ Gelesen & weiter →';
+            btn.addEventListener('click', () => {
+              if (!state.progress.unlockedGates) state.progress.unlockedGates = {};
+              state.progress.unlockedGates[key] = true;
+              saveProgress();
+              updateBlockGates();
+            });
+            banner.append(msg, btn);
+          }
+          el.insertAdjacentElement('afterend', banner);
+        }
+      }
+    });
   }
 
   function completeLesson(lessonId, points) {
@@ -1139,6 +1198,27 @@
 
       const lastEl = wrapper.lastElementChild;
       if (lastEl) {
+        lastEl.dataset.blockKey = blockKey;
+        if (block.gateNext) {
+          lastEl.dataset.gateNext = '1';
+          const isEx =
+            block.type === 'h5p' ||
+            block.type === 'graph_quiz' ||
+            block.type === 'image_labels' ||
+            block.type === 'chem_balance' ||
+            block.type === 'calc_quiz' ||
+            block.type === 'text_analysis' ||
+            block.type === 'ortho_quiz' ||
+            block.type === 'wortfeld' ||
+            block.type === 'feldermodell' ||
+            block.type === 'sentence_transform' ||
+            block.type === 'value_table_quiz' ||
+            block.type === 'equation_steps' ||
+            block.type === 'fraction_quiz' ||
+            block.type === 'prob_tree_quiz' ||
+            (window.KompendiumBlocks && window.KompendiumBlocks[block.type] && window.KompendiumBlocks[block.type].isExercise);
+          if (isEx) lastEl.dataset.isExercise = '1';
+        }
         if (block.bgColor) lastEl.classList.add(`block-tint-${block.bgColor}`);
         if (block.size === 'sm') lastEl.style.fontSize = '0.9rem';
         else if (block.size === 'lg') lastEl.style.fontSize = '1.12rem';
@@ -1146,7 +1226,9 @@
       }
     });
 
+    wrapper.classList.add('lesson-blocks-wrapper');
     dom.lessonBody.appendChild(wrapper);
+    updateBlockGates();
   }
 
   function awardActiveLesson() {

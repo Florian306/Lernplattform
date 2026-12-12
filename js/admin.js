@@ -574,7 +574,7 @@
       item.innerHTML =
         `<span class="outline-drag" title="Ziehen zum Umsortieren">⋮⋮</span>` +
         `<span class="outline-info">` +
-        `<strong class="outline-type">${index + 1}. ${typeName}</strong>` +
+        `<strong class="outline-type">${index + 1}. ${typeName}${block.gateNext ? ' 🔒' : ''}</strong>` +
         (preview ? `<span class="outline-preview">${preview}</span>` : '') +
         `</span>`;
 
@@ -918,7 +918,22 @@
       blkAlignSel.value = block.align || 'left';
       blkAlignSel.addEventListener('change', (e) => { block.align = e.target.value; scheduleAutoSave(); });
 
-      controls.append(blkSizeSel, blkAlignSel);
+      const gateBtn = document.createElement('button');
+      gateBtn.type = 'button';
+      gateBtn.className = 'block-ctrl-btn';
+      gateBtn.title = 'Nachfolgende Blöcke erst freischalten, wenn dieser Block gelöst/bestätigt wurde';
+      gateBtn.textContent = block.gateNext ? '🔒 Sperrt' : '🔓';
+      if (block.gateNext) {
+        gateBtn.style.cssText = 'background:#FFFBEB;border-color:#FCD34D;color:#B45309;font-weight:700;padding:0 6px;width:auto;';
+      }
+      gateBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        block.gateNext = !block.gateNext;
+        renderBlocks(blocks);
+        scheduleAutoSave();
+      });
+
+      controls.append(blkSizeSel, blkAlignSel, gateBtn);
 
       const upBtn = document.createElement('button');
       upBtn.type = 'button';

@@ -991,3 +991,23 @@ input[type="range"] {
   border-radius: 12px;
   padding: 1rem 1.2rem;
 }
+
+/* Progressive Block Gate Banner */
+.block-gate-banner {
+  margin: 1.4rem 0;
+  padding: 0.95rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  background: #FFFBEB;
+  border: 1px dashed #F59E0B;
+  border-radius: 12px;
+  color: #92400E;
+  font-size: 0.88rem;
+}
+
+.block-gate-icon {
+  margin-right: 0.35rem;
+}
