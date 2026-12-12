@@ -184,15 +184,17 @@
 
           scene.choices.forEach((ch, cIdx) => {
             const chRow = document.createElement('div');
-            chRow.style.cssText = 'display:grid;grid-template-columns:1fr 190px auto;gap:0.4rem;align-items:center;margin-bottom:0.4rem;';
+            chRow.style.cssText = 'display:grid;grid-template-columns:1fr 220px auto;gap:0.5rem;align-items:center;margin-bottom:0.5rem;';
 
             const chInp = document.createElement('input');
             chInp.type = 'text';
             chInp.value = ch.label || '';
             chInp.placeholder = 'Handlungsoption eingeben …';
+            chInp.style.cssText = 'width:100%;padding:0.48rem 0.72rem;background:#FFFFFF;border:1px solid #DCE3EC;border-radius:8px;font-family:var(--font-ui);font-size:0.85rem;color:#0F172A;';
             chInp.addEventListener('input', () => { ch.label = chInp.value; helpers.scheduleAutoSave(); });
 
             const nextSel = document.createElement('select');
+            nextSel.style.cssText = 'width:100%;padding:0.48rem 0.65rem;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;font-family:var(--font-ui);font-size:0.82rem;font-weight:600;color:#1E40AF;cursor:pointer;';
             block.scenes.forEach((targetSc, tIdx) => {
               const opt = document.createElement('option');
               opt.value = targetSc.id;
@@ -205,6 +207,7 @@
             const delChBtn = document.createElement('button');
             delChBtn.type = 'button';
             delChBtn.className = 'block-ctrl-btn';
+            delChBtn.style.cssText = 'width:32px;height:32px;border-radius:8px;color:#B91C1C;';
             delChBtn.textContent = '×';
             delChBtn.title = 'Option entfernen';
             delChBtn.addEventListener('click', () => {
