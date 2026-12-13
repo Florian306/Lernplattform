@@ -1306,8 +1306,8 @@
         if (isSingle) chk.name = radioName;
 
         const fbNote = document.createElement('div');
+        fbNote.className = 'ix-option-feedback';
         fbNote.hidden = true;
-        fbNote.style.cssText = 'margin:0.3rem 0 0.35rem 0.25rem;padding:0.45rem 0.75rem;border-radius:8px;font-size:0.84rem;line-height:1.45;';
 
         inputs.push({ chk, label, fbNote, feedback: (opt.feedback || '').trim(), correct: Boolean(opt.correct) });
         label.append(chk, document.createTextNode(opt.text || ''));
@@ -1320,11 +1320,11 @@
       actions.className = 'ix-actions';
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'btn-secondary';
+      btn.className = 'btn-primary';
       btn.textContent = 'Überprüfen';
       const resetBtn = document.createElement('button');
       resetBtn.type = 'button';
-      resetBtn.className = 'sidebar-toggle';
+      resetBtn.className = 'btn-secondary';
       resetBtn.textContent = 'Zurücksetzen';
       resetBtn.hidden = true;
       const fb = document.createElement('span');
@@ -1335,14 +1335,13 @@
         inputs.forEach((item) => {
           item.label.classList.remove('is-correct', 'is-wrong');
           item.fbNote.hidden = true;
+          item.fbNote.className = 'ix-option-feedback';
           if (item.chk.checked) {
             item.label.classList.add(item.correct ? 'is-correct' : 'is-wrong');
             if (item.feedback) {
               item.fbNote.hidden = false;
-              item.fbNote.style.background = item.correct ? '#ECFDF5' : '#EFF6FF';
-              item.fbNote.style.border = item.correct ? '1px solid #BBF7D0' : '1px solid #BFDBFE';
-              item.fbNote.style.color = item.correct ? '#15803D' : '#1E40AF';
-              item.fbNote.textContent = `ℹ ${item.feedback}`;
+              item.fbNote.classList.add(item.correct ? 'is-correct' : 'is-tip');
+              item.fbNote.innerHTML = `<span class="ix-fb-icon">${item.correct ? '✓' : 'i'}</span><span>${renderRichMarkdown(item.feedback)}</span>`;
             }
           }
         });
