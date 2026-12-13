@@ -164,13 +164,15 @@
               '<span class="block-gate-icon">🔒</span>' +
               '<span><strong>Nächster Abschnitt gesperrt:</strong> Löse zuerst diese Aufgabe, um weiterzumachen.</span>';
           } else {
+            banner.classList.add('is-read-step');
             const msg = document.createElement('span');
-            msg.innerHTML = '<span class="block-gate-icon">🔒</span> <strong>Bereit für den nächsten Schritt?</strong>';
+            msg.style.color = '#475569';
+            msg.textContent = 'Abschnitt gelesen?';
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'btn-primary';
-            btn.style.cssText = 'padding:0.42rem 0.9rem;font-size:0.84rem;';
-            btn.textContent = '✓ Gelesen & weiter →';
+            btn.style.cssText = 'padding:0.46rem 1.05rem;font-size:0.85rem;';
+            btn.textContent = 'Weiter zum nächsten Abschnitt →';
             btn.addEventListener('click', () => {
               if (!state.progress.unlockedGates) state.progress.unlockedGates = {};
               state.progress.unlockedGates[key] = true;
@@ -674,8 +676,9 @@
 
         if (isLessonCompleted(chapter.id)) {
           const doneSpan = document.createElement('span');
-          doneSpan.className = 'nav-chapter-meta';
-          doneSpan.textContent = 'Erledigt';
+          doneSpan.className = 'nav-chapter-meta nav-chapter-done';
+          doneSpan.title = 'Abgeschlossen';
+          doneSpan.textContent = '✓';
           btn.appendChild(doneSpan);
         } else if (isLocked) {
           const lockSpan = document.createElement('span');

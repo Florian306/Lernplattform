@@ -1068,3 +1068,52 @@ input[type="range"] {
   background: #DCFCE7;
   color: #15803D;
 }
+
+/* Calm read-step gate, compact sidebar checkmark & unified lesson tool strip */
+.block-gate-banner.is-read-step {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  color: #475569;
+  justify-content: space-between;
+}
+
+.nav-chapter-done {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #ECFDF5;
+  color: #15803D;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.lesson-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 9px;
+}
+
+.lesson-tools .tool-btn,
+.lesson-tools button {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 6px !important;
+  padding: 0.3rem 0.55rem !important;
+  font-size: 0.78rem !important;
+  color: #475569 !important;
+}
+
+.lesson-tools .tool-btn:hover,
+.lesson-tools button:hover {
+  background: #FFFFFF !important;
+  color: #1D4ED8 !important;
+}
