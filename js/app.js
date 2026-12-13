@@ -2438,10 +2438,10 @@
           }
         });
         const id = `mmd-${Math.random().toString(36).slice(2, 9)}`;
-        // Prevent Mermaid v11 "Unsupported markdown: list" on any numbered/bulleted label text
+        // Prevent Mermaid v11 "Unsupported markdown: list" using non-breaking space after number/dot
         const safeCode = String(block.code || '')
-          .replace(/(\d+)\.\s+/g, '$1) ')
-          .replace(/([\[({"`]|<br\s*\/?>|\n)\s*[-*]\s+/gi, '$1• ');
+          .replace(/(\d+)\.\s+/g, '$1.\u00A0')
+          .replace(/([\[({"`]|<br\s*\/?>|\n)\s*[-*]\s+/gi, '$1•\u00A0');
         const { svg } = await window.mermaid.render(id, safeCode);
         target.innerHTML = svg;
         const svgEl = target.querySelector('svg');
