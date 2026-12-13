@@ -1117,3 +1117,39 @@ input[type="range"] {
   background: #FFFFFF !important;
   color: #1D4ED8 !important;
 }
+
+/* Harmonize inner badge & left accent border when a block uses a custom tint */
+.block-tint-blue { border-left-color: #1D4ED8 !important; }
+.block-tint-blue .example-label,
+.block-tint-blue .definition-term {
+  background: #DBEAFE !important;
+  color: #1E40AF !important;
+}
+
+.block-tint-green { border-left-color: #0D9488 !important; }
+.block-tint-green .example-label,
+.block-tint-green .definition-term {
+  background: #D1FAE5 !important;
+  color: #0F766E !important;
+}
+
+.block-tint-amber { border-left-color: #D97706 !important; }
+.block-tint-amber .example-label,
+.block-tint-amber .definition-term {
+  background: #FEF3C7 !important;
+  color: #B45309 !important;
+}
+
+.block-tint-rose { border-left-color: #E11D48 !important; }
+.block-tint-rose .example-label,
+.block-tint-rose .definition-term {
+  background: #FFE4E6 !important;
+  color: #BE123C !important;
+}
+
+.block-tint-slate { border-left-color: #475569 !important; }
+.block-tint-slate .example-label,
+.block-tint-slate .definition-term {
+  background: #E2E8F0 !important;
+  color: #334155 !important;
+}
