@@ -1210,3 +1210,25 @@ input[type="range"] {
   font-size: 12px !important;
   color: #334155 !important;
 }
+
+/* Clean modern spacing & accent markers for lesson lists (especially with background tints) */
+ul.lesson-list,
+ol.lesson-list {
+  padding-left: 2.25rem !important;
+  margin: 1.25rem 0;
+}
+
+.lesson-list li {
+  margin-bottom: 0.65rem;
+  line-height: 1.65;
+  color: #1E293B;
+}
+
+.lesson-list li:last-child {
+  margin-bottom: 0;
+}
+
+.lesson-list li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
