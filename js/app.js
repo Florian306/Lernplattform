@@ -935,7 +935,7 @@
   }
 
   function sanitizeInlineHtml(html) {
-    const allowed = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'FONT', 'SPAN', 'MARK', 'BR', 'SUB', 'SUP']);
+    const allowed = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'FONT', 'SPAN', 'MARK', 'BR', 'SUB', 'SUP', 'DIV', 'P']);
     const tpl = document.createElement('template');
     tpl.innerHTML = html;
 

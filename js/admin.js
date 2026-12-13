@@ -1048,7 +1048,7 @@
         if (block.html) {
           richEl.innerHTML = block.html;
         } else {
-          richEl.textContent = block.text || '';
+          richEl.innerHTML = markdownLightToHtml(block.text || '');
         }
 
         const makeFmtBtn = (label, cmd, title, styleCss) => {
@@ -3414,6 +3414,20 @@
     return wrap;
   }
 
+  function markdownLightToHtml(raw) {
+    if (!raw) return '';
+    let s = String(raw)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/__(.+?)__/g, '<u>$1</u>');
+    s = s.replace(/~~(.+?)~~/g, '<s>$1</s>');
+    s = s.replace(/\*(.+?)\*/g, '<em>$1</em>');
+    s = s.replace(/\n/g, '<br>');
+    return s;
+  }
+
   function createRichTextField(labelText, block, htmlKey, textKey) {
     const wrap = document.createElement('div');
     wrap.className = 'form-field';
@@ -3432,7 +3446,7 @@
     editor.contentEditable = 'true';
     editor.style.cssText = 'min-height:68px;padding:0.55rem 0.75rem;border:1px solid #DCE3EC;border-radius:8px;background:#FFFFFF;outline:none;';
     if (block[htmlKey]) editor.innerHTML = block[htmlKey];
-    else editor.textContent = block[textKey] || '';
+    else editor.innerHTML = markdownLightToHtml(block[textKey] || '');
 
     const sync = () => {
       block[htmlKey] = editor.innerHTML;
