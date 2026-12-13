@@ -1656,3 +1656,9 @@
   padding: 0.28rem 0.55rem;
   font-size: 0.8rem;
 }
+
+/* 4-column grid for MC/SC option row (checkbox, input, blue info button, delete) */
+.mc-editor-row {
+  grid-template-columns: auto 1fr auto auto !important;
+  align-items: center;
+}
