@@ -1692,3 +1692,30 @@
   text-decoration: none;
   line-height: 1;
 }
+
+/* Sticky admin navigation, lesson/block picker & document action bar while scrolling */
+.admin-sidebar {
+  position: sticky;
+  top: var(--header-height, 58px);
+  height: calc(100vh - var(--header-height, 58px));
+  overflow-y: auto;
+}
+
+.editor-workspace {
+  align-items: flex-start;
+}
+
+.lesson-picker {
+  position: sticky;
+  top: calc(var(--header-height, 58px) + 14px);
+  align-self: start;
+}
+
+.wp-doc-bar {
+  position: sticky;
+  top: calc(var(--header-height, 58px) + 10px);
+  z-index: 15;
+  background: rgba(248, 250, 252, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
