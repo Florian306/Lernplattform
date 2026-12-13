@@ -3569,7 +3569,10 @@
     try {
       let remoteCms = null;
       try {
-        const apiRes = await fetch('/api/cms');
+        const hdrs = {};
+        const tok = localStorage.getItem('kompendium_admin_token') || '';
+        if (tok) hdrs.Authorization = `Bearer ${tok}`;
+        const apiRes = await fetch('/api/cms', { headers: hdrs });
         if (apiRes.ok) {
           const json = await apiRes.json();
           if (json && json.ok && json.data && Array.isArray(json.data.subjects)) {

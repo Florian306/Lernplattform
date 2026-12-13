@@ -78,7 +78,7 @@ export async function onRequestGet({ request, env }) {
   try {
     const [lessRes, lvlRes, blkRes] = await env.DB.batch([
       env.DB.prepare(
-        'SELECT l.id, l.subject_id, l.section, l.chapter_number, l.title, l.points, l.status, l.use_levels, s.title AS subject_title FROM lessons l LEFT JOIN subjects s ON s.id = l.subject_id WHERE l.id = ?'
+        "SELECT l.id, l.subject_id, l.section, l.chapter_number, l.title, l.points, l.status, l.use_levels, s.title AS subject_title FROM lessons l LEFT JOIN subjects s ON s.id = l.subject_id WHERE l.id = ? AND l.status != 'draft'"
       ).bind(id),
       env.DB.prepare('SELECT level_key, label, summary, enabled FROM lesson_levels WHERE lesson_id = ?').bind(id),
       env.DB.prepare(

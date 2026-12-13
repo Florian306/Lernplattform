@@ -289,9 +289,16 @@ async function readRelationalCms(db) {
   };
 }
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ request, env }) {
   if (!env.DB) {
     return Response.json({ ok: false, reason: 'no_db_binding' }, { status: 200 });
+  }
+
+  let isAdmin = true;
+  if (env.ADMIN_PASSWORD) {
+    const authHeader = request.headers.get('Authorization') || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+    isAdmin = Boolean(token && token === env.ADMIN_PASSWORD);
   }
 
   try {
@@ -321,8 +328,29 @@ export async function onRequestGet({ env }) {
       return Response.json({ ok: true, data: null }, { status: 200 });
     }
 
+    // Strip draft lessons server-side if caller is not authenticated as admin
+    let outData = result.data;
+    if (!isAdmin && outData && Array.isArray(outData.subjects)) {
+      const draftIds = new Set();
+      const filteredSubjects = outData.subjects.map((s) => ({
+        ...s,
+        chapters: (s.chapters || []).filter((c) => {
+          if (c.status === 'draft') {
+            draftIds.add(c.id);
+            return false;
+          }
+          return true;
+        })
+      }));
+      const filteredLessons = {};
+      Object.keys(outData.lessons || {}).forEach((id) => {
+        if (!draftIds.has(id)) filteredLessons[id] = outData.lessons[id];
+      });
+      outData = { ...outData, subjects: filteredSubjects, lessons: filteredLessons };
+    }
+
     return Response.json(
-      { ok: true, data: result.data, updatedAt: result.updatedAt },
+      { ok: true, data: outData, updatedAt: result.updatedAt },
       { status: 200 }
     );
   } catch (err) {
