@@ -308,6 +308,7 @@ export async function onRequestGet({ env }) {
           const parsed = JSON.parse(legacy.payload);
           if (parsed && Array.isArray(parsed.subjects) && parsed.subjects.length > 0) {
             await writeRelationalCms(env.DB, parsed, legacy.updated_at || new Date().toISOString());
+            await env.DB.prepare('DROP TABLE IF EXISTS cms_state').run();
             result = await readRelationalCms(env.DB);
           }
         }

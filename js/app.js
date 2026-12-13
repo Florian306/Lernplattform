@@ -5109,10 +5109,22 @@
 
   async function loadLesson(filePath, initialLevel) {
     try {
-      if (filePath.startsWith('cms://') && state.cms && state.cms.lessons) {
+      if (filePath.startsWith('cms://')) {
         const id = filePath.replace('cms://', '');
-        const cmsLesson = state.cms.lessons[id];
-        if (!cmsLesson) throw new Error('Lektion nicht im lokalen Speicher gefunden');
+        if (!state.cms) state.cms = { subjects: [], lessons: {} };
+        if (!state.cms.lessons) state.cms.lessons = {};
+        let cmsLesson = state.cms.lessons[id];
+        if (!cmsLesson) {
+          const res = await fetch(`/api/lesson?id=${encodeURIComponent(id)}`);
+          if (res.ok) {
+            const json = await res.json();
+            if (json && json.ok && json.data) {
+              cmsLesson = json.data;
+              state.cms.lessons[id] = cmsLesson;
+            }
+          }
+        }
+        if (!cmsLesson) throw new Error('Lektion nicht gefunden');
         state.activeLesson = cmsLesson;
       } else {
         const response = await fetch(filePath);
@@ -5294,13 +5306,23 @@
     registerH5PxAPIHook();
 
     try {
-      // Try Cloudflare D1 API first so all visitors get shared admin content
+      // Fast path: load lightweight curriculum first (blocks are lazy-loaded per lesson via /api/lesson)
       try {
-        const apiRes = await fetch('/api/cms');
-        if (apiRes.ok) {
-          const json = await apiRes.json();
-          if (json && json.ok && json.data && Array.isArray(json.data.subjects)) {
-            state.cms = json.data;
+        const curRes = await fetch('/api/curriculum');
+        if (curRes.ok) {
+          const curJson = await curRes.json();
+          if (curJson && curJson.ok && curJson.data && Array.isArray(curJson.data.subjects)) {
+            state.cms = { subjects: curJson.data.subjects, lessons: (state.cms && state.cms.lessons) || {} };
+          }
+        }
+        // Fallback to /api/cms (triggers one-time auto-migration if legacy cms_state exists)
+        if (!state.cms || !Array.isArray(state.cms.subjects) || state.cms.subjects.length === 0) {
+          const apiRes = await fetch('/api/cms');
+          if (apiRes.ok) {
+            const json = await apiRes.json();
+            if (json && json.ok && json.data && Array.isArray(json.data.subjects)) {
+              state.cms = json.data;
+            }
           }
         }
       } catch {
