@@ -76,7 +76,7 @@ async function ensureSchema(db) {
       'CREATE TABLE IF NOT EXISTS subjects (id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT DEFAULT "", sort_order INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)'
     ),
     db.prepare(
-      'CREATE TABLE IF NOT EXISTS lessons (id TEXT PRIMARY KEY, subject_id TEXT NOT NULL, section TEXT DEFAULT "", chapter_number TEXT DEFAULT "", title TEXT NOT NULL, points INTEGER NOT NULL DEFAULT 10, status TEXT NOT NULL DEFAULT "published", use_levels INTEGER NOT NULL DEFAULT 1, sort_order INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)'
+      'CREATE TABLE IF NOT EXISTS lessons (id TEXT PRIMARY KEY, subject_id TEXT NOT NULL, section TEXT DEFAULT "", chapter_number TEXT DEFAULT "", title TEXT NOT NULL, points INTEGER NOT NULL DEFAULT 10, status TEXT NOT NULL DEFAULT "published", locked INTEGER NOT NULL DEFAULT 0, use_levels INTEGER NOT NULL DEFAULT 1, sort_order INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)'
     ),
     db.prepare(
       'CREATE TABLE IF NOT EXISTS lesson_levels (lesson_id TEXT NOT NULL, level_key TEXT NOT NULL, label TEXT DEFAULT "", summary TEXT DEFAULT "", enabled INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (lesson_id, level_key))'
@@ -88,6 +88,10 @@ async function ensureSchema(db) {
       'CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)'
     )
   ]);
+  // Add locked column on existing D1 tables if missing
+  try {
+    await db.prepare('ALTER TABLE lessons ADD COLUMN locked INTEGER NOT NULL DEFAULT 0').run();
+  } catch (_) { /* column already exists */ }
 }
 
 async function writeRelationalCms(db, body, now) {
@@ -113,11 +117,12 @@ async function writeRelationalCms(db, body, now) {
       const lessonObj = lessonsMap[ch.id] || {};
       const useLevels = lessonObj.useLevels === false ? 0 : 1;
       const status = ch.status === 'draft' ? 'draft' : 'published';
+      const locked = ch.locked ? 1 : 0;
 
       stmts.push(
         db
           .prepare(
-            'INSERT INTO lessons (id, subject_id, section, chapter_number, title, points, status, use_levels, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO lessons (id, subject_id, section, chapter_number, title, points, status, locked, use_levels, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
           )
           .bind(
             ch.id,
@@ -127,6 +132,7 @@ async function writeRelationalCms(db, body, now) {
             ch.title || lessonObj.title || '',
             Number(ch.points ?? lessonObj.points ?? 10),
             status,
+            locked,
             useLevels,
             cIdx,
             now
@@ -193,7 +199,7 @@ async function writeRelationalCms(db, body, now) {
 async function readRelationalCms(db) {
   const [subjRes, lessRes, lvlRes, blkRes, setRes] = await db.batch([
     db.prepare('SELECT id, title, description, sort_order, updated_at FROM subjects ORDER BY sort_order ASC'),
-    db.prepare('SELECT id, subject_id, section, chapter_number, title, points, status, use_levels, sort_order FROM lessons ORDER BY sort_order ASC'),
+    db.prepare('SELECT id, subject_id, section, chapter_number, title, points, status, locked, use_levels, sort_order FROM lessons ORDER BY sort_order ASC'),
     db.prepare('SELECT lesson_id, level_key, label, summary, enabled FROM lesson_levels'),
     db.prepare('SELECT lesson_id, level_key, sort_order, type, bg_color, size, align, gate_next, content_json FROM lesson_blocks ORDER BY sort_order ASC'),
     db.prepare('SELECT key, value, updated_at FROM app_settings')
@@ -220,6 +226,7 @@ async function readRelationalCms(db) {
         title: l.title,
         points: l.points,
         status: l.status || 'published',
+        locked: l.locked === 1,
         file: `cms://${l.id}`
       });
     }

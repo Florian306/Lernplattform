@@ -10,7 +10,7 @@ export async function onRequestGet({ env }) {
     const [subjRes, lessRes] = await env.DB.batch([
       env.DB.prepare('SELECT id, title, description, sort_order FROM subjects ORDER BY sort_order ASC'),
       env.DB.prepare(
-        "SELECT id, subject_id, section, chapter_number, title, points, status, sort_order FROM lessons WHERE status != 'draft' ORDER BY sort_order ASC"
+        "SELECT id, subject_id, section, chapter_number, title, points, status, locked, sort_order FROM lessons WHERE status != 'draft' ORDER BY sort_order ASC"
       )
     ]);
 
@@ -36,6 +36,7 @@ export async function onRequestGet({ env }) {
           title: l.title,
           points: l.points,
           status: l.status || 'published',
+          locked: l.locked === 1,
           file: `cms://${l.id}`
         });
       }
