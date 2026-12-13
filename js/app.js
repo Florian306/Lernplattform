@@ -2465,7 +2465,9 @@
             if (bigSvg) {
               bigSvg.style.display = 'block';
               bigSvg.style.margin = '0 auto';
-              bigSvg.style.minWidth = 'min(780px, 85vw)';
+              bigSvg.style.width = 'auto';
+              bigSvg.style.maxWidth = '88vw';
+              bigSvg.style.maxHeight = '80vh';
               bigSvg.style.height = 'auto';
             }
             const closeBtn = document.createElement('button');
