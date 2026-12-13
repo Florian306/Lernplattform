@@ -1153,3 +1153,12 @@ input[type="range"] {
   background: #E2E8F0 !important;
   color: #334155 !important;
 }
+
+/* Guarantee identical pixel-exact full width across all lesson blocks */
+.lesson-blocks-wrapper > * {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
