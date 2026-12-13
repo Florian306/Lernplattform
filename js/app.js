@@ -635,6 +635,41 @@
     });
   }
 
+  function formatChapterLabel(ch) {
+    const num = (ch && ch.number ? String(ch.number).trim() : '');
+    const title = (ch && ch.title ? String(ch.title).trim() : '');
+    if (!num) return title;
+    if (title.startsWith(num)) return title;
+    return `${num} ${title}`;
+  }
+
+  function isChapterLocked(ch) {
+    return (
+      Boolean(ch && ch.locked) &&
+      !isLessonCompleted(ch.id) &&
+      !(state.progress.unlockedLessons && state.progress.unlockedLessons[ch.id])
+    );
+  }
+
+  function showLockToast(msg) {
+    let toast = document.getElementById('app-lock-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'app-lock-toast';
+      toast.style.cssText =
+        'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:999;padding:0.7rem 1.15rem;background:#0F172A;color:#F8FAFC;border-radius:10px;box-shadow:0 10px 28px rgba(15,23,42,0.28);font-size:0.86rem;font-weight:500;transition:opacity 0.2s ease;';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg || '🔒 Schließe zuerst das aktuelle Modul ab, um dieses Kapitel freizuschalten.';
+    toast.style.opacity = '1';
+    toast.hidden = false;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => {
+      toast.style.opacity = '0';
+      setTimeout(() => { toast.hidden = true; }, 220);
+    }, 3200);
+  }
+
   function renderSidebar() {
     dom.chapterNav.innerHTML = '';
 
@@ -666,13 +701,10 @@
         }
 
         const titleSpan = document.createElement('span');
-        titleSpan.textContent = `${chapter.number} ${chapter.title}`;
+        titleSpan.textContent = formatChapterLabel(chapter);
         btn.appendChild(titleSpan);
 
-        const isLocked =
-          Boolean(chapter.locked) &&
-          !isLessonCompleted(chapter.id) &&
-          !(state.progress.unlockedLessons && state.progress.unlockedLessons[chapter.id]);
+        const isLocked = isChapterLocked(chapter);
 
         if (isLessonCompleted(chapter.id)) {
           const doneSpan = document.createElement('span');
@@ -691,9 +723,9 @@
           btn.disabled = true;
           btn.title = 'Inhalt folgt';
         } else if (isLocked) {
-          btn.disabled = true;
           btn.style.opacity = '0.58';
-          btn.title = 'Wird über die vorherige Lerneinheit freigeschaltet';
+          btn.title = 'Schließe zuerst das aktuelle Modul ab';
+          btn.addEventListener('click', () => showLockToast());
         } else {
           btn.addEventListener('click', () => loadLesson(chapter.file));
         }
@@ -817,7 +849,7 @@
 
     if (prev) {
       dom.prevChapterBtn.hidden = false;
-      dom.prevChapterBtn.textContent = `← ${prev.number} ${prev.title}`;
+      dom.prevChapterBtn.textContent = `← ${formatChapterLabel(prev)}`;
       dom.prevChapterBtn.onclick = () => {
         state.activeSubjectId = prev.subjectId;
         renderSubjectSelect();
@@ -828,9 +860,15 @@
     }
 
     if (next) {
+      const nextLocked = isChapterLocked(next);
       dom.nextChapterBtn.hidden = false;
-      dom.nextChapterBtn.textContent = `${next.number} ${next.title} →`;
+      dom.nextChapterBtn.textContent = nextLocked ? `🔒 ${formatChapterLabel(next)}` : `${formatChapterLabel(next)} →`;
+      dom.nextChapterBtn.style.opacity = nextLocked ? '0.65' : '';
       dom.nextChapterBtn.onclick = () => {
+        if (isChapterLocked(next)) {
+          showLockToast('🔒 Schließe zuerst das aktuelle Modul ab, um das nächste Kapitel freizuschalten.');
+          return;
+        }
         state.activeSubjectId = next.subjectId;
         renderSubjectSelect();
         loadLesson(next.file);
