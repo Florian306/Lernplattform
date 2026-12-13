@@ -1220,7 +1220,7 @@
         mount.className = 'inline-h5p-body';
         box.appendChild(mount);
 
-        if (block.data && renderNativeH5PWidget(mount, block)) {
+        if (block.data && renderNativeH5PWidget(mount, block, blockKey)) {
           // Rendered natively from Admin Block Editor
         } else if (block.h5pJsonPath && window.H5PStandalone && window.H5PStandalone.H5P) {
           new window.H5PStandalone.H5P(mount, {
@@ -1279,14 +1279,22 @@
   }
 
   function awardActiveLesson() {
+    if (state.lastInteractedBlockKey) {
+      recordBlockScore(state.lastInteractedBlockKey, 1, 1);
+    }
     if (state.activeLesson) {
       completeLesson(state.activeLesson.id, state.activeLesson.points);
     }
   }
 
-  function renderNativeH5PWidget(mount, block) {
+  function renderNativeH5PWidget(mount, block, blockKey) {
     const id = block.moduleId;
     const data = block.data;
+    if (blockKey) {
+      mount.addEventListener('click', () => {
+        state.lastInteractedBlockKey = blockKey;
+      }, true);
+    }
 
     if ((id === 'H5P.MultiChoice' || id === 'H5P.SingleChoice') && Array.isArray(data.options)) {
       const isSingle = id === 'H5P.SingleChoice';
@@ -1351,7 +1359,10 @@
         fb.className = `ix-feedback ${allRight ? 'is-ok' : 'is-err'}`;
         fb.textContent = allRight ? 'Richtig gelöst!' : 'Noch nicht ganz — prüfe deine Auswahl.';
         resetBtn.hidden = false;
-        if (allRight) awardActiveLesson();
+        if (allRight) {
+          if (blockKey) recordBlockScore(blockKey, 1, 1);
+          awardActiveLesson();
+        }
       });
 
       resetBtn.addEventListener('click', () => {
@@ -1501,7 +1512,10 @@
         fb.textContent = allRight
           ? 'Alles richtig zugeordnet!'
           : `${correctCount} von ${zones.length} richtig.`;
-        if (allRight) awardActiveLesson();
+        if (allRight) {
+          if (blockKey) recordBlockScore(blockKey, 1, 1);
+          awardActiveLesson();
+        }
       });
 
       resetBtn.addEventListener('click', () => {
@@ -1579,7 +1593,10 @@
         fb.textContent = allRight
           ? 'Alle Lücken richtig!'
           : `${correctCount} von ${inputs.length} richtig.`;
-        if (allRight) awardActiveLesson();
+        if (allRight) {
+          if (blockKey) recordBlockScore(blockKey, 1, 1);
+          awardActiveLesson();
+        }
       });
 
       actions.append(btn, fb);
@@ -4464,7 +4481,10 @@
             ? 'Alle Punkte richtig! (Kleine Tippfehler wurden toleriert)'
             : 'Alle Punkte richtig beschriftet!'
           : `${right} von ${pins.length} richtig.`;
-        if (allRight) awardActiveLesson();
+        if (allRight) {
+          if (blockKey) recordBlockScore(blockKey, 1, 1);
+          awardActiveLesson();
+        }
       });
 
       actions.append(checkBtn, fb);
