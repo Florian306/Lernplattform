@@ -2419,11 +2419,12 @@
           startOnLoad: false,
           theme: 'base',
           flowchart: {
-            htmlLabels: false,
-            padding: 18,
-            nodeSpacing: 45,
-            rankSpacing: 55,
-            curve: 'basis'
+            htmlLabels: true,
+            padding: 16,
+            nodeSpacing: 40,
+            rankSpacing: 48,
+            curve: 'basis',
+            useMaxWidth: true
           },
           themeVariables: {
             fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
@@ -2437,10 +2438,16 @@
           }
         });
         const id = `mmd-${Math.random().toString(36).slice(2, 9)}`;
-        const { svg } = await window.mermaid.render(id, block.code);
+        // Prevent Mermaid v11 "Unsupported markdown: list" on numbered labels like "1. Schritt"
+        const safeCode = String(block.code || '')
+          .replace(/(["\[({]\s*)(\d+)\.\s+/g, '$1$2) ')
+          .replace(/(["\[({]\s*)-\s+/g, '$1• ');
+        const { svg } = await window.mermaid.render(id, safeCode);
         target.innerHTML = svg;
         const svgEl = target.querySelector('svg');
         if (svgEl) {
+          svgEl.style.display = 'block';
+          svgEl.style.margin = '0 auto';
           svgEl.style.maxWidth = '100%';
           svgEl.style.height = 'auto';
         }
