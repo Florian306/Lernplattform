@@ -2408,6 +2408,7 @@
     }
 
     const target = document.createElement('div');
+    target.className = 'mermaid-target';
     target.style.textAlign = 'center';
     target.textContent = 'Diagramm wird gerendert …';
     wrap.appendChild(target);
@@ -2493,8 +2494,8 @@
           zoomHint.style.cssText = 'text-align:center;margin-top:0.5rem;';
           const zBtn = document.createElement('button');
           zBtn.type = 'button';
-          zBtn.className = 'inserter-btn';
-          zBtn.style.fontSize = '0.76rem';
+          zBtn.className = 'btn-secondary';
+          zBtn.style.cssText = 'font-size:0.78rem;padding:0.32rem 0.75rem;';
           zBtn.textContent = '⤢ Diagramm vergrößern';
           zBtn.addEventListener('click', openZoom);
           zoomHint.appendChild(zBtn);
