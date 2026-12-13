@@ -1163,10 +1163,8 @@ input[type="range"] {
   margin-right: 0 !important;
 }
 
-/* Keep Mermaid diagrams crisp, compact & prevent label clipping */
-.mermaid-target svg .nodeLabel,
-.mermaid-target svg foreignObject div {
-  font-size: 13px !important;
-  line-height: 1.35 !important;
-  overflow: visible !important;
+/* Keep Mermaid diagrams crisp & centered */
+.mermaid-target {
+  overflow-x: auto;
+  padding: 0.5rem 0;
 }

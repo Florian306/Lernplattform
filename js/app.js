@@ -2419,10 +2419,10 @@
           startOnLoad: false,
           theme: 'base',
           flowchart: {
-            htmlLabels: true,
-            padding: 16,
+            htmlLabels: false,
+            padding: 18,
             nodeSpacing: 40,
-            rankSpacing: 48,
+            rankSpacing: 46,
             curve: 'basis',
             useMaxWidth: true
           },
@@ -2438,10 +2438,10 @@
           }
         });
         const id = `mmd-${Math.random().toString(36).slice(2, 9)}`;
-        // Prevent Mermaid v11 "Unsupported markdown: list" everywhere (start of label, after <br> or newline)
+        // Prevent Mermaid v11 "Unsupported markdown: list" on any numbered/bulleted label text
         const safeCode = String(block.code || '')
-          .replace(/(["\[({`\n]|<br\s*\/?>)\s*(\d+)\.\s+/gi, '$1$2) ')
-          .replace(/(["\[({`\n]|<br\s*\/?>)\s*-\s+/gi, '$1• ');
+          .replace(/(\d+)\.\s+/g, '$1) ')
+          .replace(/([\[({"`]|<br\s*\/?>|\n)\s*[-*]\s+/gi, '$1• ');
         const { svg } = await window.mermaid.render(id, safeCode);
         target.innerHTML = svg;
         const svgEl = target.querySelector('svg');
@@ -2450,7 +2450,7 @@
           svgEl.style.margin = '0 auto';
           svgEl.style.width = 'auto';
           svgEl.style.maxWidth = '100%';
-          svgEl.style.maxHeight = '540px';
+          svgEl.style.maxHeight = '560px';
           svgEl.style.height = 'auto';
         }
       })
