@@ -1168,3 +1168,11 @@ input[type="range"] {
   overflow-x: auto;
   padding: 0.5rem 0;
 }
+
+/* Reset inherited paragraph margin/line-height inside Mermaid foreignObject labels */
+.mermaid-target svg p,
+.mermaid-target svg span,
+.mermaid-target svg div {
+  margin: 0 !important;
+  line-height: 1.3 !important;
+}
