@@ -2438,17 +2438,19 @@
           }
         });
         const id = `mmd-${Math.random().toString(36).slice(2, 9)}`;
-        // Prevent Mermaid v11 "Unsupported markdown: list" on numbered labels like "1. Schritt"
+        // Prevent Mermaid v11 "Unsupported markdown: list" everywhere (start of label, after <br> or newline)
         const safeCode = String(block.code || '')
-          .replace(/(["\[({]\s*)(\d+)\.\s+/g, '$1$2) ')
-          .replace(/(["\[({]\s*)-\s+/g, '$1• ');
+          .replace(/(["\[({`\n]|<br\s*\/?>)\s*(\d+)\.\s+/gi, '$1$2) ')
+          .replace(/(["\[({`\n]|<br\s*\/?>)\s*-\s+/gi, '$1• ');
         const { svg } = await window.mermaid.render(id, safeCode);
         target.innerHTML = svg;
         const svgEl = target.querySelector('svg');
         if (svgEl) {
           svgEl.style.display = 'block';
           svgEl.style.margin = '0 auto';
+          svgEl.style.width = 'auto';
           svgEl.style.maxWidth = '100%';
+          svgEl.style.maxHeight = '540px';
           svgEl.style.height = 'auto';
         }
       })
