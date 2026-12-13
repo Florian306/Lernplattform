@@ -4028,13 +4028,26 @@
 
     if (dom.edPreviewToggle) {
       dom.edPreviewToggle.addEventListener('click', () => {
-        const isPreview = dom.edPreviewPane.hidden;
-        dom.edPreviewPane.hidden = !isPreview;
-        dom.blocksContainer.hidden = isPreview;
-        dom.inserterToggle.hidden = isPreview;
-        dom.inserterPopover.hidden = true;
-        dom.edPreviewToggle.textContent = isPreview ? 'Bearbeiten' : 'Vorschau';
-        if (isPreview) renderInlinePreview();
+        const lessonId = state.selectedLessonId;
+        if (!lessonId) return;
+        const lesson = state.cms.lessons[lessonId];
+        if (!lesson) return;
+        // Sync current live inputs into preview snapshot without forcing publish
+        const previewLesson = JSON.parse(JSON.stringify(lesson));
+        previewLesson.title = dom.edTitle.value.trim() || previewLesson.title || 'Vorschau';
+        previewLesson.points = Number(dom.edPoints.value) || previewLesson.points || 10;
+        if (previewLesson.levels && previewLesson.levels[state.activeLevel]) {
+          previewLesson.levels[state.activeLevel].summary = dom.edSummary.value.trim();
+        }
+        try {
+          localStorage.setItem('kompendium_preview_lesson', JSON.stringify(previewLesson));
+        } catch (_) { /* ignore */ }
+        const lvl = state.activeLevel || 'basis';
+        window.open(
+          `index.html?preview=1#lektion/${encodeURIComponent(lessonId)}/${encodeURIComponent(lvl)}`,
+          '_blank',
+          'noopener'
+        );
       });
     }
 

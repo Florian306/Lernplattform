@@ -5400,12 +5400,37 @@
         // Fallback to localStorage / static JSON
       }
 
+      const isPreviewMode = new URLSearchParams(window.location.search).get('preview') === '1';
+      if (isPreviewMode) {
+        const bar = document.createElement('div');
+        bar.style.cssText =
+          'position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;padding:0.5rem 1.25rem;background:#1E293B;color:#F8FAFC;font-size:0.84rem;border-bottom:2px solid #3B82F6;';
+        bar.innerHTML =
+          '<span><strong style="color:#93C5FD;">👁 Vorschau-Modus</strong> — Dies ist eine Vorschau aus dem Admin-Editor (inkl. ungespeicherter Änderungen &amp; Entwürfe).</span>' +
+          '<button type="button" onclick="window.close()" style="padding:0.22rem 0.65rem;background:rgba(255,255,255,0.12);color:#FFFFFF;border:1px solid rgba(255,255,255,0.25);border-radius:6px;font-size:0.78rem;cursor:pointer;">Vorschau schließen</button>';
+        document.body.prepend(bar);
+      }
+
       if (state.cms && Array.isArray(state.cms.subjects) && state.cms.subjects.length > 0) {
-        // Hide draft chapters on public student view
+        // Inject live preview lesson snapshot when opened via ?preview=1
+        if (isPreviewMode) {
+          try {
+            const rawPrev = localStorage.getItem('kompendium_preview_lesson');
+            if (rawPrev) {
+              const prevObj = JSON.parse(rawPrev);
+              if (prevObj && prevObj.id) {
+                if (!state.cms.lessons) state.cms.lessons = {};
+                state.cms.lessons[prevObj.id] = prevObj;
+              }
+            }
+          } catch (_) { /* ignore */ }
+        }
+
+        // Hide draft chapters on public student view (keep visible in ?preview=1)
         state.curriculum = {
           subjects: state.cms.subjects.map((s) => ({
             ...s,
-            chapters: (s.chapters || []).filter((c) => c.status !== 'draft')
+            chapters: isPreviewMode ? (s.chapters || []) : (s.chapters || []).filter((c) => c.status !== 'draft')
           }))
         };
       } else {
