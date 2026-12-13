@@ -2248,20 +2248,61 @@
       optWrap.appendChild(optLabel);
 
       (data.options || []).forEach((opt, i) => {
+        const itemWrap = document.createElement('div');
+        itemWrap.style.marginBottom = '0.45rem';
+
         const row = document.createElement('div');
         row.className = 'mc-editor-row';
+        row.style.marginBottom = '0';
 
         const chk = document.createElement('input');
         chk.type = 'checkbox';
         chk.checked = Boolean(opt.correct);
         chk.title = 'Richtige Antwort';
-        chk.addEventListener('change', (e) => (opt.correct = e.target.checked));
+        chk.addEventListener('change', (e) => {
+          if (id === 'H5P.SingleChoice' && e.target.checked) {
+            data.options.forEach((o, idx) => { o.correct = idx === i; });
+            renderBlocks(allBlocks);
+          } else {
+            opt.correct = e.target.checked;
+          }
+          scheduleAutoSave();
+        });
 
         const inp = document.createElement('input');
         inp.type = 'text';
         inp.value = opt.text || '';
         inp.placeholder = `Antwort ${i + 1}`;
-        inp.addEventListener('input', (e) => (opt.text = e.target.value));
+        inp.addEventListener('input', (e) => { opt.text = e.target.value; scheduleAutoSave(); });
+
+        const hasFb = Boolean(opt.feedback && opt.feedback.trim());
+        const fbToggle = document.createElement('button');
+        fbToggle.type = 'button';
+        fbToggle.className = 'block-ctrl-btn';
+        fbToggle.title = 'Rückmeldung / Erklärung für diese Antwort bearbeiten';
+        fbToggle.textContent = 'i';
+        fbToggle.style.cssText = hasFb
+          ? 'width:26px;height:26px;border-radius:999px;background:#1D4ED8;color:#FFFFFF;border-color:#1D4ED8;font-weight:700;font-style:italic;'
+          : 'width:26px;height:26px;border-radius:999px;background:#EFF6FF;color:#1D4ED8;border-color:#BFDBFE;font-weight:700;font-style:italic;';
+
+        const fbInput = document.createElement('input');
+        fbInput.type = 'text';
+        fbInput.value = opt.feedback || '';
+        fbInput.placeholder = 'Rückmeldung / Tipp anzeigen, wenn diese Antwort gewählt wird …';
+        fbInput.hidden = !hasFb;
+        fbInput.style.cssText = 'width:calc(100% - 28px);margin:0.3rem 0 0 28px;padding:0.4rem 0.65rem;font-size:0.82rem;background:#F8FAFF;border:1px solid #BFDBFE;border-radius:7px;color:#1E3A8A;';
+        fbInput.addEventListener('input', (e) => {
+          opt.feedback = e.target.value;
+          const active = Boolean(opt.feedback.trim());
+          fbToggle.style.background = active ? '#1D4ED8' : '#EFF6FF';
+          fbToggle.style.color = active ? '#FFFFFF' : '#1D4ED8';
+          scheduleAutoSave();
+        });
+
+        fbToggle.addEventListener('click', () => {
+          fbInput.hidden = !fbInput.hidden;
+          if (!fbInput.hidden) fbInput.focus();
+        });
 
         const del = document.createElement('button');
         del.type = 'button';
@@ -2270,10 +2311,12 @@
         del.addEventListener('click', () => {
           data.options.splice(i, 1);
           renderBlocks(allBlocks);
+          scheduleAutoSave();
         });
 
-        row.append(chk, inp, del);
-        optWrap.appendChild(row);
+        row.append(chk, inp, fbToggle, del);
+        itemWrap.append(row, fbInput);
+        optWrap.appendChild(itemWrap);
       });
 
       const addBtn = document.createElement('button');

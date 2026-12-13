@@ -1269,14 +1269,21 @@
       const inputs = [];
 
       data.options.forEach((opt) => {
+        const optWrap = document.createElement('div');
         const label = document.createElement('label');
         label.className = 'ix-option';
         const chk = document.createElement('input');
         chk.type = isSingle ? 'radio' : 'checkbox';
         if (isSingle) chk.name = radioName;
-        inputs.push({ chk, label, correct: Boolean(opt.correct) });
+
+        const fbNote = document.createElement('div');
+        fbNote.hidden = true;
+        fbNote.style.cssText = 'margin:0.3rem 0 0.35rem 0.25rem;padding:0.45rem 0.75rem;border-radius:8px;font-size:0.84rem;line-height:1.45;';
+
+        inputs.push({ chk, label, fbNote, feedback: (opt.feedback || '').trim(), correct: Boolean(opt.correct) });
         label.append(chk, document.createTextNode(opt.text || ''));
-        list.appendChild(label);
+        optWrap.append(label, fbNote);
+        list.appendChild(optWrap);
       });
       mount.appendChild(list);
 
@@ -1298,8 +1305,16 @@
         const allRight = inputs.every((item) => item.chk.checked === item.correct);
         inputs.forEach((item) => {
           item.label.classList.remove('is-correct', 'is-wrong');
+          item.fbNote.hidden = true;
           if (item.chk.checked) {
             item.label.classList.add(item.correct ? 'is-correct' : 'is-wrong');
+            if (item.feedback) {
+              item.fbNote.hidden = false;
+              item.fbNote.style.background = item.correct ? '#ECFDF5' : '#EFF6FF';
+              item.fbNote.style.border = item.correct ? '1px solid #BBF7D0' : '1px solid #BFDBFE';
+              item.fbNote.style.color = item.correct ? '#15803D' : '#1E40AF';
+              item.fbNote.textContent = `ℹ ${item.feedback}`;
+            }
           }
         });
         fb.className = `ix-feedback ${allRight ? 'is-ok' : 'is-err'}`;
@@ -1312,6 +1327,7 @@
         inputs.forEach((item) => {
           item.chk.checked = false;
           item.label.classList.remove('is-correct', 'is-wrong');
+          item.fbNote.hidden = true;
         });
         fb.textContent = '';
         resetBtn.hidden = true;
