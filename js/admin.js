@@ -1861,10 +1861,14 @@
         card.appendChild(createInputField('Diagramm-Titel', block.title || '', (v) => (block.title = v), 'z. B. Entscheidungsbaum'));
         const presetRow = document.createElement('div');
         presetRow.className = 'wp-doc-meta';
-        presetRow.style.marginBottom = '0.5rem';
+        presetRow.style.marginBottom = '0.55rem';
         [
-          { label: 'Vorlage: Flussdiagramm', code: 'flowchart LR\n  A[Start] --> B{Bedingung?}\n  B -->|Ja| C[Ergebnis 1]\n  B -->|Nein| D[Ergebnis 2]' },
-          { label: 'Vorlage: Baumdiagramm', code: 'flowchart TD\n  Start((Urne)) -->|0.5| R[Rot]\n  Start -->|0.5| B[Blau]\n  R -->|0.5| RR[Rot-Rot]\n  R -->|0.5| RB[Rot-Blau]' }
+          {
+            label: 'Vorlage: Prozess mit Farben',
+            code: 'flowchart TD\n  A("1. Ausgangslage<br/>Situation erfassen"):::step\n  B{"Klärung nötig?"}:::decision\n  C("Maßnahme abstimmen"):::action\n  D(["✓ Ziel erreicht"]):::goal\n  A --> B\n  B -- "Ja" --> C --> D\n  B -- "Nein" --> D\n  classDef step fill:#EFF6FF,stroke:#1D4ED8,stroke-width:1.5px,color:#0F172A\n  classDef decision fill:#FFFBEB,stroke:#D97706,stroke-width:1.8px,color:#92400E\n  classDef action fill:#F0FDFA,stroke:#0D9488,stroke-width:1.5px,color:#0F766E\n  classDef goal fill:#ECFDF5,stroke:#16A34A,stroke-width:2px,color:#15803D'
+          },
+          { label: 'Vorlage: Links → Rechts', code: 'flowchart LR\n  A("Start") --> B{"Bedingung?"}\n  B -- "Ja" --> C("Ergebnis 1")\n  B -- "Nein" --> D("Ergebnis 2")' },
+          { label: 'Vorlage: Baumdiagramm', code: 'flowchart TD\n  Start(("Urne")) -->|0.5| R("Rot")\n  Start -->|0.5| B("Blau")\n  R -->|0.5| RR("Rot-Rot")\n  R -->|0.5| RB("Rot-Blau")' }
         ].forEach((p) => {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -1878,7 +1882,68 @@
           presetRow.appendChild(btn);
         });
         card.appendChild(presetRow);
-        card.appendChild(createTextareaField('Mermaid-Code (einfache Textzeilen)', block.code || '', (v) => (block.code = v)));
+
+        const codeWrap = createTextareaField('Mermaid-Code', block.code || '', (v) => (block.code = v));
+        const taEl = codeWrap.querySelector('textarea');
+        if (taEl) {
+          taEl.style.cssText = 'min-height:175px;font-family:var(--font-mono);font-size:0.84rem;line-height:1.5;background:#F8FAFC;';
+        }
+        card.appendChild(codeWrap);
+
+        // Direct inline live preview button & canvas
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'btn-secondary';
+        prevBtn.style.cssText = 'margin-top:0.35rem;font-size:0.8rem;padding:0.35rem 0.75rem;';
+        prevBtn.textContent = '👁 Live-Vorschau anzeigen';
+
+        const prevBox = document.createElement('div');
+        prevBox.hidden = true;
+        prevBox.style.cssText = 'margin-top:0.65rem;padding:1rem;background:#FFFFFF;border:1px solid #DCE3EC;border-radius:10px;overflow-x:auto;';
+
+        prevBtn.addEventListener('click', async () => {
+          prevBox.hidden = false;
+          prevBox.textContent = 'Diagramm wird gerendert …';
+          try {
+            if (!window.mermaid) {
+              await new Promise((resolve, reject) => {
+                const sc = document.createElement('script');
+                sc.src = 'assets/libs/mermaid.min.js';
+                sc.onload = resolve;
+                sc.onerror = reject;
+                document.head.appendChild(sc);
+              });
+            }
+            window.mermaid.initialize({
+              startOnLoad: false,
+              theme: 'base',
+              flowchart: { htmlLabels: false, padding: 16, nodeSpacing: 36, rankSpacing: 44, curve: 'basis', useMaxWidth: true },
+              themeVariables: {
+                fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                fontSize: '14px',
+                primaryColor: '#EFF6FF',
+                primaryTextColor: '#0F172A',
+                primaryBorderColor: '#1D4ED8',
+                lineColor: '#1D4ED8'
+              }
+            });
+            const safeCode = String(block.code || '')
+              .replace(/(\d+)\.\s+/g, '$1.\u00A0')
+              .replace(/([\[({"`]|<br\s*\/?>|\n)\s*[-*]\s+/gi, '$1•\u00A0');
+            const mId = `mmd-ed-${Math.random().toString(36).slice(2, 8)}`;
+            const { svg } = await window.mermaid.render(mId, safeCode);
+            prevBox.innerHTML = svg;
+            const sEl = prevBox.querySelector('svg');
+            if (sEl) {
+              sEl.style.cssText = 'display:block;margin:0 auto;width:auto;max-width:100%;max-height:460px;height:auto;';
+            }
+            prevBtn.textContent = '↻ Vorschau aktualisieren';
+          } catch (err) {
+            prevBox.innerHTML = `<span style="color:#B91C1C;font-size:0.84rem;">Syntaxfehler im Mermaid-Code: ${err.message || err}</span>`;
+          }
+        });
+
+        card.append(prevBtn, prevBox);
       } else if (block.type === 'three3d') {
         card.appendChild(createInputField('Titel', block.title || '', (v) => (block.title = v), 'z. B. 3D-Körper drehen'));
         const shWrap = document.createElement('div');
