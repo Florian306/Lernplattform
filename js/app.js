@@ -2421,9 +2421,9 @@
           theme: 'base',
           flowchart: {
             htmlLabels: true,
-            padding: 20,
-            nodeSpacing: 44,
-            rankSpacing: 50,
+            padding: 24,
+            nodeSpacing: 46,
+            rankSpacing: 52,
             curve: 'basis',
             useMaxWidth: false
           },
