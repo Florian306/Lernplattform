@@ -1662,3 +1662,33 @@
   grid-template-columns: auto 1fr auto auto !important;
   align-items: center;
 }
+
+/* Sleek, balanced Admin top header bar */
+.site-header .header-left {
+  gap: 0.65rem;
+}
+
+.site-header .header-right {
+  gap: 0.6rem;
+}
+
+.admin-badge {
+  padding: 0.16rem 0.55rem !important;
+  font-size: 0.7rem !important;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+
+.site-header .sidebar-toggle,
+.site-header .admin-preview-link {
+  height: 34px;
+  padding: 0 0.85rem !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem !important;
+  font-weight: 600;
+  border-radius: 8px !important;
+  text-decoration: none;
+  line-height: 1;
+}
