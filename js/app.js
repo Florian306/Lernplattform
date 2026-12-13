@@ -2419,12 +2419,12 @@
           startOnLoad: false,
           theme: 'base',
           flowchart: {
-            htmlLabels: false,
-            padding: 18,
-            nodeSpacing: 40,
-            rankSpacing: 46,
+            htmlLabels: true,
+            padding: 20,
+            nodeSpacing: 44,
+            rankSpacing: 50,
             curve: 'basis',
-            useMaxWidth: true
+            useMaxWidth: false
           },
           themeVariables: {
             fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
@@ -2448,10 +2448,55 @@
         if (svgEl) {
           svgEl.style.display = 'block';
           svgEl.style.margin = '0 auto';
-          svgEl.style.width = 'auto';
           svgEl.style.maxWidth = '100%';
-          svgEl.style.maxHeight = '560px';
           svgEl.style.height = 'auto';
+          svgEl.style.cursor = 'zoom-in';
+          svgEl.title = 'Klicken zum Vergrößern';
+
+          const openZoom = () => {
+            const overlay = document.createElement('div');
+            overlay.style.cssText =
+              'position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,0.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:1.5rem;cursor:zoom-out;';
+            const modal = document.createElement('div');
+            modal.style.cssText =
+              'position:relative;max-width:94vw;max-height:90vh;overflow:auto;background:#FFFFFF;border-radius:16px;padding:1.75rem 2rem;box-shadow:0 24px 60px rgba(0,0,0,0.35);cursor:default;';
+            modal.innerHTML = svg;
+            const bigSvg = modal.querySelector('svg');
+            if (bigSvg) {
+              bigSvg.style.display = 'block';
+              bigSvg.style.margin = '0 auto';
+              bigSvg.style.minWidth = 'min(780px, 85vw)';
+              bigSvg.style.height = 'auto';
+            }
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.textContent = '× Schließen';
+            closeBtn.style.cssText =
+              'position:sticky;top:0;float:right;padding:0.35rem 0.75rem;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;font-size:0.82rem;font-weight:600;color:#0F172A;cursor:pointer;';
+            const close = () => {
+              overlay.remove();
+              document.removeEventListener('keydown', onEsc);
+            };
+            const onEsc = (e) => { if (e.key === 'Escape') close(); };
+            closeBtn.addEventListener('click', close);
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+            document.addEventListener('keydown', onEsc);
+            modal.prepend(closeBtn);
+            overlay.appendChild(modal);
+            document.body.appendChild(overlay);
+          };
+
+          svgEl.addEventListener('click', openZoom);
+          const zoomHint = document.createElement('div');
+          zoomHint.style.cssText = 'text-align:center;margin-top:0.5rem;';
+          const zBtn = document.createElement('button');
+          zBtn.type = 'button';
+          zBtn.className = 'inserter-btn';
+          zBtn.style.fontSize = '0.76rem';
+          zBtn.textContent = '⤢ Diagramm vergrößern';
+          zBtn.addEventListener('click', openZoom);
+          zoomHint.appendChild(zBtn);
+          target.appendChild(zoomHint);
         }
       })
       .catch(() => {
