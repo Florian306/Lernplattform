@@ -864,6 +864,20 @@
     return H5P_LABELS_DE[moduleId] || 'Interaktive Übung';
   }
 
+  function renderRichMarkdown(raw) {
+    if (!raw) return '';
+    let s = String(raw)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/__(.+?)__/g, '<u>$1</u>');
+    s = s.replace(/~~(.+?)~~/g, '<s>$1</s>');
+    s = s.replace(/\*(.+?)\*/g, '<em>$1</em>');
+    s = s.replace(/\n/g, '<br>');
+    return s;
+  }
+
   function sanitizeInlineHtml(html) {
     const allowed = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'FONT', 'SPAN', 'MARK', 'BR', 'SUB', 'SUP']);
     const tpl = document.createElement('template');
@@ -913,14 +927,14 @@
         if (block.html) {
           p.innerHTML = sanitizeInlineHtml(block.html);
         } else {
-          p.textContent = block.text;
+          p.innerHTML = renderRichMarkdown(block.text);
         }
         wrapper.appendChild(p);
       } else if (block.type === 'callout' && (block.html || block.text)) {
         const div = document.createElement('div');
         div.className = 'callout-block';
         if (block.html) div.innerHTML = block.html;
-        else div.textContent = block.text;
+        else div.innerHTML = renderRichMarkdown(block.text);
         wrapper.appendChild(div);
       } else if (block.type === 'objectives' && block.itemsText) {
         const box = document.createElement('div');
@@ -936,7 +950,7 @@
           .filter(Boolean)
           .forEach((l) => {
             const li = document.createElement('li');
-            li.innerHTML = l;
+            li.innerHTML = renderRichMarkdown(l);
             ul.appendChild(li);
           });
         box.append(title, ul);
@@ -950,7 +964,7 @@
         const text = document.createElement('p');
         text.className = 'definition-text';
         if (block.html) text.innerHTML = block.html;
-        else text.textContent = block.text || '';
+        else text.innerHTML = renderRichMarkdown(block.text || '');
         div.append(term, text);
         wrapper.appendChild(div);
       } else if (block.type === 'example') {
@@ -962,14 +976,14 @@
         const text = document.createElement('p');
         text.className = 'example-text';
         if (block.html) text.innerHTML = block.html;
-        else text.textContent = block.text || '';
+        else text.innerHTML = renderRichMarkdown(block.text || '');
         div.append(lbl, text);
         wrapper.appendChild(div);
       } else if (block.type === 'quote' && (block.html || block.text)) {
         const bq = document.createElement('blockquote');
         bq.className = 'quote-block';
         if (block.html) bq.innerHTML = block.html;
-        else bq.textContent = block.text;
+        else bq.innerHTML = renderRichMarkdown(block.text);
         if (block.author) {
           const cite = document.createElement('cite');
           cite.className = 'quote-author';
@@ -1011,11 +1025,11 @@
         const colL = document.createElement('div');
         colL.className = 'columns-col';
         if (block.leftHtml) colL.innerHTML = block.leftHtml;
-        else colL.textContent = block.left || '';
+        else colL.innerHTML = renderRichMarkdown(block.left || '');
         const colR = document.createElement('div');
         colR.className = 'columns-col';
         if (block.rightHtml) colR.innerHTML = block.rightHtml;
-        else colR.textContent = block.right || '';
+        else colR.innerHTML = renderRichMarkdown(block.right || '');
         grid.append(colL, colR);
         wrapper.appendChild(grid);
       } else if (block.type === 'video' && block.src) {
@@ -1045,7 +1059,7 @@
           .filter(Boolean)
           .forEach((line) => {
             const li = document.createElement('li');
-            li.innerHTML = line;
+            li.innerHTML = renderRichMarkdown(line);
             listEl.appendChild(li);
           });
         wrapper.appendChild(listEl);
@@ -3971,7 +3985,7 @@
       ul.className = 'cheatsheet-list';
       points.forEach((p) => {
         const li = document.createElement('li');
-        li.innerHTML = p;
+        li.innerHTML = renderRichMarkdown(p);
         ul.appendChild(li);
       });
       body.appendChild(ul);

@@ -3455,11 +3455,10 @@
       });
 
       bar.append(
-        makeBtn('B', '<b>', '</b>', 'Fett', 'font-weight:700;'),
-        makeBtn('I', '<i>', '</i>', 'Kursiv', 'font-style:italic;'),
-        makeBtn('U', '<u>', '</u>', 'Unterstrichen', 'text-decoration:underline;'),
-        makeBtn('S', '<s>', '</s>', 'Durchgestrichen', 'text-decoration:line-through;'),
-        fontSel
+        makeBtn('B', '**', '**', 'Fett (**Text**)', 'font-weight:700;'),
+        makeBtn('I', '*', '*', 'Kursiv (*Text*)', 'font-style:italic;'),
+        makeBtn('U', '__', '__', 'Unterstrichen (__Text__)', 'text-decoration:underline;'),
+        makeBtn('S', '~~', '~~', 'Durchgestrichen (~~Text~~)', 'text-decoration:line-through;')
       );
       wrap.append(label, bar, ta);
     } else {
