@@ -692,6 +692,7 @@
     updateDidacticBar(blocks);
 
     if (blocks.length === 0) {
+      renderBlockOutline([], {});
       const starter = document.createElement('div');
       starter.className = 'template-starter';
 
