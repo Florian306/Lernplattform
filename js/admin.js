@@ -3546,13 +3546,46 @@
       currentMeta.chapter.title = newTitle;
       currentMeta.chapter.points = newPoints;
       currentMeta.chapter.file = `cms://${lessonId}`;
-      currentMeta.chapter.status = 'published';
     }
+
+    const wasDraft = Boolean(currentMeta && currentMeta.chapter.status === 'draft');
+    if (currentMeta) currentMeta.chapter.status = 'published';
 
     saveCms(`"${newTitle}" veröffentlicht`);
     updateLessonStatusUI();
     renderLessonPicker();
     renderSubjects();
+
+    // Direct visual button confirmation + WordPress-style publish toast with live link
+    if (dom.saveLessonBtn) {
+      dom.saveLessonBtn.textContent = wasDraft ? '✓ Veröffentlicht!' : '✓ Aktualisiert!';
+      dom.saveLessonBtn.style.background = '#16A34A';
+      dom.saveLessonBtn.style.borderColor = '#16A34A';
+      setTimeout(() => {
+        dom.saveLessonBtn.style.background = '';
+        dom.saveLessonBtn.style.borderColor = '';
+        updateLessonStatusUI();
+      }, 2200);
+    }
+
+    let toast = document.getElementById('admin-publish-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'admin-publish-toast';
+      toast.style.cssText =
+        'position:fixed;right:20px;bottom:20px;z-index:999;display:flex;align-items:center;gap:0.85rem;padding:0.75rem 1.05rem;background:#0F172A;color:#FFFFFF;border-radius:10px;box-shadow:0 10px 28px rgba(15,23,42,0.28);font-size:0.86rem;transition:opacity 0.2s ease;';
+      document.body.appendChild(toast);
+    }
+    toast.innerHTML =
+      `<span><strong style="color:#4ADE80;">✓</strong> „${newTitle}“ ${wasDraft ? 'veröffentlicht' : 'aktualisiert'}.</span>` +
+      `<a href="index.html#lektion/${encodeURIComponent(lessonId)}/${encodeURIComponent(state.activeLevel || 'basis')}" target="_blank" rel="noopener" style="color:#93C5FD;font-weight:600;text-decoration:none;white-space:nowrap;">Live ansehen →</a>`;
+    toast.style.opacity = '1';
+    toast.hidden = false;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => {
+      toast.style.opacity = '0';
+      setTimeout(() => { toast.hidden = true; }, 220);
+    }, 4500);
   }
 
   // --- H5P Modules Manager ---
