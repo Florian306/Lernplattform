@@ -667,16 +667,30 @@
         titleSpan.textContent = `${chapter.number} ${chapter.title}`;
         btn.appendChild(titleSpan);
 
+        const isLocked =
+          Boolean(chapter.locked) &&
+          !isLessonCompleted(chapter.id) &&
+          !(state.progress.unlockedLessons && state.progress.unlockedLessons[chapter.id]);
+
         if (isLessonCompleted(chapter.id)) {
           const doneSpan = document.createElement('span');
           doneSpan.className = 'nav-chapter-meta';
           doneSpan.textContent = 'Erledigt';
           btn.appendChild(doneSpan);
+        } else if (isLocked) {
+          const lockSpan = document.createElement('span');
+          lockSpan.className = 'nav-chapter-meta';
+          lockSpan.textContent = '🔒';
+          btn.appendChild(lockSpan);
         }
 
         if (!chapter.file) {
           btn.disabled = true;
           btn.title = 'Inhalt folgt';
+        } else if (isLocked) {
+          btn.disabled = true;
+          btn.style.opacity = '0.58';
+          btn.title = 'Wird über die vorherige Lerneinheit freigeschaltet';
         } else {
           btn.addEventListener('click', () => loadLesson(chapter.file));
         }
@@ -1153,7 +1167,22 @@
         wrapper.appendChild(
           window.KompendiumBlocks[block.type].renderPlayer(block, blockKey, {
             recordBlockScore,
-            awardActiveLesson
+            awardActiveLesson,
+            openTargetLesson: (targetId) => {
+              const all = getAllAvailableChapters();
+              let target = targetId ? all.find((c) => c.id === targetId) : null;
+              if (!target && state.activeLesson) {
+                const idx = all.findIndex((c) => c.id === state.activeLesson.id);
+                if (idx >= 0 && idx + 1 < all.length) target = all[idx + 1];
+              }
+              if (!target) return;
+              if (!state.progress.unlockedLessons) state.progress.unlockedLessons = {};
+              state.progress.unlockedLessons[target.id] = true;
+              saveProgress();
+              state.activeSubjectId = target.subjectId;
+              renderSubjectSelect();
+              loadLesson(target.file);
+            }
           })
         );
       } else if (block.type === 'geometry') {

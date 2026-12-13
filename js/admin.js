@@ -518,6 +518,8 @@
     });
 
     if (dom.edSection) dom.edSection.value = (meta && meta.chapter.section) || '';
+    const edLocked = document.getElementById('ed-locked');
+    if (edLocked) edLocked.checked = Boolean(meta && meta.chapter.locked);
     dom.edNumber.value = meta ? meta.chapter.number : '';
     dom.edPoints.value = lesson.points || 10;
     dom.edTitle.value = lesson.title || '';
@@ -3538,6 +3540,8 @@
         targetSubject.chapters.push(currentMeta.chapter);
       }
       currentMeta.chapter.section = dom.edSection ? dom.edSection.value.trim() : '';
+      const edLocked = document.getElementById('ed-locked');
+      currentMeta.chapter.locked = Boolean(edLocked && edLocked.checked);
       currentMeta.chapter.number = newNumber;
       currentMeta.chapter.title = newTitle;
       currentMeta.chapter.points = newPoints;

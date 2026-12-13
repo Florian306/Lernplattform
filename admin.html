@@ -154,6 +154,10 @@
                   <input type="text" id="ed-number" class="wp-meta-num" placeholder="Nr. (1.1)" aria-label="Kapitelnummer">
                   <input type="number" id="ed-points" class="wp-meta-pts" min="0" step="5" value="10" aria-label="Punkte">
                   <span class="wp-meta-unit">Pkt.</span>
+                  <label class="h5p-toggle-label" style="margin-left:0.35rem;font-size:0.78rem;" title="In der Sidebar mit Schloss anzeigen, bis über einen Weiter-Block freigeschaltet">
+                    <input type="checkbox" id="ed-locked">
+                    <span>🔒 Gesperrt</span>
+                  </label>
                 </div>
                 <div class="wp-doc-actions">
                   <span id="lesson-status-badge" class="status-badge is-published">● Veröffentlicht</span>
@@ -284,6 +288,7 @@
                         <button type="button" class="wp-inserter-tile is-accent" data-add-block="calc_quiz" data-label="Mathe Physik Chemie Rechenaufgabe Tipps Quiz"><strong>=</strong><span>Rechenaufgabe</span></button>
                         <button type="button" class="wp-inserter-tile is-accent" data-add-block="h5p" data-label="H5P Übung Quiz Präsentation Interaktiv"><strong>H5P</strong><span>H5P-Modul</span></button>
                         <button type="button" class="wp-inserter-tile is-accent" data-add-block="case_study" data-label="Fallbeispiel Szenario Entscheidung Verzweigung Rollenspiel Praxis"><strong>⎇</strong><span>Fallbeispiel</span></button>
+                        <button type="button" class="wp-inserter-tile is-accent" data-add-block="next_lesson" data-label="Weiter nächste Lerneinheit Navigation freischalten Lernpfad"><strong>→</strong><span>Nächste Lektion</span></button>
                       </div>
                     </div>
                   </div>
@@ -340,6 +345,7 @@
   <script src="js/blocks/geography/timezones.js" defer></script>
   <script src="js/blocks/geography/mountain-profile.js" defer></script>
   <script src="js/blocks/interactive/case-study.js" defer></script>
+  <script src="js/blocks/interactive/next-lesson.js" defer></script>
   <script src="js/admin.js" defer></script>
 </body>
 </html>
