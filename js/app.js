@@ -844,6 +844,7 @@
   }
 
   const H5P_LABELS_DE = {
+    'H5P.SingleChoice': 'Single Choice',
     'H5P.MultiChoice': 'Multiple Choice',
     'H5P.Blanks': 'Lückentext',
     'H5P.DragText': 'Wörter zuordnen',
@@ -1255,7 +1256,9 @@
     const id = block.moduleId;
     const data = block.data;
 
-    if (id === 'H5P.MultiChoice' && Array.isArray(data.options)) {
+    if ((id === 'H5P.MultiChoice' || id === 'H5P.SingleChoice') && Array.isArray(data.options)) {
+      const isSingle = id === 'H5P.SingleChoice';
+      const radioName = `sc-${Math.random().toString(36).slice(2, 8)}`;
       const q = document.createElement('p');
       q.className = 'ix-question';
       q.textContent = data.question || '';
@@ -1269,7 +1272,8 @@
         const label = document.createElement('label');
         label.className = 'ix-option';
         const chk = document.createElement('input');
-        chk.type = 'checkbox';
+        chk.type = isSingle ? 'radio' : 'checkbox';
+        if (isSingle) chk.name = radioName;
         inputs.push({ chk, label, correct: Boolean(opt.correct) });
         label.append(chk, document.createTextNode(opt.text || ''));
         list.appendChild(label);

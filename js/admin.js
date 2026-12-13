@@ -4,7 +4,8 @@
   const CMS_STORAGE_KEY = 'kompendium_cms_v1';
 
   const H5P_CATALOG = [
-    { id: 'H5P.MultiChoice', name: 'Multiple Choice', category: 'Quiz', desc: 'Einzel- oder Mehrfachauswahl mit direktem Feedback.' },
+    { id: 'H5P.SingleChoice', name: 'Single Choice', category: 'Quiz', desc: 'Einzelauswahl (genau eine richtige Antwort per Radio-Button).' },
+    { id: 'H5P.MultiChoice', name: 'Multiple Choice', category: 'Quiz', desc: 'Mehrfachauswahl mit direktem Feedback.' },
     { id: 'H5P.Blanks', name: 'Fill in the Blanks', category: 'Text', desc: 'Lückentext-Aufgaben zum Eintippen fehlender Begriffe.' },
     { id: 'H5P.DragText', name: 'Drag the Words', category: 'Text', desc: 'Wörter per Klick/Drag in den richtigen Satz einsetzen.' },
     { id: 'H5P.MarkTheWords', name: 'Mark the Words', category: 'Text', desc: 'Bestimmte Wörter oder Begriffe direkt im Text markieren.' },
@@ -21,6 +22,7 @@
   ];
 
   const DEFAULT_ENABLED_H5P = [
+    'H5P.SingleChoice',
     'H5P.MultiChoice',
     'H5P.Blanks',
     'H5P.DragText',
@@ -2140,7 +2142,7 @@
   }
 
   function getDefaultModuleData(moduleId) {
-    if (moduleId === 'H5P.MultiChoice') {
+    if (moduleId === 'H5P.MultiChoice' || moduleId === 'H5P.SingleChoice') {
       return {
         question: '',
         options: [
@@ -2236,7 +2238,7 @@
     const id = block.moduleId;
     const data = block.data;
 
-    if (id === 'H5P.MultiChoice') {
+    if (id === 'H5P.MultiChoice' || id === 'H5P.SingleChoice') {
       card.appendChild(createInputField('Frage', data.question || '', (v) => (data.question = v), 'Welche Aussage ist richtig?'));
 
       const optWrap = document.createElement('div');
