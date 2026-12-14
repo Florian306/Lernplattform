@@ -1346,7 +1346,14 @@
       list.className = 'ix-options';
       const inputs = [];
 
-      data.options.forEach((opt) => {
+      // Fisher-Yates shuffle copy so answer order varies on every render
+      const shuffledOptions = [...data.options];
+      for (let i = shuffledOptions.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledOptions[i], shuffledOptions[j]] = [shuffledOptions[j], shuffledOptions[i]];
+      }
+
+      shuffledOptions.forEach((opt) => {
         const optWrap = document.createElement('div');
         const label = document.createElement('label');
         label.className = 'ix-option';
@@ -1358,7 +1365,7 @@
         fbNote.className = 'ix-option-feedback';
         fbNote.hidden = true;
 
-        inputs.push({ chk, label, fbNote, feedback: (opt.feedback || '').trim(), correct: Boolean(opt.correct) });
+        inputs.push({ optWrap, chk, label, fbNote, feedback: (opt.feedback || '').trim(), correct: Boolean(opt.correct) });
         label.append(chk, document.createTextNode(opt.text || ''));
         optWrap.append(label, fbNote);
         list.appendChild(optWrap);
@@ -1404,10 +1411,15 @@
       });
 
       resetBtn.addEventListener('click', () => {
+        for (let i = inputs.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [inputs[i], inputs[j]] = [inputs[j], inputs[i]];
+        }
         inputs.forEach((item) => {
           item.chk.checked = false;
           item.label.classList.remove('is-correct', 'is-wrong');
           item.fbNote.hidden = true;
+          list.appendChild(item.optWrap);
         });
         fb.textContent = '';
         resetBtn.hidden = true;
