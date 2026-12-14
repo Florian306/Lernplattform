@@ -3844,23 +3844,105 @@
       renderEditorLevel();
     });
 
+    const filterInserterBlocks = (rawQuery) => {
+      const q = String(rawQuery || '').trim().toLowerCase();
+      const sections = dom.inserterPopover.querySelector('.wp-inserter-sections');
+      if (!sections) return;
+
+      let staticVisible = 0;
+      sections.querySelectorAll(':scope > .wp-inserter-cat:not([data-dynamic])').forEach((cat) => {
+        const grid = cat.nextElementSibling;
+        if (!grid || !grid.classList.contains('wp-inserter-grid')) return;
+        let catVisible = 0;
+        grid.querySelectorAll('.wp-inserter-tile').forEach((tile) => {
+          const hay = `${tile.dataset.label || ''} ${tile.textContent || ''}`.toLowerCase();
+          const match = !q || hay.includes(q);
+          tile.hidden = !match;
+          if (match) catVisible += 1;
+        });
+        cat.hidden = catVisible === 0;
+        grid.hidden = catVisible === 0;
+        staticVisible += catVisible;
+      });
+
+      let h5pWrap = sections.querySelector('#wp-inserter-h5p-results');
+      if (!h5pWrap) {
+        h5pWrap = document.createElement('div');
+        h5pWrap.id = 'wp-inserter-h5p-results';
+        sections.appendChild(h5pWrap);
+      }
+      h5pWrap.innerHTML = '';
+
+      let h5pVisible = 0;
+      if (q) {
+        const enabledIds = (state.cms && state.cms.enabledH5PModules) || [];
+        const h5pMatches = H5P_CATALOG.filter((m) => {
+          if (!enabledIds.includes(m.id)) return false;
+          const hay = `${m.name} ${m.desc} ${m.category} ${m.id}`.toLowerCase();
+          return hay.includes(q);
+        });
+        if (h5pMatches.length) {
+          h5pVisible = h5pMatches.length;
+          const catEl = document.createElement('p');
+          catEl.className = 'wp-inserter-cat';
+          catEl.dataset.dynamic = '1';
+          catEl.textContent = 'H5P-Module';
+
+          const gridEl = document.createElement('div');
+          gridEl.className = 'wp-inserter-grid';
+
+          h5pMatches.forEach((mod) => {
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.className = 'wp-inserter-tile is-accent';
+            tile.title = mod.desc;
+            tile.innerHTML = `<strong>H5P</strong><span>${escapeHtml(mod.name)}</span>`;
+            tile.addEventListener('click', () => {
+              const lesson = state.cms.lessons[state.selectedLessonId];
+              if (!lesson) return;
+              const blocks = lesson.levels[state.activeLevel].blocks;
+              blocks.push({
+                type: 'h5p',
+                moduleId: mod.id,
+                title: mod.name,
+                data: getDefaultModuleData(mod.id)
+              });
+              dom.inserterPopover.hidden = true;
+              dom.inserterToggle.setAttribute('aria-expanded', 'false');
+              renderBlocks(blocks);
+              scheduleAutoSave();
+            });
+            gridEl.appendChild(tile);
+          });
+
+          h5pWrap.append(catEl, gridEl);
+        }
+      }
+
+      let emptyEl = sections.querySelector('#wp-inserter-empty');
+      if (!emptyEl) {
+        emptyEl = document.createElement('p');
+        emptyEl.id = 'wp-inserter-empty';
+        emptyEl.style.cssText = 'margin:12px 4px;font-size:13px;color:var(--text-muted);text-align:center;';
+        emptyEl.textContent = 'Keine passenden Blöcke gefunden.';
+        sections.appendChild(emptyEl);
+      }
+      emptyEl.hidden = !q || (staticVisible + h5pVisible > 0);
+    };
+
     dom.inserterToggle.addEventListener('click', () => {
       const open = dom.inserterPopover.hidden;
       dom.inserterPopover.hidden = !open;
       dom.inserterToggle.setAttribute('aria-expanded', String(open));
       if (open) {
         dom.inserterSearch.value = '';
-        dom.inserterPopover.querySelectorAll('.wp-inserter-tile').forEach((t) => (t.hidden = false));
+        filterInserterBlocks('');
         dom.inserterSearch.focus();
       }
     });
 
     dom.inserterSearch.addEventListener('input', (e) => {
-      const q = e.target.value.trim().toLowerCase();
-      dom.inserterPopover.querySelectorAll('.wp-inserter-tile').forEach((tile) => {
-        const match = (tile.dataset.label || '').toLowerCase().includes(q);
-        tile.hidden = !match;
-      });
+      filterInserterBlocks(e.target.value);
     });
 
     document.querySelectorAll('[data-add-block]').forEach((btn) => {
