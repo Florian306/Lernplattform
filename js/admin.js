@@ -101,8 +101,12 @@
     loginSubmit: document.getElementById('admin-login-submit'),
     secStatusGrid: document.getElementById('sec-status-grid'),
     secAttemptsList: document.getElementById('sec-attempts-list'),
+    secBansList: document.getElementById('sec-bans-list'),
     secEventsList: document.getElementById('sec-events-list'),
     secRefreshBtn: document.getElementById('sec-refresh-btn'),
+    secFreezeBtn: document.getElementById('sec-freeze-btn'),
+    secPanicBtn: document.getElementById('sec-panic-btn'),
+    secClearBansBtn: document.getElementById('sec-clear-bans-btn'),
     secClearAttemptsBtn: document.getElementById('sec-clear-attempts-btn'),
     secClearLogsBtn: document.getElementById('sec-clear-logs-btn')
   };
@@ -253,6 +257,8 @@
 
       if (res.ok) {
         if (dom.autosaveBadge) dom.autosaveBadge.textContent = 'Gespeichert (D1 + Lokal)';
+      } else if (res.status === 423) {
+        if (dom.autosaveBadge) dom.autosaveBadge.textContent = 'DB-Tresor aktiv (Read-Only)';
       } else if (res.status === 401) {
         window.location.reload();
       }
@@ -3766,12 +3772,16 @@
 
       const cards = [
         { label: 'Admin-Passwort', ok: s.adminPasswordSet, detail: s.adminPasswordSet ? 'In Cloudflare aktiv' : 'Nicht gesetzt!' },
-        { label: 'HttpOnly HMAC-Session', ok: s.httpOnlySession, detail: 'SameSite=Strict · 8 Std.' },
+        { label: 'Zero-Trust Session', ok: s.zeroTrustFingerprint, detail: `HttpOnly · Device/Geo · v${data.config?.sessionVersion || 1}` },
+        { label: 'Smart Shield', ok: s.smartShieldHoneypot, detail: 'Honeypot + 24h Auto-Ban' },
+        { label: 'DB-Tresor', ok: !s.dbFrozen, detail: s.dbFrozen ? 'EINGEFROREN (Read-Only)' : 'Normalbetrieb (Schreibbar)' },
         { label: 'XSS & Injection-Filter', ok: s.deepInjectionFilter, detail: 'Deep-Sanitizer + CSP aktiv' },
-        { label: 'SQL-Injection-Schutz', ok: s.preparedStatements, detail: '100 % Prepared Statements' },
-        { label: 'CSRF / Origin-Check', ok: s.csrfOriginCheck, detail: 'Fremde Origins blockiert' },
-        { label: 'Brute-Force-Schutz', ok: s.rateLimiting, detail: 'Max. 5 Versuche / 15 Min.' }
+        { label: 'Brute-Force & CSRF', ok: s.rateLimiting && s.csrfOriginCheck, detail: '5 Versuche/15 Min. · Same-Origin' }
       ];
+
+      if (dom.secFreezeBtn) {
+        dom.secFreezeBtn.textContent = s.dbFrozen ? 'DB-Tresor (Read-Only): AKTIV — Entsperren' : 'DB-Tresor (Read-Only): Aus — Einfrieren';
+      }
 
       dom.secStatusGrid.innerHTML = cards
         .map(
@@ -3787,6 +3797,44 @@
           </div>`
         )
         .join('');
+
+      const bans = data.bans || [];
+      if (dom.secBansList) {
+        if (!bans.length) {
+          dom.secBansList.innerHTML = '<p style="margin:0;color:#64748B;">Keine verdächtigen IPs oder Honeypot-Treffer erkannt.</p>';
+        } else {
+          dom.secBansList.innerHTML = '';
+          bans.forEach((b) => {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.55rem 0;border-bottom:1px solid #F1F5F9;';
+            const isBanned = Number(b.banned_until_ms || 0) > Date.now();
+            row.innerHTML = `
+              <div>
+                <strong style="color:#0F172A;font-family:monospace;">${escapeHtml(b.ip)}</strong>
+                <span style="margin-left:0.5rem;font-size:0.78rem;font-weight:700;padding:0.1rem 0.45rem;border-radius:999px;background:${isBanned ? '#FEE2E2' : '#FEF3C7'};color:${isBanned ? '#991B1B' : '#92400E'};">
+                  Score ${b.score} ${isBanned ? '· GEBANNT (24h)' : ''}
+                </span>
+                <div style="font-size:0.8rem;color:#64748B;margin-top:0.2rem;">${escapeHtml(b.reason || '')}</div>
+              </div>
+            `;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sidebar-toggle';
+            btn.textContent = 'Entbannen';
+            btn.addEventListener('click', async () => {
+              await fetch('/api/security', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'unban_ip', ip: b.ip })
+              });
+              renderSecurityTab();
+            });
+            row.appendChild(btn);
+            dom.secBansList.appendChild(row);
+          });
+        }
+      }
 
       const attempts = data.attempts || [];
       if (!attempts.length) {
@@ -3985,6 +4033,46 @@
 
     if (dom.secRefreshBtn) {
       dom.secRefreshBtn.addEventListener('click', () => renderSecurityTab());
+    }
+    if (dom.secFreezeBtn) {
+      dom.secFreezeBtn.addEventListener('click', async () => {
+        await fetch('/api/security', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'toggle_freeze' })
+        });
+        renderSecurityTab();
+      });
+    }
+    if (dom.secPanicBtn) {
+      dom.secPanicBtn.addEventListener('click', async () => {
+        const ok = await showModal({
+          title: 'Alle Sitzungen sofort beenden?',
+          message: 'Alle offenen Admin-Logins weltweit (inkl. deiner aktuellen Sitzung) werden sofort ungültig.',
+          confirmLabel: 'Jetzt beenden',
+          danger: true
+        });
+        if (!ok) return;
+        await fetch('/api/security', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'panic_logout' })
+        });
+        window.location.reload();
+      });
+    }
+    if (dom.secClearBansBtn) {
+      dom.secClearBansBtn.addEventListener('click', async () => {
+        await fetch('/api/security', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'clear_bans' })
+        });
+        renderSecurityTab();
+      });
     }
     if (dom.secClearAttemptsBtn) {
       dom.secClearAttemptsBtn.addEventListener('click', async () => {

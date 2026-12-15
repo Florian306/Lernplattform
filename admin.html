@@ -358,7 +358,26 @@
           <button type="button" id="sec-refresh-btn" class="sidebar-toggle">Aktualisieren</button>
         </header>
 
-        <div id="sec-status-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0.85rem;margin-bottom:1.5rem;"></div>
+        <div id="sec-status-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0.85rem;margin-bottom:1.25rem;"></div>
+
+        <div class="admin-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:1.25rem;margin-bottom:1.25rem;">
+          <h2 style="margin:0 0 0.85rem;font-size:1rem;font-weight:700;color:#0F172A;">Notfall-Steuerung (DB-Tresor &amp; Zero-Trust)</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+            <button type="button" id="sec-freeze-btn" class="sidebar-toggle">DB-Tresor (Read-Only): Aus</button>
+            <button type="button" id="sec-panic-btn" class="btn-danger" style="padding:0.5rem 0.9rem;border-radius:9px;font-size:0.86rem;">Alle Sitzungen sofort beenden</button>
+          </div>
+          <p id="sec-control-note" style="margin:0.65rem 0 0;font-size:0.82rem;color:#64748B;">
+            DB-Tresor friert alle Schreibzugriffe auf D1 ein (Lernende können weiterlesen). Der Panic-Button macht alle offenen Admin-Sessions weltweit sofort ungültig.
+          </p>
+        </div>
+
+        <div class="admin-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:1.25rem;margin-bottom:1.25rem;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
+            <h2 style="margin:0;font-size:1rem;font-weight:700;color:#0F172A;">Smart Shield — Honeypot &amp; Threat-Scores</h2>
+            <button type="button" id="sec-clear-bans-btn" class="sidebar-toggle">Alle Bans aufheben</button>
+          </div>
+          <div id="sec-bans-list" style="font-size:0.9rem;color:#475569;"></div>
+        </div>
 
         <div class="admin-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:1.25rem;margin-bottom:1.25rem;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">

@@ -7,7 +7,8 @@ import {
   checkRateLimit,
   recordFailedAttempt,
   clearFailedAttempts,
-  logSecurityEvent
+  logSecurityEvent,
+  isIpBanned
 } from './_security.js';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -18,6 +19,10 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  if (await isIpBanned(request, env)) {
+    return Response.json({ ok: false, error: 'Zugriff gesperrt (Smart Shield).' }, { status: 403, headers: NO_STORE });
+  }
+
   if (!verifySameOrigin(request)) {
     await logSecurityEvent(request, env, 'origin_blocked', 'POST /api/auth von fremder Origin');
     return Response.json({ ok: false, error: 'Forbidden origin' }, { status: 403, headers: NO_STORE });
@@ -51,7 +56,7 @@ export async function onRequestPost({ request, env }) {
 
     await clearFailedAttempts(request, env);
     await logSecurityEvent(request, env, 'login_success', 'Admin erfolgreich angemeldet');
-    const cookie = await createSessionCookie(request, env.ADMIN_PASSWORD);
+    const cookie = await createSessionCookie(request, env, env.ADMIN_PASSWORD);
     return Response.json(
       { ok: true, authenticated: true, authRequired: true },
       { status: 200, headers: { ...NO_STORE, 'Set-Cookie': cookie } }

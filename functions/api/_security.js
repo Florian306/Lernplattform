@@ -1,9 +1,16 @@
-// Shared security helpers for Cloudflare Pages Functions (HMAC sessions, constant-time auth, CSRF, rate limiting)
+// Shared security helpers for Cloudflare Pages Functions:
+// - HMAC-SHA-256 HttpOnly sessions with Device/Geo fingerprint & global session_version (Panic-Button)
+// - Constant-time password comparison & D1 brute-force rate limiting
+// - Smart Shield (Honeypot + Threat-Score + 24h Auto-Ban)
+// - DB-Tresor (Read-Only Freeze Mode)
+// - Deep XSS/Prototype-Pollution sanitization & D1 Audit Log
 
 const SESSION_COOKIE = 'campus_admin_session';
 const SESSION_TTL_SEC = 60 * 60 * 8; // 8 hours
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const BAN_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+const BAN_THRESHOLD = 100;
 
 const encoder = new TextEncoder();
 
@@ -25,6 +32,12 @@ function fromBase64Url(str) {
   return bytes;
 }
 
+function toHex(bytes) {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 export async function timingSafeEqual(a, b) {
   const hashA = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(String(a || ''))));
   const hashB = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(String(b || ''))));
@@ -36,15 +49,75 @@ export async function timingSafeEqual(a, b) {
 }
 
 async function getHmacKey(secret) {
-  const keyMaterial = await crypto.subtle.digest('SHA-256', encoder.encode(`campus-session-v1:${secret}`));
+  const keyMaterial = await crypto.subtle.digest('SHA-256', encoder.encode(`campus-session-v2:${secret}`));
   return crypto.subtle.importKey('raw', keyMaterial, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
-export async function createSessionCookie(request, secret) {
+async function computeClientFingerprint(request) {
+  const ua = request.headers.get('User-Agent') || '';
+  const country = request.headers.get('CF-IPCountry') || 'XX';
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(`${ua}|${country}`)));
+  return toHex(digest).slice(0, 16);
+}
+
+// --- Security Config (session_version & db_frozen) ---
+
+async function ensureSecurityConfigTable(db) {
+  await db
+    .prepare('CREATE TABLE IF NOT EXISTS security_config (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
+    .run();
+}
+
+export async function getSecurityConfig(env) {
+  const defaults = { sessionVersion: 1, dbFrozen: false };
+  if (!env.DB) return defaults;
+  try {
+    await ensureSecurityConfigTable(env.DB);
+    const res = await env.DB.prepare('SELECT key, value FROM security_config').all();
+    const map = {};
+    (res.results || []).forEach((r) => {
+      map[r.key] = r.value;
+    });
+    return {
+      sessionVersion: Math.max(1, Number(map.session_version || 1)),
+      dbFrozen: map.db_frozen === '1'
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export async function bumpSessionVersion(env) {
+  if (!env.DB) return 1;
+  const cfg = await getSecurityConfig(env);
+  const next = cfg.sessionVersion + 1;
+  await ensureSecurityConfigTable(env.DB);
+  await env.DB.prepare(
+    "INSERT INTO security_config (key, value) VALUES ('session_version', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"
+  )
+    .bind(String(next))
+    .run();
+  return next;
+}
+
+export async function setDbFrozen(env, frozen) {
+  if (!env.DB) return false;
+  await ensureSecurityConfigTable(env.DB);
+  await env.DB.prepare(
+    "INSERT INTO security_config (key, value) VALUES ('db_frozen', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"
+  )
+    .bind(frozen ? '1' : '0')
+    .run();
+  return Boolean(frozen);
+}
+
+export async function createSessionCookie(request, env, secret) {
   const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SEC;
-  const nonceBytes = new Uint8Array(16);
+  const cfg = await getSecurityConfig(env);
+  const fp = await computeClientFingerprint(request);
+  const nonceBytes = new Uint8Array(12);
   crypto.getRandomValues(nonceBytes);
-  const payload = `${exp}.${toBase64Url(nonceBytes)}`;
+  const payload = `${exp}.${cfg.sessionVersion}.${fp}.${toBase64Url(nonceBytes)}`;
   const key = await getHmacKey(secret);
   const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(payload)));
   const token = `${payload}.${toBase64Url(sig)}`;
@@ -95,15 +168,23 @@ export async function verifyAdminRequest(request, env) {
   const cookieVal = getCookie(request, SESSION_COOKIE);
   if (cookieVal) {
     const parts = cookieVal.split('.');
-    if (parts.length === 3) {
+    if (parts.length === 5) {
       const exp = Number(parts[0]);
+      const ver = Number(parts[1]);
+      const fp = parts[2];
       if (Number.isFinite(exp) && exp > Math.floor(Date.now() / 1000)) {
         try {
-          const payload = `${parts[0]}.${parts[1]}`;
-          const sigBytes = fromBase64Url(parts[2]);
-          const key = await getHmacKey(secret);
-          const valid = await crypto.subtle.verify('HMAC', key, sigBytes, encoder.encode(payload));
-          if (valid) return { authenticated: true, authRequired: true };
+          const [cfg, currentFp] = await Promise.all([
+            getSecurityConfig(env),
+            computeClientFingerprint(request)
+          ]);
+          if (ver === cfg.sessionVersion && fp === currentFp) {
+            const payload = `${parts[0]}.${parts[1]}.${parts[2]}.${parts[3]}`;
+            const sigBytes = fromBase64Url(parts[4]);
+            const key = await getHmacKey(secret);
+            const valid = await crypto.subtle.verify('HMAC', key, sigBytes, encoder.encode(payload));
+            if (valid) return { authenticated: true, authRequired: true };
+          }
         } catch {
           // Malformed signature
         }
@@ -111,7 +192,6 @@ export async function verifyAdminRequest(request, env) {
     }
   }
 
-  // Fallback for direct Bearer token (constant-time)
   const authHeader = request.headers.get('Authorization') || '';
   const bearer = authHeader.replace(/^Bearer\s+/i, '').trim();
   if (bearer && (await timingSafeEqual(bearer, secret))) {
@@ -124,9 +204,7 @@ export async function verifyAdminRequest(request, env) {
 export function verifySameOrigin(request) {
   const url = new URL(request.url);
   const origin = request.headers.get('Origin');
-  if (origin) {
-    return origin === url.origin;
-  }
+  if (origin) return origin === url.origin;
   const referer = request.headers.get('Referer');
   if (referer) {
     try {
@@ -137,6 +215,8 @@ export function verifySameOrigin(request) {
   }
   return false;
 }
+
+// --- Brute-Force Rate Limiting (D1) ---
 
 async function ensureRateLimitTable(db) {
   await db
@@ -190,7 +270,7 @@ export async function recordFailedAttempt(request, env) {
       await env.DB.prepare('UPDATE auth_attempts SET attempts = attempts + 1 WHERE ip = ?').bind(ip).run();
     }
   } catch {
-    // Ignore rate-limit storage error
+    // Ignore
   }
 }
 
@@ -204,6 +284,56 @@ export async function clearFailedAttempts(request, env) {
   }
 }
 
+// --- Smart Shield (Threat-Score & Auto-Ban) ---
+
+export async function ensureIpBansTable(db) {
+  await db
+    .prepare(
+      'CREATE TABLE IF NOT EXISTS ip_bans (ip TEXT PRIMARY KEY, score INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL DEFAULT "", banned_until_ms INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)'
+    )
+    .run();
+}
+
+export async function isIpBanned(request, env) {
+  if (!env.DB) return false;
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  if (!ip) return false;
+  try {
+    await ensureIpBansTable(env.DB);
+    const row = await env.DB.prepare('SELECT banned_until_ms FROM ip_bans WHERE ip = ?').bind(ip).first();
+    if (!row) return false;
+    return Number(row.banned_until_ms || 0) > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+export async function addThreatScore(request, env, points, reason) {
+  if (!env.DB) return;
+  const ip = request.headers.get('CF-Connecting-IP') || 'local';
+  const now = Date.now();
+  const iso = new Date(now).toISOString();
+  try {
+    await ensureIpBansTable(env.DB);
+    const row = await env.DB.prepare('SELECT score, banned_until_ms FROM ip_bans WHERE ip = ?').bind(ip).first();
+    const nextScore = Number(row?.score || 0) + Number(points || 0);
+    const bannedUntil = nextScore >= BAN_THRESHOLD ? now + BAN_DURATION_MS : Number(row?.banned_until_ms || 0);
+    await env.DB.prepare(
+      'INSERT INTO ip_bans (ip, score, reason, banned_until_ms, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(ip) DO UPDATE SET score=excluded.score, reason=excluded.reason, banned_until_ms=excluded.banned_until_ms, updated_at=excluded.updated_at'
+    )
+      .bind(ip, nextScore, String(reason || '').slice(0, 180), bannedUntil, iso)
+      .run();
+    await logSecurityEvent(
+      request,
+      env,
+      nextScore >= BAN_THRESHOLD ? 'smart_shield_ban' : 'threat_detected',
+      `${reason} (Score: ${nextScore})`
+    );
+  } catch {
+    // Ignore
+  }
+}
+
 // --- Deep Injection & XSS Sanitization ---
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -211,12 +341,9 @@ const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 export function sanitizeString(raw) {
   if (typeof raw !== 'string') return raw;
   let s = raw;
-  // Strip executable tags completely
   s = s.replace(/<\s*(script|iframe|object|embed|applet|meta|link|base)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
   s = s.replace(/<\s*(script|iframe|object|embed|applet|meta|link|base)\b[^>]*\/?>/gi, '');
-  // Strip inline JS event handlers (onclick=, onerror=, onload=, etc.)
   s = s.replace(/\bon[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-  // Neutralize dangerous URI schemes
   s = s.replace(/(?:javascript|vbscript)\s*:/gi, 'blocked:');
   s = s.replace(/data\s*:\s*text\/html/gi, 'blocked:text/html');
   return s;
@@ -263,11 +390,10 @@ export async function logSecurityEvent(request, env, eventType, detail = '') {
     )
       .bind(String(eventType).slice(0, 64), String(ip).slice(0, 64), String(detail).slice(0, 240), now)
       .run();
-    // Keep table bounded to last 200 entries
     await env.DB.prepare(
       'DELETE FROM security_events WHERE id NOT IN (SELECT id FROM security_events ORDER BY id DESC LIMIT 200)'
     ).run();
   } catch {
-    // Ignore audit log failure
+    // Ignore
   }
 }

@@ -1,5 +1,28 @@
-// Global security headers & CSP middleware for all Cloudflare Pages routes
+import { addThreatScore } from './api/_security.js';
+
+const HONEYPOT_PATHS = new Set([
+  '/wp-login.php',
+  '/wp-admin',
+  '/wp-admin/',
+  '/phpmyadmin',
+  '/phpmyadmin/',
+  '/.env',
+  '/backup.sql',
+  '/api/env',
+  '/api/backup',
+  '/api/wp-login'
+]);
+
+// Global security headers, CSP & Smart Shield Honeypot middleware
 export async function onRequest(context) {
+  const { request, env } = context;
+  const pathname = new URL(request.url).pathname.toLowerCase();
+
+  if (HONEYPOT_PATHS.has(pathname)) {
+    await addThreatScore(request, env, 100, `Honeypot ausgelöst: ${pathname}`);
+    return new Response('Not Found', { status: 404 });
+  }
+
   const response = await context.next();
   const headers = new Headers(response.headers);
 

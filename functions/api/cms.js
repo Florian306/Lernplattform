@@ -1,4 +1,12 @@
-import { verifyAdminRequest, verifySameOrigin, sanitizeDeep, enforceBodyLimit, logSecurityEvent } from './_security.js';
+import {
+  verifyAdminRequest,
+  verifySameOrigin,
+  sanitizeDeep,
+  enforceBodyLimit,
+  logSecurityEvent,
+  getSecurityConfig,
+  isIpBanned
+} from './_security.js';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
@@ -347,6 +355,10 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  if (await isIpBanned(request, env)) {
+    return Response.json({ ok: false, error: 'Blocked by Smart Shield' }, { status: 403, headers: NO_STORE });
+  }
+
   if (!verifySameOrigin(request)) {
     await logSecurityEvent(request, env, 'origin_blocked', 'POST /api/cms von fremder Origin');
     return Response.json({ ok: false, error: 'Forbidden origin' }, { status: 403, headers: NO_STORE });
@@ -364,6 +376,11 @@ export async function onRequestPost({ request, env }) {
   const { authenticated } = await verifyAdminRequest(request, env);
   if (!authenticated) {
     return Response.json({ ok: false, error: 'Unauthorized' }, { status: 401, headers: NO_STORE });
+  }
+
+  const secCfg = await getSecurityConfig(env);
+  if (secCfg.dbFrozen) {
+    return Response.json({ ok: false, error: 'DB-Tresor aktiv (Read-Only-Modus)' }, { status: 423, headers: NO_STORE });
   }
 
   try {

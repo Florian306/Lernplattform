@@ -1,4 +1,13 @@
-import { verifyAdminRequest, verifySameOrigin, sanitizeDeep, enforceBodyLimit, logSecurityEvent } from './_security.js';
+import {
+  verifyAdminRequest,
+  verifySameOrigin,
+  sanitizeDeep,
+  enforceBodyLimit,
+  logSecurityEvent,
+  getSecurityConfig,
+  isIpBanned,
+  addThreatScore
+} from './_security.js';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
@@ -76,6 +85,7 @@ export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const id = (url.searchParams.get('id') || '').trim();
   if (!id || !/^[a-zA-Z0-9_-]{1,120}$/.test(id)) {
+    if (id) await addThreatScore(request, env, 35, `Ungültige Lesson-ID (Injection-Verdacht): ${id.slice(0, 60)}`);
     return Response.json({ ok: false, error: 'Invalid lesson id' }, { status: 400 });
   }
 
@@ -142,6 +152,10 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  if (await isIpBanned(request, env)) {
+    return Response.json({ ok: false, error: 'Blocked by Smart Shield' }, { status: 403, headers: NO_STORE });
+  }
+
   if (!verifySameOrigin(request)) {
     await logSecurityEvent(request, env, 'origin_blocked', 'POST /api/lesson von fremder Origin');
     return Response.json({ ok: false, error: 'Forbidden origin' }, { status: 403, headers: NO_STORE });
@@ -159,6 +173,11 @@ export async function onRequestPost({ request, env }) {
   const { authenticated } = await verifyAdminRequest(request, env);
   if (!authenticated) {
     return Response.json({ ok: false, error: 'Unauthorized' }, { status: 401, headers: NO_STORE });
+  }
+
+  const secCfg = await getSecurityConfig(env);
+  if (secCfg.dbFrozen) {
+    return Response.json({ ok: false, error: 'DB-Tresor aktiv (Read-Only-Modus)' }, { status: 423, headers: NO_STORE });
   }
 
   try {
