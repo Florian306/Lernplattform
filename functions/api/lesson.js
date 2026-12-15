@@ -1,3 +1,7 @@
+import { verifyAdminRequest, verifySameOrigin } from './_security.js';
+
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
 // Cloudflare Pages Function: GET / POST /api/lesson
 // Loads or updates a single lesson (levels + blocks) without touching the rest of the database.
 
@@ -132,22 +136,23 @@ export async function onRequestGet({ request, env }) {
       { ok: true, data: lesson },
       { status: 200, headers: { 'Cache-Control': 'public, max-age=15, stale-while-revalidate=60' } }
     );
-  } catch (err) {
-    return Response.json({ ok: false, error: err.message }, { status: 500 });
+  } catch {
+    return Response.json({ ok: false, error: 'Internal server error' }, { status: 500, headers: NO_STORE });
   }
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!env.DB) {
-    return Response.json({ ok: false, error: 'D1 binding DB not configured' }, { status: 503 });
+  if (!verifySameOrigin(request)) {
+    return Response.json({ ok: false, error: 'Forbidden origin' }, { status: 403, headers: NO_STORE });
   }
 
-  if (env.ADMIN_PASSWORD) {
-    const authHeader = request.headers.get('Authorization') || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-    if (!token || token !== env.ADMIN_PASSWORD) {
-      return Response.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
-    }
+  if (!env.DB) {
+    return Response.json({ ok: false, error: 'D1 binding DB not configured' }, { status: 503, headers: NO_STORE });
+  }
+
+  const { authenticated } = await verifyAdminRequest(request, env);
+  if (!authenticated) {
+    return Response.json({ ok: false, error: 'Unauthorized' }, { status: 401, headers: NO_STORE });
   }
 
   try {

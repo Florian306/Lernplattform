@@ -1,3 +1,7 @@
+import { verifyAdminRequest, verifySameOrigin } from './_security.js';
+
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
 // Cloudflare Pages Function: GET / POST /api/cms
 // Relational 5-table D1 storage (subjects, lessons, lesson_levels, lesson_blocks, app_settings)
 // Stores clean Markdown-Light instead of raw HTML tags; auto-migrates legacy cms_state once.
@@ -301,11 +305,9 @@ export async function onRequestGet({ request, env }) {
     return Response.json({ ok: false, reason: 'no_db_binding' }, { status: 200 });
   }
 
-  let isAdmin = true;
-  if (env.ADMIN_PASSWORD) {
-    const authHeader = request.headers.get('Authorization') || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-    isAdmin = Boolean(token && token === env.ADMIN_PASSWORD);
+  const { authenticated } = await verifyAdminRequest(request, env);
+  if (!authenticated) {
+    return Response.json({ ok: false, error: 'Unauthorized' }, { status: 401, headers: NO_STORE });
   }
 
   try {
@@ -335,47 +337,27 @@ export async function onRequestGet({ request, env }) {
       return Response.json({ ok: true, data: null }, { status: 200 });
     }
 
-    // Strip draft lessons server-side if caller is not authenticated as admin
-    let outData = result.data;
-    if (!isAdmin && outData && Array.isArray(outData.subjects)) {
-      const draftIds = new Set();
-      const filteredSubjects = outData.subjects.map((s) => ({
-        ...s,
-        chapters: (s.chapters || []).filter((c) => {
-          if (c.status === 'draft') {
-            draftIds.add(c.id);
-            return false;
-          }
-          return true;
-        })
-      }));
-      const filteredLessons = {};
-      Object.keys(outData.lessons || {}).forEach((id) => {
-        if (!draftIds.has(id)) filteredLessons[id] = outData.lessons[id];
-      });
-      outData = { ...outData, subjects: filteredSubjects, lessons: filteredLessons };
-    }
-
     return Response.json(
-      { ok: true, data: outData, updatedAt: result.updatedAt },
-      { status: 200 }
+      { ok: true, data: result.data, updatedAt: result.updatedAt },
+      { status: 200, headers: NO_STORE }
     );
-  } catch (err) {
-    return Response.json({ ok: false, error: err.message }, { status: 500 });
+  } catch {
+    return Response.json({ ok: false, error: 'Internal server error' }, { status: 500, headers: NO_STORE });
   }
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!env.DB) {
-    return Response.json({ ok: false, error: 'D1 binding DB not configured' }, { status: 503 });
+  if (!verifySameOrigin(request)) {
+    return Response.json({ ok: false, error: 'Forbidden origin' }, { status: 403, headers: NO_STORE });
   }
 
-  if (env.ADMIN_PASSWORD) {
-    const authHeader = request.headers.get('Authorization') || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-    if (!token || token !== env.ADMIN_PASSWORD) {
-      return Response.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
-    }
+  if (!env.DB) {
+    return Response.json({ ok: false, error: 'D1 binding DB not configured' }, { status: 503, headers: NO_STORE });
+  }
+
+  const { authenticated } = await verifyAdminRequest(request, env);
+  if (!authenticated) {
+    return Response.json({ ok: false, error: 'Unauthorized' }, { status: 401, headers: NO_STORE });
   }
 
   try {

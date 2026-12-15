@@ -228,20 +228,16 @@
 
   async function syncCmsToD1() {
     try {
-      const headers = { 'Content-Type': 'application/json' };
-      const token = sessionStorage.getItem('kompendium_admin_token');
-      if (token) headers.Authorization = `Bearer ${token}`;
-
       const res = await fetch('/api/cms', {
         method: 'POST',
-        headers,
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(state.cms)
       });
 
       if (res.ok) {
         if (dom.autosaveBadge) dom.autosaveBadge.textContent = 'Gespeichert (D1 + Lokal)';
       } else if (res.status === 401) {
-        sessionStorage.removeItem('kompendium_admin_token');
         window.location.reload();
       }
     } catch {
@@ -3742,10 +3738,14 @@
   }
 
   async function ensureAdminAuth() {
-    const existingToken = sessionStorage.getItem('kompendium_admin_token') || '';
+    // Clean up any legacy plaintext tokens from browser storage
     try {
-      const hdrs = existingToken ? { Authorization: `Bearer ${existingToken}` } : {};
-      const res = await fetch('/api/auth', { headers: hdrs });
+      sessionStorage.removeItem('kompendium_admin_token');
+      localStorage.removeItem('kompendium_admin_token');
+    } catch { /* ignore */ }
+
+    try {
+      const res = await fetch('/api/auth', { credentials: 'same-origin' });
       if (res.ok) {
         const data = await res.json();
         if (data && data.authenticated) {
@@ -3777,16 +3777,22 @@
         try {
           const res = await fetch('/api/auth', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ password: pwd })
           });
           if (res.ok) {
-            sessionStorage.setItem('kompendium_admin_token', pwd);
+            dom.loginPassword.value = '';
             showAdminApp();
             resolve();
             return;
           }
-          dom.loginError.textContent = 'Falsches Passwort. Bitte versuche es erneut.';
+          let msg = 'Falsches Passwort. Bitte versuche es erneut.';
+          try {
+            const errJson = await res.json();
+            if (errJson && errJson.error) msg = errJson.error;
+          } catch { /* ignore */ }
+          dom.loginError.textContent = msg;
           dom.loginError.hidden = false;
           dom.loginPassword.value = '';
           dom.loginPassword.focus();
@@ -3808,10 +3814,7 @@
     try {
       let remoteCms = null;
       try {
-        const hdrs = {};
-        const tok = sessionStorage.getItem('kompendium_admin_token') || '';
-        if (tok) hdrs.Authorization = `Bearer ${tok}`;
-        const apiRes = await fetch('/api/cms', { headers: hdrs });
+        const apiRes = await fetch('/api/cms', { credentials: 'same-origin' });
         if (apiRes.ok) {
           const json = await apiRes.json();
           if (json && json.ok && json.data && Array.isArray(json.data.subjects)) {
@@ -3836,8 +3839,10 @@
     }
 
     if (dom.adminLogoutBtn) {
-      dom.adminLogoutBtn.addEventListener('click', () => {
-        sessionStorage.removeItem('kompendium_admin_token');
+      dom.adminLogoutBtn.addEventListener('click', async () => {
+        try {
+          await fetch('/api/auth', { method: 'DELETE', credentials: 'same-origin' });
+        } catch { /* ignore */ }
         window.location.reload();
       });
     }
