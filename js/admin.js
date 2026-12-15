@@ -99,6 +99,7 @@
     loginPassword: document.getElementById('admin-login-password'),
     loginError: document.getElementById('admin-login-error'),
     loginSubmit: document.getElementById('admin-login-submit'),
+    secHero: document.getElementById('sec-hero'),
     secStatusGrid: document.getElementById('sec-status-grid'),
     secAttemptsList: document.getElementById('sec-attempts-list'),
     secBansList: document.getElementById('sec-bans-list'),
@@ -3771,50 +3772,74 @@
       const s = data.status || {};
 
       const cards = [
-        { label: 'Admin-Passwort', ok: s.adminPasswordSet, detail: s.adminPasswordSet ? 'In Cloudflare aktiv' : 'Nicht gesetzt!' },
-        { label: 'Zero-Trust Session', ok: s.zeroTrustFingerprint, detail: `HttpOnly · Device/Geo · v${data.config?.sessionVersion || 1}` },
-        { label: 'Smart Shield', ok: s.smartShieldHoneypot, detail: 'Honeypot + 24h Auto-Ban' },
-        { label: 'DB-Tresor', ok: !s.dbFrozen, detail: s.dbFrozen ? 'EINGEFROREN (Read-Only)' : 'Normalbetrieb (Schreibbar)' },
-        { label: 'XSS & Injection-Filter', ok: s.deepInjectionFilter, detail: 'Deep-Sanitizer + CSP aktiv' },
-        { label: 'Brute-Force & CSRF', ok: s.rateLimiting && s.csrfOriginCheck, detail: '5 Versuche/15 Min. · Same-Origin' }
+        { icon: '🔑', label: 'Admin-Passwort', ok: s.adminPasswordSet, detail: s.adminPasswordSet ? 'In Cloudflare aktiv' : 'Nicht gesetzt!' },
+        { icon: '🛡️', label: 'Zero-Trust Session', ok: s.zeroTrustFingerprint, detail: `HttpOnly · Device/Geo · v${data.config?.sessionVersion || 1}` },
+        { icon: '🕸️', label: 'Smart Shield', ok: s.smartShieldHoneypot, detail: 'Honeypot + 24h Auto-Ban' },
+        { icon: '🔒', label: 'DB-Tresor', ok: !s.dbFrozen, detail: s.dbFrozen ? 'Eingefroren (Read-Only)' : 'Normalbetrieb (Schreibbar)' },
+        { icon: '🧹', label: 'XSS & Injection-Filter', ok: s.deepInjectionFilter, detail: 'Deep-Sanitizer + CSP aktiv' },
+        { icon: '⚡', label: 'Brute-Force & CSRF', ok: s.rateLimiting && s.csrfOriginCheck, detail: '5 Versuche/15 Min. · Same-Origin' }
       ];
 
+      const bans = data.bans || [];
+      const attempts = data.attempts || [];
+      const events = data.events || [];
+      const activeBans = bans.filter((b) => Number(b.banned_until_ms || 0) > Date.now()).length;
+
+      if (dom.secHero) {
+        const hasWarn = !s.adminPasswordSet || s.dbFrozen;
+        dom.secHero.className = `sec-hero${hasWarn ? ' is-warn' : ''}`;
+        dom.secHero.innerHTML = `
+          <div class="sec-hero-left">
+            <div class="sec-shield-badge">${hasWarn ? '⚠' : '✓'}</div>
+            <div>
+              <h2 class="sec-hero-title">${s.dbFrozen ? 'DB-Tresor aktiv — Schreibzugriffe eingefroren' : hasWarn ? 'Sicherheits-Hinweis prüfen' : 'System geschützt — Alle Schutzmodule aktiv'}</h2>
+              <p class="sec-hero-sub">Zero-Trust-Session v${data.config?.sessionVersion || 1} · Cloudflare D1 &amp; Edge-Schutz online</p>
+            </div>
+          </div>
+          <div class="sec-hero-kpis">
+            <div class="sec-kpi"><strong>${activeBans}</strong><span>Gebannte IPs</span></div>
+            <div class="sec-kpi"><strong>${attempts.length}</strong><span>Fehlversuche</span></div>
+            <div class="sec-kpi"><strong>${events.length}</strong><span>Log-Einträge</span></div>
+          </div>
+        `;
+      }
+
       if (dom.secFreezeBtn) {
-        dom.secFreezeBtn.textContent = s.dbFrozen ? 'DB-Tresor (Read-Only): AKTIV — Entsperren' : 'DB-Tresor (Read-Only): Aus — Einfrieren';
+        dom.secFreezeBtn.textContent = s.dbFrozen ? 'Entsperren (Aktiv)' : 'Einfrieren';
       }
 
       dom.secStatusGrid.innerHTML = cards
         .map(
           (c) => `
-          <div style="background:#fff;border:1px solid ${c.ok ? '#CBD5E1' : '#FCA5A5'};border-radius:12px;padding:0.95rem 1.05rem;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.35rem;">
-              <strong style="font-size:0.88rem;color:#0F172A;">${escapeHtml(c.label)}</strong>
-              <span style="font-size:0.74rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:999px;background:${c.ok ? '#DCFCE7' : '#FEE2E2'};color:${c.ok ? '#166534' : '#991B1B'};">
-                ${c.ok ? 'Aktiv' : 'Warnung'}
-              </span>
+          <div class="sec-stat-card${c.ok ? '' : ' is-warn'}">
+            <div class="sec-stat-icon">${c.icon}</div>
+            <div class="sec-stat-body">
+              <div class="sec-stat-top">
+                <span class="sec-stat-label">${escapeHtml(c.label)}</span>
+                <span class="sec-dot${c.ok ? '' : ' is-warn'}" title="${c.ok ? 'Aktiv' : 'Warnung'}"></span>
+              </div>
+              <div class="sec-stat-detail">${escapeHtml(c.detail)}</div>
             </div>
-            <div style="font-size:0.8rem;color:#64748B;">${escapeHtml(c.detail)}</div>
           </div>`
         )
         .join('');
 
-      const bans = data.bans || [];
       if (dom.secBansList) {
         if (!bans.length) {
-          dom.secBansList.innerHTML = '<p style="margin:0;color:#64748B;">Keine verdächtigen IPs oder Honeypot-Treffer erkannt.</p>';
+          dom.secBansList.innerHTML = '<p class="sec-empty">Keine verdächtigen IPs oder Honeypot-Treffer erkannt.</p>';
         } else {
           dom.secBansList.innerHTML = '';
           bans.forEach((b) => {
             const row = document.createElement('div');
-            row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.55rem 0;border-bottom:1px solid #F1F5F9;';
+            row.className = 'sec-list-row';
             const isBanned = Number(b.banned_until_ms || 0) > Date.now();
             row.innerHTML = `
               <div>
-                <strong style="color:#0F172A;font-family:monospace;">${escapeHtml(b.ip)}</strong>
-                <span style="margin-left:0.5rem;font-size:0.78rem;font-weight:700;padding:0.1rem 0.45rem;border-radius:999px;background:${isBanned ? '#FEE2E2' : '#FEF3C7'};color:${isBanned ? '#991B1B' : '#92400E'};">
-                  Score ${b.score} ${isBanned ? '· GEBANNT (24h)' : ''}
+                <span class="sec-ip-chip">${escapeHtml(b.ip)}</span>
+                <span class="sec-pill ${isBanned ? 'is-danger' : 'is-warn'}" style="margin-left:0.4rem;">
+                  Score ${b.score}${isBanned ? ' · Gebannt' : ''}
                 </span>
-                <div style="font-size:0.8rem;color:#64748B;margin-top:0.2rem;">${escapeHtml(b.reason || '')}</div>
+                <div style="font-size:0.78rem;color:#64748B;margin-top:0.2rem;">${escapeHtml(b.reason || '')}</div>
               </div>
             `;
             const btn = document.createElement('button');
@@ -3836,20 +3861,19 @@
         }
       }
 
-      const attempts = data.attempts || [];
       if (!attempts.length) {
-        dom.secAttemptsList.innerHTML = '<p style="margin:0;color:#64748B;">Aktuell keine fehlgeschlagenen Login-Versuche oder IP-Sperren.</p>';
+        dom.secAttemptsList.innerHTML = '';
       } else {
         dom.secAttemptsList.innerHTML = '';
         attempts.forEach((a) => {
           const row = document.createElement('div');
-          row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.55rem 0;border-bottom:1px solid #F1F5F9;';
+          row.className = 'sec-list-row';
           const blocked = Number(a.attempts) >= 5;
           row.innerHTML = `
             <div>
-              <strong style="color:#0F172A;">${escapeHtml(a.ip)}</strong>
-              <span style="margin-left:0.5rem;font-size:0.8rem;color:${blocked ? '#B91C1C' : '#64748B'};">
-                ${a.attempts} Fehlversuch(e) ${blocked ? '· GESPERRT' : ''}
+              <span class="sec-ip-chip">${escapeHtml(a.ip)}</span>
+              <span class="sec-pill ${blocked ? 'is-danger' : 'is-warn'}" style="margin-left:0.4rem;">
+                ${a.attempts} Fehlversuch(e)${blocked ? ' · Gesperrt' : ''}
               </span>
             </div>
           `;
@@ -3871,37 +3895,45 @@
         });
       }
 
-      const events = data.events || [];
       if (!events.length) {
-        dom.secEventsList.innerHTML = '<p style="margin:0;color:#64748B;">Noch keine Sicherheits-Ereignisse protokolliert.</p>';
+        dom.secEventsList.innerHTML = '<p class="sec-empty">Noch keine Sicherheits-Ereignisse protokolliert.</p>';
       } else {
-        const badgeStyle = (type) => {
-          if (type === 'login_success' || type === 'ip_unblocked') return 'background:#DCFCE7;color:#166534;';
-          if (type === 'logout' || type === 'attempts_cleared') return 'background:#E0E7FF;color:#1E40AF;';
-          return 'background:#FEE2E2;color:#991B1B;';
+        const eventLabels = {
+          login_success: ['Login erfolgreich', 'is-ok'],
+          login_failed: ['Login fehlgeschlagen', 'is-danger'],
+          rate_limited: ['Brute-Force gesperrt', 'is-danger'],
+          origin_blocked: ['CSRF blockiert', 'is-danger'],
+          payload_blocked: ['Payload zu groß', 'is-warn'],
+          smart_shield_ban: ['Smart-Shield Ban', 'is-danger'],
+          threat_detected: ['Verdacht erkannt', 'is-warn'],
+          panic_logout: ['Panic-Logout', 'is-warn'],
+          db_frozen: ['DB-Tresor aktiv', 'is-warn'],
+          db_unfrozen: ['DB-Tresor gelöst', 'is-ok'],
+          logout: ['Abgemeldet', 'is-info'],
+          ip_unblocked: ['IP entsperrt', 'is-ok'],
+          ip_unbanned: ['IP entbannt', 'is-ok']
         };
         dom.secEventsList.innerHTML = `
-          <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
+          <table class="sec-table">
             <thead>
-              <tr style="text-align:left;border-bottom:1px solid #E2E8F0;color:#64748B;">
-                <th style="padding:0.45rem 0.5rem;">Zeit</th>
-                <th style="padding:0.45rem 0.5rem;">Ereignis</th>
-                <th style="padding:0.45rem 0.5rem;">IP</th>
-                <th style="padding:0.45rem 0.5rem;">Details</th>
+              <tr>
+                <th>Zeit</th>
+                <th>Ereignis</th>
+                <th>IP-Adresse</th>
+                <th>Details</th>
               </tr>
             </thead>
             <tbody>
               ${events
                 .map((ev) => {
                   const dt = ev.created_at ? new Date(ev.created_at).toLocaleString('de-DE') : '';
+                  const [label, cls] = eventLabels[ev.event_type] || [ev.event_type, 'is-info'];
                   return `
-                    <tr style="border-bottom:1px solid #F1F5F9;">
-                      <td style="padding:0.45rem 0.5rem;white-space:nowrap;color:#64748B;">${escapeHtml(dt)}</td>
-                      <td style="padding:0.45rem 0.5rem;white-space:nowrap;">
-                        <span style="font-size:0.74rem;font-weight:700;padding:0.12rem 0.45rem;border-radius:999px;${badgeStyle(ev.event_type)}">${escapeHtml(ev.event_type)}</span>
-                      </td>
-                      <td style="padding:0.45rem 0.5rem;font-family:monospace;">${escapeHtml(ev.ip)}</td>
-                      <td style="padding:0.45rem 0.5rem;color:#334155;">${escapeHtml(ev.detail)}</td>
+                    <tr>
+                      <td style="white-space:nowrap;color:#64748B;">${escapeHtml(dt)}</td>
+                      <td style="white-space:nowrap;"><span class="sec-pill ${cls}">${escapeHtml(label)}</span></td>
+                      <td><span class="sec-ip-chip">${escapeHtml(ev.ip)}</span></td>
+                      <td>${escapeHtml(ev.detail)}</td>
                     </tr>`;
                 })
                 .join('')}
