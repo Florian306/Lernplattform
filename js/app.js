@@ -2926,14 +2926,67 @@
   }
 
   function safeEvalMath(expr, xVal) {
+    // Pure recursive-descent math parser (no eval / new Function)
+    const src = String(expr || 'x')
+      .replace(/,/g, '.')
+      .replace(/\s+/g, '')
+      .replace(/X/g, 'x');
+    if (!src || /[^0-9x+\-*/^().]/.test(src)) return NaN;
+
+    let pos = 0;
+    const peek = () => src[pos];
+    const parseExpr = () => {
+      let left = parseTerm();
+      while (peek() === '+' || peek() === '-') {
+        const op = src[pos++];
+        const right = parseTerm();
+        left = op === '+' ? left + right : left - right;
+      }
+      return left;
+    };
+    const parseTerm = () => {
+      let left = parsePower();
+      while (peek() === '*' || peek() === '/') {
+        const op = src[pos++];
+        const right = parsePower();
+        left = op === '*' ? left * right : left / right;
+      }
+      return left;
+    };
+    const parsePower = () => {
+      let base = parseUnary();
+      if (peek() === '^') {
+        pos += 1;
+        base = Math.pow(base, parsePower());
+      }
+      return base;
+    };
+    const parseUnary = () => {
+      if (peek() === '+') { pos += 1; return parseUnary(); }
+      if (peek() === '-') { pos += 1; return -parseUnary(); }
+      return parsePrimary();
+    };
+    const parsePrimary = () => {
+      if (peek() === '(') {
+        pos += 1;
+        const val = parseExpr();
+        if (peek() !== ')') return NaN;
+        pos += 1;
+        return val;
+      }
+      if (peek() === 'x') {
+        pos += 1;
+        return Number(xVal);
+      }
+      const start = pos;
+      while (pos < src.length && /[0-9.]/.test(src[pos])) pos += 1;
+      if (start === pos) return NaN;
+      return Number(src.slice(start, pos));
+    };
+
     try {
-      const clean = String(expr || 'x')
-        .replace(/,/g, '.')
-        .replace(/\^/g, '**')
-        .replace(/[^0-9xX+\-*/().\s]/g, '');
-      const fn = new Function('x', `return (${clean});`);
-      const res = Number(fn(xVal));
-      return Number.isFinite(res) ? res : NaN;
+      const res = parseExpr();
+      return pos === src.length && Number.isFinite(res) ? res : NaN;
     } catch {
       return NaN;
     }
