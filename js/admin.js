@@ -90,7 +90,14 @@
     modalInput: document.getElementById('modal-input'),
     modalCancelBtn: document.getElementById('modal-cancel-btn'),
     modalConfirmBtn: document.getElementById('modal-confirm-btn'),
-    d1AuthBtn: document.getElementById('d1-auth-btn')
+    adminLogoutBtn: document.getElementById('admin-logout-btn'),
+    adminHeader: document.getElementById('admin-header'),
+    adminShell: document.getElementById('admin-shell'),
+    loginGate: document.getElementById('admin-login-gate'),
+    loginForm: document.getElementById('admin-login-form'),
+    loginPassword: document.getElementById('admin-login-password'),
+    loginError: document.getElementById('admin-login-error'),
+    loginSubmit: document.getElementById('admin-login-submit')
   };
 
   function showModal({ title, message, confirmLabel = 'Bestätigen', showCancel = true, danger = true, withPasswordInput = false }) {
@@ -234,7 +241,8 @@
       if (res.ok) {
         if (dom.autosaveBadge) dom.autosaveBadge.textContent = 'Gespeichert (D1 + Lokal)';
       } else if (res.status === 401) {
-        if (dom.autosaveBadge) dom.autosaveBadge.textContent = 'Nur lokal (D1-Passwort fehlt)';
+        sessionStorage.removeItem('kompendium_admin_token');
+        window.location.reload();
       }
     } catch {
       // Offline or local dev without Pages Functions
@@ -3725,14 +3733,83 @@
     });
   }
 
+  // --- Auth Gate ---
+
+  function showAdminApp() {
+    if (dom.loginGate) dom.loginGate.hidden = true;
+    if (dom.adminHeader) dom.adminHeader.hidden = false;
+    if (dom.adminShell) dom.adminShell.hidden = false;
+  }
+
+  async function ensureAdminAuth() {
+    const existingToken = sessionStorage.getItem('kompendium_admin_token') || '';
+    try {
+      const hdrs = existingToken ? { Authorization: `Bearer ${existingToken}` } : {};
+      const res = await fetch('/api/auth', { headers: hdrs });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.authenticated) {
+          showAdminApp();
+          return;
+        }
+      } else {
+        // Local dev without Pages Functions
+        showAdminApp();
+        return;
+      }
+    } catch {
+      // Offline / local dev without API
+      showAdminApp();
+      return;
+    }
+
+    if (dom.loginGate) dom.loginGate.hidden = false;
+    if (dom.loginPassword) dom.loginPassword.focus();
+
+    return new Promise((resolve) => {
+      dom.loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pwd = (dom.loginPassword.value || '').trim();
+        if (!pwd) return;
+
+        dom.loginSubmit.disabled = true;
+        dom.loginError.hidden = true;
+        try {
+          const res = await fetch('/api/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: pwd })
+          });
+          if (res.ok) {
+            sessionStorage.setItem('kompendium_admin_token', pwd);
+            showAdminApp();
+            resolve();
+            return;
+          }
+          dom.loginError.textContent = 'Falsches Passwort. Bitte versuche es erneut.';
+          dom.loginError.hidden = false;
+          dom.loginPassword.value = '';
+          dom.loginPassword.focus();
+        } catch {
+          dom.loginError.textContent = 'Verbindung zum Server fehlgeschlagen.';
+          dom.loginError.hidden = false;
+        } finally {
+          dom.loginSubmit.disabled = false;
+        }
+      });
+    });
+  }
+
   // --- Init ---
 
   async function init() {
+    await ensureAdminAuth();
+
     try {
       let remoteCms = null;
       try {
         const hdrs = {};
-        const tok = localStorage.getItem('kompendium_admin_token') || '';
+        const tok = sessionStorage.getItem('kompendium_admin_token') || '';
         if (tok) hdrs.Authorization = `Bearer ${tok}`;
         const apiRes = await fetch('/api/cms', { headers: hdrs });
         if (apiRes.ok) {
@@ -3758,19 +3835,10 @@
       state.cms = await seedCmsFromFiles();
     }
 
-    if (dom.d1AuthBtn) {
-      dom.d1AuthBtn.addEventListener('click', async () => {
-        const pwd = await showModal({
-          title: 'D1 Admin-Passwort',
-          message: 'Gib dein in Cloudflare Pages hinterlegtes ADMIN_PASSWORD ein, um Änderungen global in D1 zu speichern.',
-          confirmLabel: 'Speichern',
-          danger: false,
-          withPasswordInput: true
-        });
-        if (typeof pwd === 'string' && pwd.trim()) {
-          sessionStorage.setItem('kompendium_admin_token', pwd.trim());
-          saveCms('D1-Passwort gesetzt');
-        }
+    if (dom.adminLogoutBtn) {
+      dom.adminLogoutBtn.addEventListener('click', () => {
+        sessionStorage.removeItem('kompendium_admin_token');
+        window.location.reload();
       });
     }
 

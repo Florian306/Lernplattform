@@ -11,7 +11,37 @@
   <link rel="stylesheet" href="css/theme-modern.css">
 </head>
 <body>
-  <header class="site-header">
+  <div id="admin-login-gate" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem;background:var(--bg-canvas,#F1F4F8);">
+    <form id="admin-login-form" style="width:100%;max-width:380px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:2rem;box-shadow:0 12px 32px rgba(15,23,42,0.08);">
+      <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1.25rem;">
+        <img src="assets/logo.svg" alt="" width="30" height="30" style="display:block;border-radius:7px;">
+        <span style="font-size:1.15rem;font-weight:700;color:#0F172A;">Campus</span>
+        <span class="admin-badge">Admin</span>
+      </div>
+      <h1 style="margin:0 0 0.35rem;font-size:1.25rem;font-weight:700;color:#0F172A;">Admin-Anmeldung</h1>
+      <p style="margin:0 0 1.25rem;font-size:0.9rem;color:#64748B;line-height:1.45;">
+        Bitte gib das Admin-Passwort ein, um den geschützten Bereich zu öffnen.
+      </p>
+      <label for="admin-login-password" style="display:block;font-size:0.82rem;font-weight:600;color:#334155;margin-bottom:0.4rem;">Passwort</label>
+      <input
+        type="password"
+        id="admin-login-password"
+        autocomplete="current-password"
+        required
+        placeholder="Passwort eingeben …"
+        style="width:100%;box-sizing:border-box;padding:0.65rem 0.85rem;border:1px solid #CBD5E1;border-radius:10px;font-size:0.95rem;margin-bottom:0.75rem;"
+      >
+      <p id="admin-login-error" hidden style="margin:0 0 0.85rem;padding:0.55rem 0.75rem;border-radius:8px;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;font-size:0.85rem;"></p>
+      <button type="submit" id="admin-login-submit" class="btn-primary" style="width:100%;justify-content:center;padding:0.7rem 1rem;font-size:0.95rem;">
+        Anmelden
+      </button>
+      <div style="margin-top:1.1rem;text-align:center;">
+        <a href="index.html" style="font-size:0.85rem;color:#64748B;text-decoration:none;">← Zurück zur Lernplattform</a>
+      </div>
+    </form>
+  </div>
+
+  <header id="admin-header" class="site-header" hidden>
     <div class="header-left">
       <a href="index.html" class="site-title" style="display:inline-flex;align-items:center;gap:0.5rem;">
         <img src="assets/logo.svg" alt="" width="26" height="26" style="display:block;border-radius:6px;">
@@ -30,7 +60,7 @@
     </div>
   </header>
 
-  <div class="admin-shell">
+  <div id="admin-shell" class="admin-shell" hidden>
     <aside class="admin-sidebar" aria-label="Admin-Navigation">
       <nav class="admin-nav">
         <button type="button" class="admin-nav-btn is-active" data-tab="subjects">
@@ -45,8 +75,8 @@
       </nav>
       <div class="admin-sidebar-footer">
         <p class="admin-storage-note" id="admin-save-status">Alle Änderungen gespeichert</p>
-        <button type="button" id="d1-auth-btn" class="admin-reset-btn" style="display:block;margin-bottom:0.45rem;">
-          D1-Passwort setzen
+        <button type="button" id="admin-logout-btn" class="admin-reset-btn" style="display:block;margin-bottom:0.45rem;">
+          Abmelden
         </button>
         <button type="button" id="reset-cms-btn" class="admin-reset-btn">
           Auf Standard zurücksetzen
