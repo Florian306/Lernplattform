@@ -1,4 +1,4 @@
-import { verifyAdminRequest, verifySameOrigin } from './_security.js';
+import { verifyAdminRequest, verifySameOrigin, sanitizeDeep, enforceBodyLimit, logSecurityEvent } from './_security.js';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
@@ -75,8 +75,8 @@ export async function onRequestGet({ request, env }) {
 
   const url = new URL(request.url);
   const id = (url.searchParams.get('id') || '').trim();
-  if (!id) {
-    return Response.json({ ok: false, error: 'Missing lesson id' }, { status: 400 });
+  if (!id || !/^[a-zA-Z0-9_-]{1,120}$/.test(id)) {
+    return Response.json({ ok: false, error: 'Invalid lesson id' }, { status: 400 });
   }
 
   try {
@@ -143,7 +143,13 @@ export async function onRequestGet({ request, env }) {
 
 export async function onRequestPost({ request, env }) {
   if (!verifySameOrigin(request)) {
+    await logSecurityEvent(request, env, 'origin_blocked', 'POST /api/lesson von fremder Origin');
     return Response.json({ ok: false, error: 'Forbidden origin' }, { status: 403, headers: NO_STORE });
+  }
+
+  if (!enforceBodyLimit(request, 1024 * 1024)) {
+    await logSecurityEvent(request, env, 'payload_blocked', 'POST /api/lesson Payload > 1 MB');
+    return Response.json({ ok: false, error: 'Payload too large' }, { status: 413, headers: NO_STORE });
   }
 
   if (!env.DB) {
@@ -156,9 +162,10 @@ export async function onRequestPost({ request, env }) {
   }
 
   try {
-    const body = await request.json();
-    if (!body || !body.id || !body.lesson) {
-      return Response.json({ ok: false, error: 'Invalid lesson payload' }, { status: 400 });
+    const rawBody = await request.json();
+    const body = sanitizeDeep(rawBody);
+    if (!body || !body.id || !body.lesson || !/^[a-zA-Z0-9_-]{1,120}$/.test(String(body.id))) {
+      return Response.json({ ok: false, error: 'Invalid lesson payload' }, { status: 400, headers: NO_STORE });
     }
 
     const now = new Date().toISOString();

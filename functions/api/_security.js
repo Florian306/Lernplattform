@@ -203,3 +203,71 @@ export async function clearFailedAttempts(request, env) {
     // Ignore
   }
 }
+
+// --- Deep Injection & XSS Sanitization ---
+
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+export function sanitizeString(raw) {
+  if (typeof raw !== 'string') return raw;
+  let s = raw;
+  // Strip executable tags completely
+  s = s.replace(/<\s*(script|iframe|object|embed|applet|meta|link|base)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
+  s = s.replace(/<\s*(script|iframe|object|embed|applet|meta|link|base)\b[^>]*\/?>/gi, '');
+  // Strip inline JS event handlers (onclick=, onerror=, onload=, etc.)
+  s = s.replace(/\bon[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  // Neutralize dangerous URI schemes
+  s = s.replace(/(?:javascript|vbscript)\s*:/gi, 'blocked:');
+  s = s.replace(/data\s*:\s*text\/html/gi, 'blocked:text/html');
+  return s;
+}
+
+export function sanitizeDeep(value, depth = 0) {
+  if (depth > 25) return null;
+  if (typeof value === 'string') return sanitizeString(value);
+  if (Array.isArray(value)) return value.map((item) => sanitizeDeep(item, depth + 1));
+  if (value && typeof value === 'object') {
+    const clean = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (FORBIDDEN_KEYS.has(k)) continue;
+      clean[k] = sanitizeDeep(v, depth + 1);
+    }
+    return clean;
+  }
+  return value;
+}
+
+export function enforceBodyLimit(request, maxBytes = 2 * 1024 * 1024) {
+  const len = Number(request.headers.get('Content-Length') || 0);
+  return !(Number.isFinite(len) && len > maxBytes);
+}
+
+// --- Security Audit Log (D1) ---
+
+export async function ensureSecurityEventsTable(db) {
+  await db
+    .prepare(
+      'CREATE TABLE IF NOT EXISTS security_events (id INTEGER PRIMARY KEY AUTOINCREMENT, event_type TEXT NOT NULL, ip TEXT NOT NULL, detail TEXT NOT NULL DEFAULT "", created_at TEXT NOT NULL)'
+    )
+    .run();
+}
+
+export async function logSecurityEvent(request, env, eventType, detail = '') {
+  if (!env.DB) return;
+  const ip = request.headers.get('CF-Connecting-IP') || 'local';
+  const now = new Date().toISOString();
+  try {
+    await ensureSecurityEventsTable(env.DB);
+    await env.DB.prepare(
+      'INSERT INTO security_events (event_type, ip, detail, created_at) VALUES (?, ?, ?, ?)'
+    )
+      .bind(String(eventType).slice(0, 64), String(ip).slice(0, 64), String(detail).slice(0, 240), now)
+      .run();
+    // Keep table bounded to last 200 entries
+    await env.DB.prepare(
+      'DELETE FROM security_events WHERE id NOT IN (SELECT id FROM security_events ORDER BY id DESC LIMIT 200)'
+    ).run();
+  } catch {
+    // Ignore audit log failure
+  }
+}

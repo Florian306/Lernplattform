@@ -45,7 +45,8 @@
     panels: {
       subjects: document.getElementById('tab-subjects'),
       lessons: document.getElementById('tab-lessons'),
-      h5p: document.getElementById('tab-h5p')
+      h5p: document.getElementById('tab-h5p'),
+      security: document.getElementById('tab-security')
     },
     saveStatus: document.getElementById('admin-save-status'),
     exportBtn: document.getElementById('export-json-btn'),
@@ -97,7 +98,13 @@
     loginForm: document.getElementById('admin-login-form'),
     loginPassword: document.getElementById('admin-login-password'),
     loginError: document.getElementById('admin-login-error'),
-    loginSubmit: document.getElementById('admin-login-submit')
+    loginSubmit: document.getElementById('admin-login-submit'),
+    secStatusGrid: document.getElementById('sec-status-grid'),
+    secAttemptsList: document.getElementById('sec-attempts-list'),
+    secEventsList: document.getElementById('sec-events-list'),
+    secRefreshBtn: document.getElementById('sec-refresh-btn'),
+    secClearAttemptsBtn: document.getElementById('sec-clear-attempts-btn'),
+    secClearLogsBtn: document.getElementById('sec-clear-logs-btn')
   };
 
   function showModal({ title, message, confirmLabel = 'Bestätigen', showCancel = true, danger = true, withPasswordInput = false }) {
@@ -263,8 +270,12 @@
       btn.classList.toggle('is-active', btn.dataset.tab === tabName);
     });
     Object.entries(dom.panels).forEach(([key, panel]) => {
-      panel.hidden = key !== tabName;
+      if (panel) panel.hidden = key !== tabName;
     });
+
+    if (tabName === 'security') {
+      renderSecurityTab();
+    }
 
     // Auto-select first lesson when opening the editor tab
     if (tabName === 'lessons' && !state.selectedLessonId) {
@@ -3729,6 +3740,122 @@
     });
   }
 
+  // --- Security Tab ---
+
+  async function renderSecurityTab() {
+    if (!dom.secStatusGrid) return;
+    dom.secStatusGrid.innerHTML = '<p style="color:#64748B;font-size:0.9rem;">Lade Sicherheitsstatus …</p>';
+
+    try {
+      const res = await fetch('/api/security', { credentials: 'same-origin' });
+      if (!res.ok) {
+        dom.secStatusGrid.innerHTML = '<p style="color:#B91C1C;font-size:0.9rem;">Sicherheitsstatus nur mit aktiver Cloudflare-Pages-API verfügbar.</p>';
+        return;
+      }
+      const data = await res.json();
+      const s = data.status || {};
+
+      const cards = [
+        { label: 'Admin-Passwort', ok: s.adminPasswordSet, detail: s.adminPasswordSet ? 'In Cloudflare aktiv' : 'Nicht gesetzt!' },
+        { label: 'HttpOnly HMAC-Session', ok: s.httpOnlySession, detail: 'SameSite=Strict · 8 Std.' },
+        { label: 'XSS & Injection-Filter', ok: s.deepInjectionFilter, detail: 'Deep-Sanitizer + CSP aktiv' },
+        { label: 'SQL-Injection-Schutz', ok: s.preparedStatements, detail: '100 % Prepared Statements' },
+        { label: 'CSRF / Origin-Check', ok: s.csrfOriginCheck, detail: 'Fremde Origins blockiert' },
+        { label: 'Brute-Force-Schutz', ok: s.rateLimiting, detail: 'Max. 5 Versuche / 15 Min.' }
+      ];
+
+      dom.secStatusGrid.innerHTML = cards
+        .map(
+          (c) => `
+          <div style="background:#fff;border:1px solid ${c.ok ? '#CBD5E1' : '#FCA5A5'};border-radius:12px;padding:0.95rem 1.05rem;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.35rem;">
+              <strong style="font-size:0.88rem;color:#0F172A;">${escapeHtml(c.label)}</strong>
+              <span style="font-size:0.74rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:999px;background:${c.ok ? '#DCFCE7' : '#FEE2E2'};color:${c.ok ? '#166534' : '#991B1B'};">
+                ${c.ok ? 'Aktiv' : 'Warnung'}
+              </span>
+            </div>
+            <div style="font-size:0.8rem;color:#64748B;">${escapeHtml(c.detail)}</div>
+          </div>`
+        )
+        .join('');
+
+      const attempts = data.attempts || [];
+      if (!attempts.length) {
+        dom.secAttemptsList.innerHTML = '<p style="margin:0;color:#64748B;">Aktuell keine fehlgeschlagenen Login-Versuche oder IP-Sperren.</p>';
+      } else {
+        dom.secAttemptsList.innerHTML = '';
+        attempts.forEach((a) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.55rem 0;border-bottom:1px solid #F1F5F9;';
+          const blocked = Number(a.attempts) >= 5;
+          row.innerHTML = `
+            <div>
+              <strong style="color:#0F172A;">${escapeHtml(a.ip)}</strong>
+              <span style="margin-left:0.5rem;font-size:0.8rem;color:${blocked ? '#B91C1C' : '#64748B'};">
+                ${a.attempts} Fehlversuch(e) ${blocked ? '· GESPERRT' : ''}
+              </span>
+            </div>
+          `;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sidebar-toggle';
+          btn.textContent = 'Entsperren';
+          btn.addEventListener('click', async () => {
+            await fetch('/api/security', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'unblock_ip', ip: a.ip })
+            });
+            renderSecurityTab();
+          });
+          row.appendChild(btn);
+          dom.secAttemptsList.appendChild(row);
+        });
+      }
+
+      const events = data.events || [];
+      if (!events.length) {
+        dom.secEventsList.innerHTML = '<p style="margin:0;color:#64748B;">Noch keine Sicherheits-Ereignisse protokolliert.</p>';
+      } else {
+        const badgeStyle = (type) => {
+          if (type === 'login_success' || type === 'ip_unblocked') return 'background:#DCFCE7;color:#166534;';
+          if (type === 'logout' || type === 'attempts_cleared') return 'background:#E0E7FF;color:#1E40AF;';
+          return 'background:#FEE2E2;color:#991B1B;';
+        };
+        dom.secEventsList.innerHTML = `
+          <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
+            <thead>
+              <tr style="text-align:left;border-bottom:1px solid #E2E8F0;color:#64748B;">
+                <th style="padding:0.45rem 0.5rem;">Zeit</th>
+                <th style="padding:0.45rem 0.5rem;">Ereignis</th>
+                <th style="padding:0.45rem 0.5rem;">IP</th>
+                <th style="padding:0.45rem 0.5rem;">Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${events
+                .map((ev) => {
+                  const dt = ev.created_at ? new Date(ev.created_at).toLocaleString('de-DE') : '';
+                  return `
+                    <tr style="border-bottom:1px solid #F1F5F9;">
+                      <td style="padding:0.45rem 0.5rem;white-space:nowrap;color:#64748B;">${escapeHtml(dt)}</td>
+                      <td style="padding:0.45rem 0.5rem;white-space:nowrap;">
+                        <span style="font-size:0.74rem;font-weight:700;padding:0.12rem 0.45rem;border-radius:999px;${badgeStyle(ev.event_type)}">${escapeHtml(ev.event_type)}</span>
+                      </td>
+                      <td style="padding:0.45rem 0.5rem;font-family:monospace;">${escapeHtml(ev.ip)}</td>
+                      <td style="padding:0.45rem 0.5rem;color:#334155;">${escapeHtml(ev.detail)}</td>
+                    </tr>`;
+                })
+                .join('')}
+            </tbody>
+          </table>`;
+      }
+    } catch {
+      dom.secStatusGrid.innerHTML = '<p style="color:#64748B;font-size:0.9rem;">Sicherheits-API lokal nicht erreichbar.</p>';
+    }
+  }
+
   // --- Auth Gate ---
 
   function showAdminApp() {
@@ -3844,6 +3971,32 @@
           await fetch('/api/auth', { method: 'DELETE', credentials: 'same-origin' });
         } catch { /* ignore */ }
         window.location.reload();
+      });
+    }
+
+    if (dom.secRefreshBtn) {
+      dom.secRefreshBtn.addEventListener('click', () => renderSecurityTab());
+    }
+    if (dom.secClearAttemptsBtn) {
+      dom.secClearAttemptsBtn.addEventListener('click', async () => {
+        await fetch('/api/security', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'clear_attempts' })
+        });
+        renderSecurityTab();
+      });
+    }
+    if (dom.secClearLogsBtn) {
+      dom.secClearLogsBtn.addEventListener('click', async () => {
+        await fetch('/api/security', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'clear_logs' })
+        });
+        renderSecurityTab();
       });
     }
 

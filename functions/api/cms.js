@@ -1,4 +1,4 @@
-import { verifyAdminRequest, verifySameOrigin } from './_security.js';
+import { verifyAdminRequest, verifySameOrigin, sanitizeDeep, enforceBodyLimit, logSecurityEvent } from './_security.js';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
@@ -348,7 +348,13 @@ export async function onRequestGet({ request, env }) {
 
 export async function onRequestPost({ request, env }) {
   if (!verifySameOrigin(request)) {
+    await logSecurityEvent(request, env, 'origin_blocked', 'POST /api/cms von fremder Origin');
     return Response.json({ ok: false, error: 'Forbidden origin' }, { status: 403, headers: NO_STORE });
+  }
+
+  if (!enforceBodyLimit(request, 2 * 1024 * 1024)) {
+    await logSecurityEvent(request, env, 'payload_blocked', 'POST /api/cms Payload > 2 MB');
+    return Response.json({ ok: false, error: 'Payload too large' }, { status: 413, headers: NO_STORE });
   }
 
   if (!env.DB) {
@@ -361,9 +367,10 @@ export async function onRequestPost({ request, env }) {
   }
 
   try {
-    const body = await request.json();
+    const rawBody = await request.json();
+    const body = sanitizeDeep(rawBody);
     if (!body || !Array.isArray(body.subjects)) {
-      return Response.json({ ok: false, error: 'Invalid CMS payload' }, { status: 400 });
+      return Response.json({ ok: false, error: 'Invalid CMS payload' }, { status: 400, headers: NO_STORE });
     }
 
     await ensureSchema(env.DB);

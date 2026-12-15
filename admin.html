@@ -72,6 +72,9 @@
         <button type="button" class="admin-nav-btn" data-tab="h5p">
           H5P-Module
         </button>
+        <button type="button" class="admin-nav-btn" data-tab="security">
+          Sicherheit
+        </button>
       </nav>
       <div class="admin-sidebar-footer">
         <p class="admin-storage-note" id="admin-save-status">Alle Änderungen gespeichert</p>
@@ -341,6 +344,37 @@
         </header>
 
         <div id="h5p-modules-grid" class="h5p-modules-grid"></div>
+      </section>
+
+      <!-- TAB 4: SECURITY -->
+      <section id="tab-security" class="admin-panel" hidden>
+        <header class="admin-panel-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+          <div>
+            <h1 class="admin-title">Sicherheit &amp; Schutz</h1>
+            <p class="admin-subtitle">
+              Live-Status aller Schutzmechanismen, aktive IP-Sperren und Sicherheits-Protokoll.
+            </p>
+          </div>
+          <button type="button" id="sec-refresh-btn" class="sidebar-toggle">Aktualisieren</button>
+        </header>
+
+        <div id="sec-status-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0.85rem;margin-bottom:1.5rem;"></div>
+
+        <div class="admin-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:1.25rem;margin-bottom:1.25rem;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
+            <h2 style="margin:0;font-size:1rem;font-weight:700;color:#0F172A;">Fehlversuche &amp; IP-Sperren</h2>
+            <button type="button" id="sec-clear-attempts-btn" class="sidebar-toggle">Alle Sperren aufheben</button>
+          </div>
+          <div id="sec-attempts-list" style="font-size:0.9rem;color:#475569;"></div>
+        </div>
+
+        <div class="admin-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:1.25rem;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
+            <h2 style="margin:0;font-size:1rem;font-weight:700;color:#0F172A;">Sicherheits-Protokoll (letzte 50 Ereignisse)</h2>
+            <button type="button" id="sec-clear-logs-btn" class="sidebar-toggle">Protokoll leeren</button>
+          </div>
+          <div id="sec-events-list" style="font-size:0.86rem;color:#334155;overflow-x:auto;"></div>
+        </div>
       </section>
     </main>
   </div>
