@@ -920,6 +920,41 @@
     return H5P_LABELS_DE[moduleId] || 'Interaktive Übung';
   }
 
+  function sanitizeMediaUrl(raw) {
+    const url = String(raw || '').trim();
+    if (!url) return '';
+    if (/^(?:javascript|vbscript|file):/i.test(url)) return '';
+    if (/^data:/i.test(url)) {
+      return /^data:(?:image\/(?:png|jpe?g|gif|webp|avif)|audio\/|video\/)/i.test(url) ? url : '';
+    }
+    if (/^https?:\/\//i.test(url) || url.startsWith('/') || !/^[a-z0-9+.-]+:/i.test(url)) {
+      return url;
+    }
+    return '';
+  }
+
+  function sanitizeBlockValue(val, depth = 0) {
+    if (depth > 20) return '';
+    if (typeof val === 'string') {
+      return val
+        .replace(/<\s*(script|iframe|object|embed|applet|meta|link|base)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
+        .replace(/<\s*(script|iframe|object|embed|applet|meta|link|base)\b[^>]*\/?>/gi, '')
+        .replace(/\bon[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/(?:javascript|vbscript)\s*:/gi, 'blocked:')
+        .replace(/data\s*:\s*text\/html/gi, 'blocked:text/html');
+    }
+    if (Array.isArray(val)) return val.map((item) => sanitizeBlockValue(item, depth + 1));
+    if (val && typeof val === 'object') {
+      const out = {};
+      for (const [k, v] of Object.entries(val)) {
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+        out[k] = sanitizeBlockValue(v, depth + 1);
+      }
+      return out;
+    }
+    return val;
+  }
+
   function renderRichMarkdown(raw) {
     if (!raw) return '';
     let s = String(raw)
@@ -965,7 +1000,8 @@
     const wrapper = document.createElement('div');
     wrapper.className = 'lesson-section';
 
-    blocks.forEach((block, blockIdx) => {
+    blocks.forEach((rawBlock, blockIdx) => {
+      const block = sanitizeBlockValue(rawBlock);
       const blockKey = `${state.activeLesson ? state.activeLesson.id : 'l'}::${state.activeLevel}::${blockIdx}`;
       if (block.type === 'heading' && block.text) {
         const tag = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(block.level) ? block.level : 'h2';
@@ -989,7 +1025,7 @@
       } else if (block.type === 'callout' && (block.html || block.text)) {
         const div = document.createElement('div');
         div.className = 'callout-block';
-        if (block.html) div.innerHTML = block.html;
+        if (block.html) div.innerHTML = sanitizeInlineHtml(block.html);
         else div.innerHTML = renderRichMarkdown(block.text);
         wrapper.appendChild(div);
       } else if (block.type === 'objectives' && block.itemsText) {
@@ -1088,13 +1124,13 @@
         else colR.innerHTML = renderRichMarkdown(block.right || '');
         grid.append(colL, colR);
         wrapper.appendChild(grid);
-      } else if (block.type === 'video' && block.src) {
+      } else if (block.type === 'video' && sanitizeMediaUrl(block.src)) {
         const fig = document.createElement('figure');
         fig.className = 'lesson-figure';
         const video = document.createElement('video');
         video.className = 'lesson-video';
         video.controls = true;
-        video.src = block.src;
+        video.src = sanitizeMediaUrl(block.src);
         fig.appendChild(video);
         if (block.caption) {
           const cap = document.createElement('figcaption');
@@ -1119,11 +1155,11 @@
             listEl.appendChild(li);
           });
         wrapper.appendChild(listEl);
-      } else if (block.type === 'image' && block.src) {
+      } else if (block.type === 'image' && sanitizeMediaUrl(block.src)) {
         const fig = document.createElement('figure');
         fig.className = 'lesson-figure';
         const img = document.createElement('img');
-        img.src = block.src;
+        img.src = sanitizeMediaUrl(block.src);
         img.alt = block.caption || 'Abbildung';
         img.loading = 'lazy';
         fig.appendChild(img);
@@ -2430,6 +2466,7 @@
         if (!window.mermaid) return;
         window.mermaid.initialize({
           startOnLoad: false,
+          securityLevel: 'strict',
           theme: 'base',
           flowchart: {
             htmlLabels: true,
