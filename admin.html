@@ -334,14 +334,25 @@
 
       <!-- TAB 3: H5P MODULES -->
       <section id="tab-h5p" class="admin-panel" hidden>
-        <header class="admin-panel-header">
+        <header class="admin-panel-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
           <div>
             <h1 class="admin-title">H5P-Module</h1>
             <p class="admin-subtitle">
-              Aktiviere die H5P-Inhaltstypen, die im Block-Editor zur Verfügung stehen sollen.
+              Aktiviere die interaktiven H5P-Inhaltstypen, die im Block-Editor und in der Suche verfügbar sein sollen.
             </p>
           </div>
+          <div style="display:flex;gap:0.5rem;align-items:center;">
+            <span id="h5p-count-badge" class="h5p-count-badge">0 / 15 aktiv</span>
+            <button type="button" id="h5p-enable-all-btn" class="sidebar-toggle">Alle aktivieren</button>
+          </div>
         </header>
+
+        <div class="h5p-toolbar">
+          <div id="h5p-filter-pills" class="h5p-filter-pills"></div>
+          <div class="h5p-toolbar-right">
+            <input type="search" id="h5p-search-input" class="wp-inserter-search" placeholder="H5P-Modul suchen …" style="width:210px;margin:0;padding:0.42rem 0.75rem;font-size:0.84rem;">
+          </div>
+        </div>
 
         <div id="h5p-modules-grid" class="h5p-modules-grid"></div>
       </section>

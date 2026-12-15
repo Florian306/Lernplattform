@@ -84,6 +84,10 @@
     saveLessonBtn: document.getElementById('save-lesson-btn'),
     deleteLessonBtn: document.getElementById('delete-lesson-btn'),
     h5pGrid: document.getElementById('h5p-modules-grid'),
+    h5pFilterPills: document.getElementById('h5p-filter-pills'),
+    h5pSearchInput: document.getElementById('h5p-search-input'),
+    h5pCountBadge: document.getElementById('h5p-count-badge'),
+    h5pEnableAllBtn: document.getElementById('h5p-enable-all-btn'),
     modalBackdrop: document.getElementById('admin-modal-backdrop'),
     modalTitle: document.getElementById('modal-title'),
     modalMessage: document.getElementById('modal-message'),
@@ -3701,19 +3705,78 @@
 
   // --- H5P Modules Manager ---
 
-  function renderH5PModules() {
-    dom.h5pGrid.innerHTML = '';
+  let activeH5PCategory = 'Alle';
 
-    H5P_CATALOG.forEach((mod) => {
+  const H5P_ICONS = {
+    'H5P.SingleChoice': '◉',
+    'H5P.MultiChoice': '☑',
+    'H5P.Blanks': '✎',
+    'H5P.DragText': '⇄',
+    'H5P.MarkTheWords': '🖍',
+    'H5P.TrueFalse': '✓✗',
+    'H5P.SortParagraphs': '⇅',
+    'H5P.Flashcards': '🗂',
+    'H5P.MemoryGame': '🧩',
+    'H5P.Summary': '★',
+    'H5P.Accordion': '▾',
+    'H5P.Timeline': '◷',
+    'H5P.DragQuestion': '◎',
+    'H5P.InteractiveVideo': '▶',
+    'H5P.CoursePresentation': '▣'
+  };
+
+  function renderH5PModules() {
+    if (!dom.h5pGrid) return;
+
+    const enabledCount = state.cms.enabledH5PModules.length;
+    if (dom.h5pCountBadge) {
+      dom.h5pCountBadge.textContent = `${enabledCount} / ${H5P_CATALOG.length} aktiv`;
+    }
+
+    if (dom.h5pFilterPills) {
+      const categories = ['Alle', ...new Set(H5P_CATALOG.map((m) => m.category))];
+      dom.h5pFilterPills.innerHTML = '';
+      categories.forEach((cat) => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = `h5p-filter-pill${activeH5PCategory === cat ? ' is-active' : ''}`;
+        pill.textContent = cat;
+        pill.addEventListener('click', () => {
+          activeH5PCategory = cat;
+          renderH5PModules();
+        });
+        dom.h5pFilterPills.appendChild(pill);
+      });
+    }
+
+    const q = (dom.h5pSearchInput ? dom.h5pSearchInput.value : '').trim().toLowerCase();
+    const filtered = H5P_CATALOG.filter((mod) => {
+      if (activeH5PCategory !== 'Alle' && mod.category !== activeH5PCategory) return false;
+      if (!q) return true;
+      return `${mod.name} ${mod.desc} ${mod.category} ${mod.id}`.toLowerCase().includes(q);
+    });
+
+    dom.h5pGrid.innerHTML = '';
+    if (!filtered.length) {
+      dom.h5pGrid.innerHTML = '<p class="sec-empty">Keine passenden H5P-Module gefunden.</p>';
+      return;
+    }
+
+    filtered.forEach((mod) => {
       const isEnabled = state.cms.enabledH5PModules.includes(mod.id);
 
       const card = document.createElement('div');
       card.className = `h5p-module-card${isEnabled ? ' is-enabled' : ''}`;
 
       const topWrap = document.createElement('div');
-      const top = document.createElement('div');
-      top.className = 'h5p-module-top';
+      const head = document.createElement('div');
+      head.className = 'h5p-card-head';
 
+      const icon = document.createElement('div');
+      icon.className = 'h5p-icon-badge';
+      icon.textContent = H5P_ICONS[mod.id] || 'H5P';
+
+      const titleWrap = document.createElement('div');
       const name = document.createElement('h3');
       name.className = 'h5p-module-name';
       name.textContent = mod.name;
@@ -3722,16 +3785,25 @@
       cat.className = 'h5p-module-cat';
       cat.textContent = mod.category;
 
-      top.append(name, cat);
+      titleWrap.append(name, cat);
+      head.append(icon, titleWrap);
 
       const desc = document.createElement('p');
       desc.className = 'h5p-module-desc';
       desc.textContent = mod.desc;
 
-      topWrap.append(top, desc);
+      topWrap.append(head, desc);
 
-      const toggleLabel = document.createElement('label');
-      toggleLabel.className = 'h5p-toggle-label';
+      const footer = document.createElement('div');
+      footer.className = 'h5p-card-footer';
+
+      const statusText = document.createElement('span');
+      statusText.className = 'h5p-status-text';
+      statusText.textContent = isEnabled ? 'Aktiv im Editor' : 'Deaktiviert';
+
+      const switchLabel = document.createElement('label');
+      switchLabel.className = 'h5p-switch';
+      switchLabel.title = isEnabled ? 'Deaktivieren' : 'Aktivieren';
 
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
@@ -3749,9 +3821,12 @@
         if (state.selectedLessonId) renderEditorLevel();
       });
 
-      toggleLabel.append(checkbox, document.createTextNode(isEnabled ? 'Aktiviert' : 'Deaktiviert'));
+      const slider = document.createElement('span');
+      slider.className = 'h5p-switch-slider';
+      switchLabel.append(checkbox, slider);
 
-      card.append(topWrap, toggleLabel);
+      footer.append(statusText, switchLabel);
+      card.append(topWrap, footer);
       dom.h5pGrid.appendChild(card);
     });
   }
@@ -4060,6 +4135,18 @@
           await fetch('/api/auth', { method: 'DELETE', credentials: 'same-origin' });
         } catch { /* ignore */ }
         window.location.reload();
+      });
+    }
+
+    if (dom.h5pSearchInput) {
+      dom.h5pSearchInput.addEventListener('input', () => renderH5PModules());
+    }
+    if (dom.h5pEnableAllBtn) {
+      dom.h5pEnableAllBtn.addEventListener('click', () => {
+        state.cms.enabledH5PModules = H5P_CATALOG.map((m) => m.id);
+        saveCms('Alle H5P-Module aktiviert');
+        renderH5PModules();
+        if (state.selectedLessonId) renderEditorLevel();
       });
     }
 

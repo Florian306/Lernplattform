@@ -2044,3 +2044,224 @@
 @media (max-width: 600px) {
   .sec-status-grid { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   H5P Modules Tab (Nordic Cobalt)
+   ========================================================================== */
+.h5p-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 1.15rem;
+  margin-bottom: 1.15rem;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+}
+
+.h5p-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.h5p-filter-pill {
+  padding: 0.34rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.h5p-filter-pill:hover {
+  border-color: #BFDBFE;
+  color: #1D4ED8;
+  background: #EFF6FF;
+}
+
+.h5p-filter-pill.is-active {
+  background: #1D4ED8;
+  border-color: #1D4ED8;
+  color: #FFFFFF;
+}
+
+.h5p-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.h5p-count-badge {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+  padding: 0.3rem 0.65rem;
+  background: #F1F5F9;
+  border-radius: 999px;
+}
+
+.h5p-modules-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.95rem;
+}
+
+.h5p-module-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.95rem;
+  padding: 1.1rem 1.2rem;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 15px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+}
+
+.h5p-module-card:hover {
+  border-color: #CBD5E1;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  transform: translateY(-1px);
+}
+
+.h5p-module-card.is-enabled {
+  border-color: #BFDBFE;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFF 100%);
+}
+
+.h5p-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.h5p-icon-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F1F5F9;
+  color: #475569;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.h5p-module-card.is-enabled .h5p-icon-badge {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #DBEAFE;
+}
+
+.h5p-module-name {
+  margin: 0 0 0.2rem;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #0F172A;
+  line-height: 1.25;
+}
+
+.h5p-module-cat {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #64748B;
+}
+
+.h5p-module-card.is-enabled .h5p-module-cat {
+  background: #E0E7FF;
+  color: #1E40AF;
+}
+
+.h5p-module-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748B;
+  line-height: 1.45;
+}
+
+.h5p-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.75rem;
+  border-top: 1px solid #F1F5F9;
+}
+
+.h5p-status-text {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #94A3B8;
+}
+
+.h5p-module-card.is-enabled .h5p-status-text {
+  color: #1D4ED8;
+}
+
+/* Modern CSS Toggle Switch */
+.h5p-switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  cursor: pointer;
+}
+
+.h5p-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.h5p-switch-slider {
+  position: absolute;
+  inset: 0;
+  background: #CBD5E1;
+  border-radius: 999px;
+  transition: background-color 0.18s ease;
+}
+
+.h5p-switch-slider::before {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 3px;
+  top: 3px;
+  background: #FFFFFF;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+  transition: transform 0.18s ease;
+}
+
+.h5p-switch input:checked + .h5p-switch-slider {
+  background: #1D4ED8;
+}
+
+.h5p-switch input:checked + .h5p-switch-slider::before {
+  transform: translateX(18px);
+}
+
+@media (max-width: 1080px) {
+  .h5p-modules-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .h5p-modules-grid { grid-template-columns: 1fr; }
+}
