@@ -121,6 +121,7 @@
     anEvalProfile: document.getElementById('an-eval-profile'),
     anFunnelView: document.getElementById('an-funnel-view'),
     anSubjectFilter: document.getElementById('an-subject-filter'),
+    anLessonFilter: document.getElementById('an-lesson-filter'),
     anLessonsTable: document.getElementById('an-lessons-table'),
     anBlocksList: document.getElementById('an-blocks-list'),
     anCommentsList: document.getElementById('an-comments-list'),
@@ -4011,12 +4012,32 @@
       }
 
       const selectedSubjId = dom.anSubjectFilter ? dom.anSubjectFilter.value : 'all';
+      const subjectChapters =
+        !state.cms || !Array.isArray(state.cms.subjects)
+          ? []
+          : selectedSubjId === 'all'
+          ? state.cms.subjects.flatMap((s) => s.chapters || [])
+          : ((state.cms.subjects.find((s) => s.id === selectedSubjId) || {}).chapters || []);
+
+      if (dom.anLessonFilter) {
+        const curLess = dom.anLessonFilter.value || 'all';
+        dom.anLessonFilter.innerHTML = '<option value="all">Alle Lerneinheiten</option>';
+        subjectChapters.forEach((c) => {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          opt.textContent = `${c.number ? c.number + ' ' : ''}${c.title}`;
+          dom.anLessonFilter.appendChild(opt);
+        });
+        dom.anLessonFilter.value = subjectChapters.some((c) => c.id === curLess) ? curLess : 'all';
+      }
+
+      const selectedLessonId = dom.anLessonFilter ? dom.anLessonFilter.value : 'all';
       const allowedLessonIds =
-        selectedSubjId === 'all' || !state.cms
+        selectedLessonId !== 'all'
+          ? new Set([selectedLessonId])
+          : selectedSubjId === 'all'
           ? null
-          : new Set(
-              ((state.cms.subjects.find((s) => s.id === selectedSubjId) || {}).chapters || []).map((c) => c.id)
-            );
+          : new Set(subjectChapters.map((c) => c.id));
 
       const lessons = (data.lessons || []).filter((l) => !allowedLessonIds || allowedLessonIds.has(l.lesson_id));
       const blocks = (data.blocks || []).filter((b) => !allowedLessonIds || allowedLessonIds.has(b.lesson_id));
@@ -4197,7 +4218,7 @@
                   const evList = evalByLesson[l.lesson_id] || [];
                   const qAvg = evList.length ? (evList.reduce((a, b) => a + b, 0) / evList.length).toFixed(1) : '—';
                   return `
-                    <tr>
+                    <tr data-an-lesson="${escapeHtml(l.lesson_id)}" style="cursor:pointer;" title="Klicken für Detail-Ansicht dieser Lerneinheit">
                       <td><strong>${escapeHtml(getLessonTitleById(l.lesson_id))}</strong></td>
                       <td>${l.views}</td>
                       <td>${l.completions}</td>
@@ -4210,6 +4231,14 @@
                 .join('')}
             </tbody>
           </table>`;
+        dom.anLessonsTable.querySelectorAll('tr[data-an-lesson]').forEach((tr) => {
+          tr.addEventListener('click', () => {
+            if (dom.anLessonFilter) {
+              dom.anLessonFilter.value = tr.dataset.anLesson;
+              renderAnalyticsTab();
+            }
+          });
+        });
       }
 
       // Stumbling Blocks
@@ -4451,6 +4480,14 @@
                 .join('')}
             </tbody>
           </table>`;
+        dom.anLessonsTable.querySelectorAll('tr[data-an-lesson]').forEach((tr) => {
+          tr.addEventListener('click', () => {
+            if (dom.anLessonFilter) {
+              dom.anLessonFilter.value = tr.dataset.anLesson;
+              renderAnalyticsTab();
+            }
+          });
+        });
       }
     } catch {
       dom.secStatusGrid.innerHTML = '<p style="color:#64748B;font-size:0.9rem;">Sicherheits-API lokal nicht erreichbar.</p>';
@@ -4588,7 +4625,13 @@
     }
 
     if (dom.anSubjectFilter) {
-      dom.anSubjectFilter.addEventListener('change', () => renderAnalyticsTab());
+      dom.anSubjectFilter.addEventListener('change', () => {
+        if (dom.anLessonFilter) dom.anLessonFilter.value = 'all';
+        renderAnalyticsTab();
+      });
+    }
+    if (dom.anLessonFilter) {
+      dom.anLessonFilter.addEventListener('change', () => renderAnalyticsTab());
     }
     if (dom.anRefreshBtn) {
       dom.anRefreshBtn.addEventListener('click', () => renderAnalyticsTab());
