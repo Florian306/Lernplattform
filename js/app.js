@@ -2299,22 +2299,106 @@
       const grid = document.createElement('div');
       grid.className = 'ix-zones-grid';
 
+      let isCheckedState = false;
+
+      const attachPointerDrag = (chip, it, isPlaced, isLocked) => {
+        if (isLocked) {
+          chip.style.cursor = 'default';
+          return;
+        }
+        chip.style.touchAction = 'none';
+        chip.style.cursor = 'grab';
+
+        chip.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          const rect = chip.getBoundingClientRect();
+          const offsetX = e.clientX - rect.left;
+          const offsetY = e.clientY - rect.top;
+          const startX = e.clientX;
+          const startY = e.clientY;
+          let dragging = false;
+          let ghost = null;
+          let activeBox = null;
+
+          const clearHighlights = () => {
+            grid.querySelectorAll('.ix-zone-box.is-dragover').forEach((b) => b.classList.remove('is-dragover'));
+          };
+
+          const onMove = (ev) => {
+            const dx = ev.clientX - startX;
+            const dy = ev.clientY - startY;
+            if (!dragging && Math.hypot(dx, dy) > 4) {
+              dragging = true;
+              ghost = chip.cloneNode(true);
+              ghost.style.cssText = `
+                position:fixed;
+                left:${ev.clientX - offsetX}px;
+                top:${ev.clientY - offsetY}px;
+                width:${rect.width}px;
+                margin:0;
+                z-index:9999;
+                pointer-events:none;
+                cursor:grabbing;
+                transform:rotate(-1.2deg) scale(1.02);
+                box-shadow:0 14px 32px rgba(29,78,216,0.22);
+                opacity:0.97;
+              `;
+              document.body.appendChild(ghost);
+              chip.style.opacity = '0.28';
+            }
+            if (!dragging || !ghost) return;
+            ghost.style.left = `${ev.clientX - offsetX}px`;
+            ghost.style.top = `${ev.clientY - offsetY}px`;
+
+            clearHighlights();
+            const under = document.elementsFromPoint(ev.clientX, ev.clientY);
+            activeBox = under.find((el) => el.classList && el.classList.contains('ix-zone-box')) || null;
+            if (activeBox) activeBox.classList.add('is-dragover');
+          };
+
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            clearHighlights();
+            if (ghost) ghost.remove();
+            chip.style.opacity = '';
+
+            if (dragging) {
+              if (activeBox && activeBox.dataset.zoneName) {
+                placedMap.set(it.cid, activeBox.dataset.zoneName);
+              } else if (isPlaced) {
+                placedMap.delete(it.cid);
+              }
+              renderDragQ(isCheckedState);
+            } else {
+              // Quick click fallback
+              if (isPlaced) {
+                placedMap.delete(it.cid);
+              } else if (uniqueZones[0]) {
+                placedMap.set(it.cid, uniqueZones[0]);
+              }
+              renderDragQ(isCheckedState);
+            }
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        });
+      };
+
       const renderDragQ = (checked) => {
+        isCheckedState = Boolean(checked);
         bank.innerHTML = '';
         shuffled.forEach((it) => {
           if (placedMap.has(it.cid)) return;
           const chip = document.createElement('button');
           chip.type = 'button';
           chip.className = 'ix-word-chip';
-          chip.draggable = true;
           chip.textContent = it.label;
-          chip.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', it.cid));
-          chip.addEventListener('click', () => {
-            if (uniqueZones[0]) {
-              placedMap.set(it.cid, uniqueZones[0]);
-              renderDragQ(false);
-            }
-          });
+          attachPointerDrag(chip, it, false, false);
           bank.appendChild(chip);
         });
 
@@ -2322,26 +2406,12 @@
         uniqueZones.forEach((zName) => {
           const box = document.createElement('div');
           box.className = 'ix-zone-box';
+          box.dataset.zoneName = zName;
           const title = document.createElement('p');
           title.className = 'ix-zone-title';
           title.textContent = zName;
           const itemsWrap = document.createElement('div');
           itemsWrap.className = 'ix-zone-items';
-
-          box.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            box.classList.add('is-dragover');
-          });
-          box.addEventListener('dragleave', () => box.classList.remove('is-dragover'));
-          box.addEventListener('drop', (e) => {
-            e.preventDefault();
-            box.classList.remove('is-dragover');
-            const cid = e.dataTransfer.getData('text/plain');
-            if (cid) {
-              placedMap.set(cid, zName);
-              renderDragQ(false);
-            }
-          });
 
           shuffled
             .filter((it) => placedMap.get(it.cid) === zName)
@@ -2350,14 +2420,13 @@
               chip.type = 'button';
               chip.className = 'ix-word-chip';
               chip.textContent = it.label;
+              let isLocked = false;
               if (checked) {
                 const ok = it.zone.trim() === zName;
                 chip.classList.add(ok ? 'is-correct' : 'is-wrong');
+                isLocked = ok;
               }
-              chip.addEventListener('click', () => {
-                placedMap.delete(it.cid);
-                renderDragQ(false);
-              });
+              attachPointerDrag(chip, it, true, isLocked);
               itemsWrap.appendChild(chip);
             });
 
