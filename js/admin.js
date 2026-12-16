@@ -3565,42 +3565,118 @@
 
     const isDraft = meta.chapter.status === 'draft';
     const blocks = (lesson.levels && lesson.levels[state.activeLevel] && lesson.levels[state.activeLevel].blocks) || [];
+    const wordCount = blocks.reduce((sum, b) => {
+      const txt = `${b.text || ''} ${b.title || ''} ${b.itemsText || ''} ${b.question || ''}`.replace(/<[^>]+>/g, ' ').trim();
+      return sum + (txt ? txt.split(/\s+/).length : 0);
+    }, 0);
+    const readMins = Math.max(1, Math.round(wordCount / 180 + blocks.length * 0.25));
     const liveUrl = `index.html#lektion/${encodeURIComponent(lessonId)}/${encodeURIComponent(state.activeLevel || 'basis')}`;
+    const fullLiveUrl = `${window.location.origin}/${liveUrl}`;
 
     dom.wpInspDoc.innerHTML = `
-      <div class="wp-insp-section">
-        <span class="wp-insp-label">Status &amp; Sichtbarkeit</span>
-        <div class="wp-insp-kv">
-          <span>Status</span>
-          <span class="status-badge ${isDraft ? 'is-draft' : 'is-published'}">${isDraft ? '● Entwurf' : '● Veröffentlicht'}</span>
+      <details class="wp-insp-panel" open>
+        <summary>Status &amp; Sichtbarkeit</summary>
+        <div class="wp-insp-panel-body">
+          <div class="wp-insp-kv">
+            <span>Status</span>
+            <button type="button" id="insp-toggle-status" class="status-badge ${isDraft ? 'is-draft' : 'is-published'}" style="cursor:pointer;">
+              ${isDraft ? '● Entwurf' : '● Veröffentlicht'}
+            </button>
+          </div>
+          <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.81rem;font-weight:600;color:#334155;cursor:pointer;">
+            <input type="checkbox" id="insp-locked-chk" ${meta.chapter.locked ? 'checked' : ''}>
+            <span>🔒 Kapitel gesperrt</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.81rem;font-weight:600;color:#334155;cursor:pointer;">
+            <input type="checkbox" id="insp-levels-chk" ${lesson.useLevels !== false ? 'checked' : ''}>
+            <span>Niveaustufen nutzen (3)</span>
+          </label>
+          <div style="display:flex;gap:0.35rem;margin-top:0.15rem;">
+            <a href="${liveUrl}" target="_blank" rel="noopener" class="sidebar-toggle" style="flex:1;text-align:center;text-decoration:none;font-size:0.78rem;">Öffnen ↗</a>
+            <button type="button" id="insp-copy-link" class="sidebar-toggle" style="flex:1;font-size:0.78rem;">Link kopieren</button>
+          </div>
         </div>
-        <div class="wp-insp-kv">
-          <span>Blöcke</span>
-          <strong>${blocks.length}</strong>
+      </details>
+
+      <details class="wp-insp-panel" open>
+        <summary>Struktur &amp; Einordnung</summary>
+        <div class="wp-insp-panel-body">
+          <div class="wp-insp-field">
+            <label>Bereich / Abschnitt</label>
+            <input type="text" id="insp-section" value="${escapeHtml(meta.chapter.section || '')}" placeholder="z. B. Grundlagen">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+            <div class="wp-insp-field">
+              <label>Kapitel-Nr.</label>
+              <input type="text" id="insp-number" value="${escapeHtml(meta.chapter.number || '')}" placeholder="1.1">
+            </div>
+            <div class="wp-insp-field">
+              <label>Punkte</label>
+              <input type="number" id="insp-points" min="0" max="500" value="${Number(lesson.points ?? meta.chapter.points ?? 10)}">
+            </div>
+          </div>
         </div>
-        <div class="wp-insp-kv">
-          <span>Niveaustufen</span>
-          <strong>${lesson.useLevels === false ? 'Aus' : 'Aktiv (3)'}</strong>
+      </details>
+
+      <details class="wp-insp-panel" open>
+        <summary>Statistik</summary>
+        <div class="wp-insp-panel-body">
+          <div class="wp-insp-kv"><span>Blöcke</span><strong>${blocks.length}</strong></div>
+          <div class="wp-insp-kv"><span>Wörter (ca.)</span><strong>${wordCount}</strong></div>
+          <div class="wp-insp-kv"><span>Lesezeit</span><strong>ca. ${readMins} Min.</strong></div>
         </div>
-        <div class="wp-insp-kv">
-          <span>Zugang</span>
-          <strong>${meta.chapter.locked ? '🔒 Gesperrt' : 'Offen'}</strong>
-        </div>
-      </div>
-      <div class="wp-insp-section">
-        <span class="wp-insp-label">Schnellaktionen</span>
-        <div style="display:flex;flex-direction:column;gap:0.45rem;">
-          <a href="${liveUrl}" target="_blank" rel="noopener" class="sidebar-toggle" style="text-align:center;text-decoration:none;">Live-Seite öffnen ↗</a>
+      </details>
+
+      <details class="wp-insp-panel" open>
+        <summary>Versionen &amp; Aktionen</summary>
+        <div class="wp-insp-panel-body">
           <button type="button" id="insp-open-history" class="sidebar-toggle">🕒 Versions-Historie</button>
+          <button type="button" id="insp-preview-btn" class="sidebar-toggle">Vorschau (neuer Tab)</button>
           <button type="button" id="insp-publish-now" class="btn-primary" style="justify-content:center;">Veröffentlichen (Strg+S)</button>
         </div>
-      </div>
+      </details>
     `;
 
-    const histBtn = dom.wpInspDoc.querySelector('#insp-open-history');
-    if (histBtn) histBtn.addEventListener('click', () => dom.lessonHistoryBtn && dom.lessonHistoryBtn.click());
-    const pubBtn = dom.wpInspDoc.querySelector('#insp-publish-now');
-    if (pubBtn) pubBtn.addEventListener('click', () => saveCurrentLesson(false));
+    dom.wpInspDoc.querySelector('#insp-toggle-status')?.addEventListener('click', () => {
+      document.getElementById('toggle-draft-btn')?.click();
+    });
+    dom.wpInspDoc.querySelector('#insp-locked-chk')?.addEventListener('change', (e) => {
+      meta.chapter.locked = e.target.checked;
+      const topChk = document.getElementById('ed-locked');
+      if (topChk) topChk.checked = e.target.checked;
+      scheduleAutoSave();
+    });
+    dom.wpInspDoc.querySelector('#insp-levels-chk')?.addEventListener('change', (e) => {
+      if (dom.edLevelEnabled) {
+        dom.edLevelEnabled.checked = e.target.checked;
+        dom.edLevelEnabled.dispatchEvent(new Event('change'));
+      }
+    });
+    dom.wpInspDoc.querySelector('#insp-copy-link')?.addEventListener('click', (e) => {
+      navigator.clipboard?.writeText(fullLiveUrl).catch(() => {});
+      e.target.textContent = 'Kopiert ✓';
+      setTimeout(() => (e.target.textContent = 'Link kopieren'), 1500);
+    });
+    dom.wpInspDoc.querySelector('#insp-section')?.addEventListener('input', (e) => {
+      meta.chapter.section = e.target.value;
+      if (dom.edSection) dom.edSection.value = e.target.value;
+      scheduleAutoSave();
+    });
+    dom.wpInspDoc.querySelector('#insp-number')?.addEventListener('input', (e) => {
+      meta.chapter.number = e.target.value;
+      if (dom.edNumber) dom.edNumber.value = e.target.value;
+      scheduleAutoSave();
+    });
+    dom.wpInspDoc.querySelector('#insp-points')?.addEventListener('input', (e) => {
+      const val = Number(e.target.value) || 0;
+      lesson.points = val;
+      meta.chapter.points = val;
+      if (dom.edPoints) dom.edPoints.value = String(val);
+      scheduleAutoSave();
+    });
+    dom.wpInspDoc.querySelector('#insp-open-history')?.addEventListener('click', () => dom.lessonHistoryBtn?.click());
+    dom.wpInspDoc.querySelector('#insp-preview-btn')?.addEventListener('click', () => dom.edPreviewToggle?.click());
+    dom.wpInspDoc.querySelector('#insp-publish-now')?.addEventListener('click', () => saveCurrentLesson(false));
   }
 
   function renderBlockInspector(blockIndex) {
@@ -3610,7 +3686,7 @@
     const block = blocks[blockIndex];
 
     if (!block) {
-      dom.wpInspBlock.innerHTML = '<p class="sec-empty" style="font-size:0.82rem;">Klicke auf einen Block im Editor, um seine Einstellungen hier zu bearbeiten.</p>';
+      dom.wpInspBlock.innerHTML = '<p class="sec-empty" style="font-size:0.82rem;">Klicke auf einen Block im Editor, um alle Block-Einstellungen hier zu bearbeiten.</p>';
       return;
     }
 
@@ -3619,55 +3695,128 @@
 
     dom.wpInspBlock.innerHTML = '';
 
-    const secInfo = document.createElement('div');
-    secInfo.className = 'wp-insp-section';
-    secInfo.innerHTML = `<span class="wp-insp-label">Ausgewählter Block</span><strong style="font-size:0.9rem;color:#0F172A;">${escapeHtml(blockName)}</strong><div style="font-size:0.75rem;color:#64748B;">Position ${blockIndex + 1} von ${blocks.length}</div>`;
+    // 1. Block Info & Order
+    const pInfo = document.createElement('details');
+    pInfo.className = 'wp-insp-panel';
+    pInfo.open = true;
+    pInfo.innerHTML = `<summary>Block-Info</summary>`;
+    const infoBody = document.createElement('div');
+    infoBody.className = 'wp-insp-panel-body';
+    infoBody.innerHTML = `
+      <div class="wp-insp-kv"><span>Typ</span><strong>${escapeHtml(blockName)}</strong></div>
+      <div class="wp-insp-kv"><span>Position</span><strong>${blockIndex + 1} / ${blocks.length}</strong></div>
+    `;
+    const moveRow = document.createElement('div');
+    moveRow.style.cssText = 'display:flex;gap:0.4rem;';
+    const moveUp = document.createElement('button');
+    moveUp.type = 'button';
+    moveUp.className = 'sidebar-toggle';
+    moveUp.style.flex = '1';
+    moveUp.textContent = '↑ Hoch';
+    moveUp.disabled = blockIndex === 0;
+    moveUp.addEventListener('click', () => {
+      [blocks[blockIndex - 1], blocks[blockIndex]] = [blocks[blockIndex], blocks[blockIndex - 1]];
+      state.selectedBlockIndex = blockIndex - 1;
+      renderBlocks(blocks);
+      renderBlockInspector(blockIndex - 1);
+      scheduleAutoSave();
+    });
+    const moveDown = document.createElement('button');
+    moveDown.type = 'button';
+    moveDown.className = 'sidebar-toggle';
+    moveDown.style.flex = '1';
+    moveDown.textContent = '↓ Runter';
+    moveDown.disabled = blockIndex === blocks.length - 1;
+    moveDown.addEventListener('click', () => {
+      [blocks[blockIndex + 1], blocks[blockIndex]] = [blocks[blockIndex], blocks[blockIndex + 1]];
+      state.selectedBlockIndex = blockIndex + 1;
+      renderBlocks(blocks);
+      renderBlockInspector(blockIndex + 1);
+      scheduleAutoSave();
+    });
+    moveRow.append(moveUp, moveDown);
+    infoBody.appendChild(moveRow);
+    pInfo.appendChild(infoBody);
 
-    const secBg = document.createElement('div');
-    secBg.className = 'wp-insp-section';
-    secBg.innerHTML = '<span class="wp-insp-label">Hintergrundfarbe</span>';
-    const dotRow = document.createElement('div');
-    dotRow.style.cssText = 'display:flex;gap:8px;align-items:center;';
+    // 2. Color & Background
+    const pBg = document.createElement('details');
+    pBg.className = 'wp-insp-panel';
+    pBg.open = true;
+    pBg.innerHTML = `<summary>Farbe &amp; Hintergrund</summary>`;
+    const bgBody = document.createElement('div');
+    bgBody.className = 'wp-insp-panel-body';
+    const swGrid = document.createElement('div');
+    swGrid.className = 'wp-insp-swatch-grid';
     [
-      { id: '', label: 'Weiß', hex: '#FFFFFF', border: '#CBD5E1' },
-      { id: 'blue', label: 'Blau', hex: '#EFF6FF', border: '#93C5FD' },
-      { id: 'green', label: 'Grün', hex: '#ECFDF5', border: '#6EE7B7' },
-      { id: 'amber', label: 'Gelb', hex: '#FFFBEB', border: '#FCD34D' },
-      { id: 'rose', label: 'Rosa', hex: '#FFF1F2', border: '#FDA4AF' },
-      { id: 'slate', label: 'Grau', hex: '#F1F5F9', border: '#94A3B8' }
+      { id: '', label: 'Weiß', hex: '#FFFFFF' },
+      { id: 'blue', label: 'Blau', hex: '#EFF6FF' },
+      { id: 'green', label: 'Grün', hex: '#ECFDF5' },
+      { id: 'amber', label: 'Gelb', hex: '#FFFBEB' },
+      { id: 'rose', label: 'Rosa', hex: '#FFF1F2' },
+      { id: 'slate', label: 'Grau', hex: '#F1F5F9' }
     ].forEach((t) => {
-      const d = document.createElement('button');
-      d.type = 'button';
-      d.title = t.label;
-      const active = (block.bgColor || '') === t.id;
-      d.style.cssText = `width:22px;height:22px;padding:0;border-radius:999px;background:${t.hex};border:2px solid ${active ? '#1D4ED8' : t.border};cursor:pointer;`;
-      d.addEventListener('click', () => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `wp-insp-swatch${(block.bgColor || '') === t.id ? ' is-active' : ''}`;
+      btn.innerHTML = `<span class="wp-insp-swatch-dot" style="background:${t.hex};"></span><span>${t.label}</span>`;
+      btn.addEventListener('click', () => {
         block.bgColor = t.id;
         renderBlocks(blocks);
         renderBlockInspector(blockIndex);
         scheduleAutoSave();
       });
-      dotRow.appendChild(d);
+      swGrid.appendChild(btn);
     });
-    secBg.appendChild(dotRow);
+    bgBody.appendChild(swGrid);
+    pBg.appendChild(bgBody);
 
-    const secTypo = document.createElement('div');
-    secTypo.className = 'wp-insp-section';
-    secTypo.innerHTML = '<span class="wp-insp-label">Darstellung</span>';
+    // 3. Typography
+    const pTypo = document.createElement('details');
+    pTypo.className = 'wp-insp-panel';
+    pTypo.open = true;
+    pTypo.innerHTML = `<summary>Typografie</summary>`;
+    const typoBody = document.createElement('div');
+    typoBody.className = 'wp-insp-panel-body';
+
+    const fSize = document.createElement('div');
+    fSize.className = 'wp-insp-field';
+    fSize.innerHTML = '<label>Textgröße</label>';
     const sizeSel = document.createElement('select');
-    sizeSel.style.cssText = 'width:100%;padding:0.4rem 0.55rem;border:1px solid #CBD5E1;border-radius:8px;font-size:0.82rem;margin-bottom:0.5rem;';
-    sizeSel.innerHTML = '<option value="">Textgröße: Normal</option><option value="sm">Textgröße: Klein</option><option value="lg">Textgröße: Groß</option>';
+    sizeSel.innerHTML = '<option value="">Normal</option><option value="sm">Klein</option><option value="lg">Groß</option>';
     sizeSel.value = block.size || '';
     sizeSel.addEventListener('change', () => { block.size = sizeSel.value; scheduleAutoSave(); });
+    fSize.appendChild(sizeSel);
 
+    const fAlign = document.createElement('div');
+    fAlign.className = 'wp-insp-field';
+    fAlign.innerHTML = '<label>Ausrichtung</label>';
     const alignSel = document.createElement('select');
-    alignSel.style.cssText = 'width:100%;padding:0.4rem 0.55rem;border:1px solid #CBD5E1;border-radius:8px;font-size:0.82rem;margin-bottom:0.55rem;';
-    alignSel.innerHTML = '<option value="left">Ausrichtung: Links</option><option value="center">Ausrichtung: Zentriert</option>';
+    alignSel.innerHTML = '<option value="left">Linksbündig</option><option value="center">Zentriert</option>';
     alignSel.value = block.align || 'left';
     alignSel.addEventListener('change', () => { block.align = alignSel.value; scheduleAutoSave(); });
+    fAlign.appendChild(alignSel);
 
+    const fFont = document.createElement('div');
+    fFont.className = 'wp-insp-field';
+    fFont.innerHTML = '<label>Schriftart</label>';
+    const fontSel = document.createElement('select');
+    fontSel.innerHTML = '<option value="">Standard (Inter)</option><option value="serif">Serif (Buch)</option><option value="mono">Monospace (Code)</option>';
+    fontSel.value = block.font || '';
+    fontSel.addEventListener('change', () => { block.font = fontSel.value; scheduleAutoSave(); });
+    fFont.appendChild(fontSel);
+
+    typoBody.append(fSize, fAlign, fFont);
+    pTypo.appendChild(typoBody);
+
+    // 4. Learning Path & Gating
+    const pGate = document.createElement('details');
+    pGate.className = 'wp-insp-panel';
+    pGate.open = true;
+    pGate.innerHTML = `<summary>Lernpfad &amp; Sperre</summary>`;
+    const gateBody = document.createElement('div');
+    gateBody.className = 'wp-insp-panel-body';
     const gateLbl = document.createElement('label');
-    gateLbl.style.cssText = 'display:flex;align-items:center;gap:0.45rem;font-size:0.82rem;font-weight:600;color:#334155;cursor:pointer;';
+    gateLbl.style.cssText = 'display:flex;align-items:center;gap:0.45rem;font-size:0.81rem;font-weight:600;color:#334155;cursor:pointer;';
     const gateChk = document.createElement('input');
     gateChk.type = 'checkbox';
     gateChk.checked = Boolean(block.gateNext);
@@ -3678,11 +3827,42 @@
       scheduleAutoSave();
     });
     gateLbl.append(gateChk, document.createTextNode('🔒 Nächsten Block sperren'));
-    secTypo.append(sizeSel, alignSel, gateLbl);
+    const gateHint = document.createElement('p');
+    gateHint.style.cssText = 'margin:0;font-size:0.74rem;color:#64748B;line-height:1.4;';
+    gateHint.textContent = 'Nachfolgende Blöcke erscheinen erst, wenn dieser Block gelöst oder bestätigt wurde.';
+    gateBody.append(gateLbl, gateHint);
+    pGate.appendChild(gateBody);
 
-    const secAct = document.createElement('div');
-    secAct.className = 'wp-insp-section';
-    secAct.style.cssText = 'display:flex;gap:0.45rem;';
+    // 5. Advanced Actions
+    const pAdv = document.createElement('details');
+    pAdv.className = 'wp-insp-panel';
+    pAdv.open = true;
+    pAdv.innerHTML = `<summary>Erweitert</summary>`;
+    const advBody = document.createElement('div');
+    advBody.className = 'wp-insp-panel-body';
+
+    const insBefore = document.createElement('button');
+    insBefore.type = 'button';
+    insBefore.className = 'sidebar-toggle';
+    insBefore.textContent = '+ Block darüber einfügen';
+    insBefore.addEventListener('click', () => {
+      pendingInsertIndex = blockIndex;
+      dom.inserterPopover.hidden = false;
+      dom.inserterSearch.focus();
+    });
+
+    const insAfter = document.createElement('button');
+    insAfter.type = 'button';
+    insAfter.className = 'sidebar-toggle';
+    insAfter.textContent = '+ Block darunter einfügen';
+    insAfter.addEventListener('click', () => {
+      pendingInsertIndex = blockIndex + 1;
+      dom.inserterPopover.hidden = false;
+      dom.inserterSearch.focus();
+    });
+
+    const actRow = document.createElement('div');
+    actRow.style.cssText = 'display:flex;gap:0.4rem;';
     const dupB = document.createElement('button');
     dupB.type = 'button';
     dupB.className = 'sidebar-toggle';
@@ -3704,9 +3884,12 @@
       renderBlockInspector(-1);
       scheduleAutoSave();
     });
-    secAct.append(dupB, delB);
+    actRow.append(dupB, delB);
 
-    dom.wpInspBlock.append(secInfo, secBg, secTypo, secAct);
+    advBody.append(insBefore, insAfter, actRow);
+    pAdv.appendChild(advBody);
+
+    dom.wpInspBlock.append(pInfo, pBg, pTypo, pGate, pAdv);
   }
 
   function renderInlinePreview() {
