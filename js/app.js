@@ -1494,7 +1494,6 @@
         analyticsSession.maxScroll = 0;
         trackAnalytics({ type: 'view', lessonId: state.activeLesson.id });
       }
-      dom.lessonBody.appendChild(renderEvaluationCard(state.activeLesson));
     }
   }
 
