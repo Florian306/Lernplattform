@@ -140,7 +140,10 @@
     glossaryAzPills: document.getElementById('glossary-az-pills'),
     glossarySearchInput: document.getElementById('glossary-search-input'),
     glossaryList: document.getElementById('glossary-list'),
-    glossaryCountBadge: document.getElementById('glossary-count-badge')
+    glossaryCountBadge: document.getElementById('glossary-count-badge'),
+    wpInspector: document.getElementById('wp-inspector'),
+    wpInspDoc: document.getElementById('wp-insp-doc'),
+    wpInspBlock: document.getElementById('wp-insp-block')
   };
 
   function showModal({ title, message, confirmLabel = 'Bestätigen', showCancel = true, danger = true, withPasswordInput = false }) {
@@ -910,8 +913,15 @@
       const card = document.createElement('div');
       card.className = textBlockTypes.has(block.type) ? 'wp-block' : 'wp-block is-widget-block';
       card.dataset.blockIndex = String(index);
-      card.addEventListener('focusin', () => syncAdminHash(index));
-      card.addEventListener('click', () => syncAdminHash(index));
+      const selectThisBlock = () => {
+        syncAdminHash(index);
+        state.selectedBlockIndex = index;
+        dom.blocksContainer.querySelectorAll('.wp-block.is-selected').forEach((el) => el.classList.remove('is-selected'));
+        card.classList.add('is-selected');
+        renderBlockInspector(index);
+      };
+      card.addEventListener('focusin', selectThisBlock);
+      card.addEventListener('click', selectThisBlock);
       if (collapsedBlocksSet.has(block)) card.classList.add('is-collapsed');
       card.draggable = false;
 
@@ -3527,6 +3537,176 @@
 
     rightWrap.appendChild(right);
     dom.edDidacticBar.append(left, rightWrap);
+    renderDocInspector();
+  }
+
+  // --- Right WordPress Gutenberg Inspector ---
+
+  function switchInspectorTab(tab) {
+    if (!dom.wpInspector) return;
+    dom.wpInspector.querySelectorAll('[data-insp-tab]').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.inspTab === tab);
+    });
+    if (dom.wpInspDoc) dom.wpInspDoc.hidden = tab !== 'doc';
+    if (dom.wpInspBlock) dom.wpInspBlock.hidden = tab !== 'block';
+  }
+
+  function renderDocInspector() {
+    if (!dom.wpInspector || !dom.wpInspDoc) return;
+    const lessonId = state.selectedLessonId;
+    if (!lessonId) {
+      dom.wpInspector.hidden = true;
+      return;
+    }
+    dom.wpInspector.hidden = false;
+    const meta = findChapterMeta(lessonId);
+    const lesson = state.cms.lessons[lessonId];
+    if (!meta || !lesson) return;
+
+    const isDraft = meta.chapter.status === 'draft';
+    const blocks = (lesson.levels && lesson.levels[state.activeLevel] && lesson.levels[state.activeLevel].blocks) || [];
+    const liveUrl = `index.html#lektion/${encodeURIComponent(lessonId)}/${encodeURIComponent(state.activeLevel || 'basis')}`;
+
+    dom.wpInspDoc.innerHTML = `
+      <div class="wp-insp-section">
+        <span class="wp-insp-label">Status &amp; Sichtbarkeit</span>
+        <div class="wp-insp-kv">
+          <span>Status</span>
+          <span class="status-badge ${isDraft ? 'is-draft' : 'is-published'}">${isDraft ? '● Entwurf' : '● Veröffentlicht'}</span>
+        </div>
+        <div class="wp-insp-kv">
+          <span>Blöcke</span>
+          <strong>${blocks.length}</strong>
+        </div>
+        <div class="wp-insp-kv">
+          <span>Niveaustufen</span>
+          <strong>${lesson.useLevels === false ? 'Aus' : 'Aktiv (3)'}</strong>
+        </div>
+        <div class="wp-insp-kv">
+          <span>Zugang</span>
+          <strong>${meta.chapter.locked ? '🔒 Gesperrt' : 'Offen'}</strong>
+        </div>
+      </div>
+      <div class="wp-insp-section">
+        <span class="wp-insp-label">Schnellaktionen</span>
+        <div style="display:flex;flex-direction:column;gap:0.45rem;">
+          <a href="${liveUrl}" target="_blank" rel="noopener" class="sidebar-toggle" style="text-align:center;text-decoration:none;">Live-Seite öffnen ↗</a>
+          <button type="button" id="insp-open-history" class="sidebar-toggle">🕒 Versions-Historie</button>
+          <button type="button" id="insp-publish-now" class="btn-primary" style="justify-content:center;">Veröffentlichen (Strg+S)</button>
+        </div>
+      </div>
+    `;
+
+    const histBtn = dom.wpInspDoc.querySelector('#insp-open-history');
+    if (histBtn) histBtn.addEventListener('click', () => dom.lessonHistoryBtn && dom.lessonHistoryBtn.click());
+    const pubBtn = dom.wpInspDoc.querySelector('#insp-publish-now');
+    if (pubBtn) pubBtn.addEventListener('click', () => saveCurrentLesson(false));
+  }
+
+  function renderBlockInspector(blockIndex) {
+    if (!dom.wpInspBlock || !state.selectedLessonId) return;
+    const lesson = state.cms.lessons[state.selectedLessonId];
+    const blocks = (lesson && lesson.levels && lesson.levels[state.activeLevel] && lesson.levels[state.activeLevel].blocks) || [];
+    const block = blocks[blockIndex];
+
+    if (!block) {
+      dom.wpInspBlock.innerHTML = '<p class="sec-empty" style="font-size:0.82rem;">Klicke auf einen Block im Editor, um seine Einstellungen hier zu bearbeiten.</p>';
+      return;
+    }
+
+    const modDef = window.KompendiumBlocks && window.KompendiumBlocks[block.type];
+    const blockName = (modDef && modDef.label) || block.type;
+
+    dom.wpInspBlock.innerHTML = '';
+
+    const secInfo = document.createElement('div');
+    secInfo.className = 'wp-insp-section';
+    secInfo.innerHTML = `<span class="wp-insp-label">Ausgewählter Block</span><strong style="font-size:0.9rem;color:#0F172A;">${escapeHtml(blockName)}</strong><div style="font-size:0.75rem;color:#64748B;">Position ${blockIndex + 1} von ${blocks.length}</div>`;
+
+    const secBg = document.createElement('div');
+    secBg.className = 'wp-insp-section';
+    secBg.innerHTML = '<span class="wp-insp-label">Hintergrundfarbe</span>';
+    const dotRow = document.createElement('div');
+    dotRow.style.cssText = 'display:flex;gap:8px;align-items:center;';
+    [
+      { id: '', label: 'Weiß', hex: '#FFFFFF', border: '#CBD5E1' },
+      { id: 'blue', label: 'Blau', hex: '#EFF6FF', border: '#93C5FD' },
+      { id: 'green', label: 'Grün', hex: '#ECFDF5', border: '#6EE7B7' },
+      { id: 'amber', label: 'Gelb', hex: '#FFFBEB', border: '#FCD34D' },
+      { id: 'rose', label: 'Rosa', hex: '#FFF1F2', border: '#FDA4AF' },
+      { id: 'slate', label: 'Grau', hex: '#F1F5F9', border: '#94A3B8' }
+    ].forEach((t) => {
+      const d = document.createElement('button');
+      d.type = 'button';
+      d.title = t.label;
+      const active = (block.bgColor || '') === t.id;
+      d.style.cssText = `width:22px;height:22px;padding:0;border-radius:999px;background:${t.hex};border:2px solid ${active ? '#1D4ED8' : t.border};cursor:pointer;`;
+      d.addEventListener('click', () => {
+        block.bgColor = t.id;
+        renderBlocks(blocks);
+        renderBlockInspector(blockIndex);
+        scheduleAutoSave();
+      });
+      dotRow.appendChild(d);
+    });
+    secBg.appendChild(dotRow);
+
+    const secTypo = document.createElement('div');
+    secTypo.className = 'wp-insp-section';
+    secTypo.innerHTML = '<span class="wp-insp-label">Darstellung</span>';
+    const sizeSel = document.createElement('select');
+    sizeSel.style.cssText = 'width:100%;padding:0.4rem 0.55rem;border:1px solid #CBD5E1;border-radius:8px;font-size:0.82rem;margin-bottom:0.5rem;';
+    sizeSel.innerHTML = '<option value="">Textgröße: Normal</option><option value="sm">Textgröße: Klein</option><option value="lg">Textgröße: Groß</option>';
+    sizeSel.value = block.size || '';
+    sizeSel.addEventListener('change', () => { block.size = sizeSel.value; scheduleAutoSave(); });
+
+    const alignSel = document.createElement('select');
+    alignSel.style.cssText = 'width:100%;padding:0.4rem 0.55rem;border:1px solid #CBD5E1;border-radius:8px;font-size:0.82rem;margin-bottom:0.55rem;';
+    alignSel.innerHTML = '<option value="left">Ausrichtung: Links</option><option value="center">Ausrichtung: Zentriert</option>';
+    alignSel.value = block.align || 'left';
+    alignSel.addEventListener('change', () => { block.align = alignSel.value; scheduleAutoSave(); });
+
+    const gateLbl = document.createElement('label');
+    gateLbl.style.cssText = 'display:flex;align-items:center;gap:0.45rem;font-size:0.82rem;font-weight:600;color:#334155;cursor:pointer;';
+    const gateChk = document.createElement('input');
+    gateChk.type = 'checkbox';
+    gateChk.checked = Boolean(block.gateNext);
+    gateChk.addEventListener('change', () => {
+      block.gateNext = gateChk.checked;
+      renderBlocks(blocks);
+      renderBlockInspector(blockIndex);
+      scheduleAutoSave();
+    });
+    gateLbl.append(gateChk, document.createTextNode('🔒 Nächsten Block sperren'));
+    secTypo.append(sizeSel, alignSel, gateLbl);
+
+    const secAct = document.createElement('div');
+    secAct.className = 'wp-insp-section';
+    secAct.style.cssText = 'display:flex;gap:0.45rem;';
+    const dupB = document.createElement('button');
+    dupB.type = 'button';
+    dupB.className = 'sidebar-toggle';
+    dupB.style.flex = '1';
+    dupB.textContent = 'Duplizieren';
+    dupB.addEventListener('click', () => {
+      blocks.splice(blockIndex + 1, 0, JSON.parse(JSON.stringify(block)));
+      renderBlocks(blocks);
+      scheduleAutoSave();
+    });
+    const delB = document.createElement('button');
+    delB.type = 'button';
+    delB.className = 'sidebar-toggle';
+    delB.style.cssText = 'flex:1;color:#B91C1C;';
+    delB.textContent = 'Entfernen';
+    delB.addEventListener('click', () => {
+      blocks.splice(blockIndex, 1);
+      renderBlocks(blocks);
+      renderBlockInspector(-1);
+      scheduleAutoSave();
+    });
+    secAct.append(dupB, delB);
+
+    dom.wpInspBlock.append(secInfo, secBg, secTypo, secAct);
   }
 
   function renderInlinePreview() {
@@ -4925,6 +5105,19 @@
         saveCms('Alle H5P-Module aktiviert');
         renderH5PModules();
         if (state.selectedLessonId) renderEditorLevel();
+      });
+    }
+
+    if (dom.wpInspector) {
+      dom.wpInspector.querySelectorAll('[data-insp-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchInspectorTab(btn.dataset.inspTab);
+          if (btn.dataset.inspTab === 'block') {
+            renderBlockInspector(typeof state.selectedBlockIndex === 'number' ? state.selectedBlockIndex : -1);
+          } else {
+            renderDocInspector();
+          }
+        });
       });
     }
 
