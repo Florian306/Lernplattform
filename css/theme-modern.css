@@ -2279,15 +2279,19 @@ ol.lesson-list {
 }
 
 /* ==========================================================================
-   Nordic Cobalt Dark Mode ([data-theme="dark"])
+   Nordic Cobalt Dark Mode ([data-theme="dark"]) — 100% Unified Slate
    ========================================================================== */
-[data-theme="dark"] body {
+[data-theme="dark"],
+[data-theme="dark"] body,
+[data-theme="dark"] .layout-shell,
+[data-theme="dark"] .main-content,
+[data-theme="dark"] .home-view {
   background: #0B1120 !important;
   color: #E2E8F0 !important;
 }
 
 [data-theme="dark"] .site-header {
-  background: rgba(15, 23, 42, 0.92) !important;
+  background: rgba(11, 17, 32, 0.92) !important;
   border-bottom-color: #1E293B !important;
 }
 
@@ -2297,24 +2301,36 @@ ol.lesson-list {
 [data-theme="dark"] .subject-tile-title,
 [data-theme="dark"] .lesson-title,
 [data-theme="dark"] .home-ring-pct,
-[data-theme="dark"] .home-status-text strong {
+[data-theme="dark"] .home-status-text strong,
+[data-theme="dark"] .home-fact-value,
+[data-theme="dark"] .home-facts strong {
   color: #F8FAFC !important;
 }
 
 [data-theme="dark"] .home-lead,
 [data-theme="dark"] .subject-tile-desc,
 [data-theme="dark"] .home-highlight-item p,
-[data-theme="dark"] .home-fact-label {
+[data-theme="dark"] .home-fact-label,
+[data-theme="dark"] .home-facts span,
+[data-theme="dark"] .subject-tile-footer {
   color: #94A3B8 !important;
+}
+
+[data-theme="dark"] .home-title em {
+  background: linear-gradient(110deg, #60A5FA 0%, #38BDF8 55%, #2DD4BF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
 }
 
 [data-theme="dark"] .home-hero-grid {
   background:
-    radial-gradient(circle at 92% 10%, rgba(59, 130, 246, 0.18) 0%, transparent 46%),
-    radial-gradient(circle at 8% 95%, rgba(20, 184, 166, 0.12) 0%, transparent 42%),
-    radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+    radial-gradient(circle at 92% 10%, rgba(59, 130, 246, 0.16) 0%, transparent 48%),
+    radial-gradient(circle at 8% 95%, rgba(20, 184, 166, 0.1) 0%, transparent 44%),
+    radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
     #111827 !important;
   border-color: #1E293B !important;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35) !important;
 }
 
 [data-theme="dark"] .home-progress-card,
@@ -2328,6 +2344,36 @@ ol.lesson-list {
   color: #E2E8F0 !important;
 }
 
+[data-theme="dark"] .home-facts,
+[data-theme="dark"] .home-facts > *,
+[data-theme="dark"] .home-section-heading {
+  border-color: #1E293B !important;
+}
+
+[data-theme="dark"] .progress-indicator,
+[data-theme="dark"] .home-kicker,
+[data-theme="dark"] .subject-tile-symbol {
+  background: rgba(59, 130, 246, 0.14) !important;
+  border-color: rgba(59, 130, 246, 0.3) !important;
+  color: #93C5FD !important;
+}
+
+[data-theme="dark"] .subject-status-pill {
+  background: rgba(59, 130, 246, 0.16) !important;
+  color: #93C5FD !important;
+}
+
+[data-theme="dark"] .subject-status-pill.is-done {
+  background: rgba(22, 163, 74, 0.18) !important;
+  color: #86EFAC !important;
+}
+
+[data-theme="dark"] .home-streak-pill {
+  background: rgba(59, 130, 246, 0.14) !important;
+  border-color: rgba(59, 130, 246, 0.28) !important;
+  color: #93C5FD !important;
+}
+
 [data-theme="dark"] .home-search-input,
 [data-theme="dark"] .subject-select,
 [data-theme="dark"] .sidebar-toggle,
@@ -2339,6 +2385,16 @@ ol.lesson-list {
   background: #1E293B !important;
   border-color: #334155 !important;
   color: #E2E8F0 !important;
+}
+
+[data-theme="dark"] .subject-roadmap-chip.is-done {
+  background: rgba(22, 163, 74, 0.14) !important;
+  border-color: rgba(22, 163, 74, 0.32) !important;
+  color: #86EFAC !important;
+}
+
+[data-theme="dark"] .home-progress-meter {
+  background: #1E293B !important;
 }
 
 [data-theme="dark"] .home-ring-bg {

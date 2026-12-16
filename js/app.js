@@ -470,7 +470,7 @@
           localStorage.setItem('kompendium_streak_v1', JSON.stringify({ lastDate: today, count: 1 }));
         }
       } catch { /* ignore */ }
-      streakPill.textContent = `🔥 ${streak} ${streak === 1 ? 'Tag' : 'Tage'}`;
+      streakPill.textContent = streak === 1 ? '1 Tag aktiv' : `${streak} Tage in Folge`;
     }
 
     if (nextChapter) {
