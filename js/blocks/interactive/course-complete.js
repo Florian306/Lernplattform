@@ -82,7 +82,7 @@
       };
     },
 
-    render(block) {
+    renderPlayer(block) {
       const stats = readProgressStats();
       const wrap = document.createElement('div');
       wrap.className = 'cc-card';
