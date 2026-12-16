@@ -2406,3 +2406,93 @@ ol.lesson-list {
   border-color: #334155;
   color: #94A3B8;
 }
+
+/* Fix TOC, Highlight Cards & Footer in Dark Mode */
+[data-theme="dark"] .toc-subject-title,
+[data-theme="dark"] .home-toc-subject,
+[data-theme="dark"] .toc-chapter-btn,
+[data-theme="dark"] .home-highlight-item strong,
+[data-theme="dark"] .home-footer strong,
+[data-theme="dark"] .lesson-body,
+[data-theme="dark"] .lesson-body p,
+[data-theme="dark"] .lesson-body h2,
+[data-theme="dark"] .lesson-body h3,
+[data-theme="dark"] .lesson-list li {
+  color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] .toc-chapter-num {
+  color: #60A5FA !important;
+}
+
+[data-theme="dark"] .toc-chapter-meta.is-done {
+  color: #4ADE80 !important;
+}
+
+[data-theme="dark"] .toc-subject-title,
+[data-theme="dark"] .toc-chapter-btn,
+[data-theme="dark"] .home-footer {
+  border-color: #1E293B !important;
+}
+
+[data-theme="dark"] .toc-chapter-btn:hover {
+  background: rgba(59, 130, 246, 0.1) !important;
+  border-radius: 8px;
+}
+
+[data-theme="dark"] .home-highlight-icon {
+  background: rgba(59, 130, 246, 0.16) !important;
+  border: 1px solid rgba(59, 130, 246, 0.3) !important;
+  color: #93C5FD !important;
+}
+
+[data-theme="dark"] .home-footer {
+  color: #94A3B8 !important;
+}
+
+[data-theme="dark"] .home-footer a {
+  color: #60A5FA !important;
+}
+
+/* Less sterile, warmer depth across Light & Dark Mode */
+body {
+  background: linear-gradient(180deg, #F6F8FC 0%, #EEF2F9 100%);
+}
+
+.home-highlight-item {
+  border-radius: 15px !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.home-highlight-item:hover {
+  transform: translateY(-2px);
+  border-color: #BFDBFE !important;
+  box-shadow: 0 8px 22px rgba(29, 78, 216, 0.08) !important;
+}
+
+.home-highlight-item:nth-child(1) .home-highlight-icon {
+  background: #EFF6FF !important;
+  color: #1D4ED8 !important;
+}
+
+.home-highlight-item:nth-child(2) .home-highlight-icon {
+  background: #F0FDFA !important;
+  color: #0F766E !important;
+}
+
+.home-highlight-item:nth-child(3) .home-highlight-icon {
+  background: #EEF2FF !important;
+  color: #4338CA !important;
+}
+
+[data-theme="dark"] .home-highlight-item:nth-child(2) .home-highlight-icon {
+  background: rgba(20, 184, 166, 0.16) !important;
+  border-color: rgba(20, 184, 166, 0.3) !important;
+  color: #5EEAD4 !important;
+}
+
+[data-theme="dark"] .home-highlight-item:nth-child(3) .home-highlight-icon {
+  background: rgba(99, 102, 241, 0.16) !important;
+  border-color: rgba(99, 102, 241, 0.32) !important;
+  color: #A5B4FC !important;
+}
