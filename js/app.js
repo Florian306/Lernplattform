@@ -577,7 +577,19 @@
         chemie: '⌬'
       };
 
+      const banner = document.createElement('div');
+      banner.className = `subject-banner is-${themeName}`;
+      banner.setAttribute('aria-hidden', 'true');
+      banner.innerHTML = `
+        <svg viewBox="0 0 400 84" preserveAspectRatio="none" class="subject-banner-svg">
+          <circle cx="345" cy="18" r="54" fill="currentColor" opacity="0.14"/>
+          <circle cx="385" cy="68" r="36" fill="currentColor" opacity="0.1"/>
+          <path d="M0 72 Q 110 38, 220 62 T 400 44 L 400 84 L 0 84 Z" fill="currentColor" opacity="0.09"/>
+        </svg>
+      `;
+
       const body = document.createElement('div');
+      body.className = 'subject-tile-body';
       const head = document.createElement('div');
       head.className = 'subject-tile-head';
 
@@ -665,6 +677,7 @@
         footerWrap.appendChild(progTrack);
       }
 
+      tile.appendChild(banner);
       tile.appendChild(body);
       tile.appendChild(footerWrap);
 
@@ -6358,6 +6371,42 @@
         e.preventDefault();
         searchEl.focus();
       }
+    });
+  })();
+
+  // Image Lightbox (click-to-zoom for all lesson images)
+  (() => {
+    const lb = document.createElement('div');
+    lb.className = 'img-lightbox';
+    lb.hidden = true;
+    lb.innerHTML = `
+      <button type="button" class="img-lightbox-close" aria-label="Schließen">×</button>
+      <figure class="img-lightbox-figure">
+        <img src="" alt="">
+        <figcaption></figcaption>
+      </figure>
+    `;
+    document.body.appendChild(lb);
+    const lbImg = lb.querySelector('img');
+    const lbCap = lb.querySelector('figcaption');
+    const closeLb = () => { lb.hidden = true; };
+
+    lb.addEventListener('click', (e) => {
+      if (e.target === lb || e.target.classList.contains('img-lightbox-close')) closeLb();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !lb.hidden) closeLb();
+    });
+    document.addEventListener('click', (e) => {
+      const img = e.target && e.target.closest ? e.target.closest('.lesson-figure img') : null;
+      if (!img || !img.src) return;
+      lbImg.src = img.src;
+      lbImg.alt = img.alt || '';
+      const fig = img.closest('.lesson-figure');
+      const capText = fig?.querySelector('figcaption')?.textContent || img.alt || '';
+      lbCap.textContent = capText;
+      lbCap.hidden = !capText;
+      lb.hidden = false;
     });
   })();
 

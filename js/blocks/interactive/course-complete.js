@@ -25,6 +25,51 @@
     return { points, completedCount };
   }
 
+  function launchConfetti() {
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { canvas.remove(); return; }
+
+    const colors = ['#1D4ED8', '#3B82F6', '#0D9488', '#16A34A', '#F59E0B', '#6366F1'];
+    const pieces = Array.from({ length: 85 }, () => ({
+      x: canvas.width * (0.2 + Math.random() * 0.6),
+      y: canvas.height * 0.35 + (Math.random() - 0.5) * 60,
+      vx: (Math.random() - 0.5) * 9,
+      vy: -Math.random() * 9 - 3,
+      size: 5 + Math.random() * 5,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.2,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    }));
+
+    let frame = 0;
+    const tick = () => {
+      frame += 1;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const alpha = frame > 110 ? Math.max(0, 1 - (frame - 110) / 40) : 1;
+      ctx.globalAlpha = alpha;
+      pieces.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.24;
+        p.rot += p.vrot;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        ctx.restore();
+      });
+      if (frame < 150) requestAnimationFrame(tick);
+      else canvas.remove();
+    };
+    requestAnimationFrame(tick);
+  }
+
   function printCertificate({ learnerName, courseTitle, issuer, points }) {
     const today = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: 'long', year: 'numeric' });
     const win = window.open('', '_blank', 'width=900,height=650');
@@ -185,6 +230,20 @@
       homeBtn.textContent = '← Zurück zur Kursübersicht';
       homeBtn.style.cssText = 'display:inline-flex;align-items:center;text-decoration:none;';
       wrap.appendChild(homeBtn);
+
+      // Trigger subtle confetti once when card scrolls into view
+      if ('IntersectionObserver' in window) {
+        const obs = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((e) => e.isIntersecting)) {
+              obs.disconnect();
+              launchConfetti();
+            }
+          },
+          { threshold: 0.35 }
+        );
+        obs.observe(wrap);
+      }
 
       return wrap;
     },
