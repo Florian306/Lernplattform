@@ -2651,3 +2651,81 @@
   flex-shrink: 0;
   border: 1px solid rgba(15, 23, 42, 0.15);
 }
+
+/* ==========================================================================
+   Clean 3-Column Admin Workspace & Uncluttered Document Bar Polish
+   ========================================================================== */
+.admin-shell {
+  background: #F4F7FB !important;
+  grid-template-columns: 205px minmax(0, 1fr) !important;
+}
+
+.admin-sidebar {
+  background: #FFFFFF !important;
+  border-right: 1px solid #E2E8F0 !important;
+}
+
+.admin-main {
+  background: transparent !important;
+  padding: 1.5rem 1.75rem 3rem !important;
+}
+
+@media (min-width: 1280px) {
+  .editor-workspace {
+    grid-template-columns: 232px minmax(0, 1fr) 258px !important;
+    gap: 1.15rem !important;
+  }
+}
+
+.lesson-picker,
+.lesson-editor,
+.wp-inspector {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(203, 213, 225, 0.8) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 6px 20px rgba(15, 23, 42, 0.04) !important;
+}
+
+/* Prevent awkward 2-line button wrapping inside the top document bar */
+.wp-doc-actions {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 0.4rem !important;
+}
+
+.wp-doc-actions button,
+.wp-doc-actions .status-badge,
+.wp-doc-actions .wp-meta-unit {
+  white-space: nowrap !important;
+  height: 32px !important;
+  padding: 0 0.65rem !important;
+  font-size: 0.78rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 8px !important;
+}
+
+.wp-doc-actions .wp-meta-unit {
+  padding: 0 0.35rem !important;
+  height: auto !important;
+}
+
+.wp-doc-meta {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 0.45rem !important;
+}
+
+.wp-doc-meta input,
+.wp-doc-meta select {
+  height: 32px !important;
+  font-size: 0.8rem !important;
+  border-radius: 8px !important;
+}
+
+.wp-insp-swatch-grid {
+  grid-template-columns: repeat(2, 1fr) !important;
+}
