@@ -282,7 +282,7 @@
 
             const txt = document.createElement('div');
             txt.className = 'sf-quiz-txt';
-            txt.innerHTML = `<strong>${escapeHtml((st.title || '').replace(/^\d+\.\s*/, ''))}</strong><span>${escapeHtml((st.text || '').slice(0, 95))}${(st.text || '').length > 95 ? ' …' : ''}</span>`;
+            txt.innerHTML = `<strong>${escapeHtml((st.title || '').replace(/^\d+\.\s*/, ''))}</strong><span>${renderRichText(st.text || '')}</span>`;
 
             const btns = document.createElement('div');
             btns.className = 'sf-quiz-btns';
