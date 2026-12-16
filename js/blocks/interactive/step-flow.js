@@ -76,6 +76,8 @@
       const visited = new Set([0]);
       const checked = new Set();
       let quizOrder = [];
+      let quizLocked = new Set();
+      let quizChecked = false;
       let quizFeedback = '';
       let quizSolved = false;
 
@@ -252,14 +254,24 @@
           const qList = document.createElement('div');
           qList.className = 'sf-quiz-list';
 
+          const findUnlockedNeighbor = (fromPos, dir) => {
+            let p = fromPos + dir;
+            while (p >= 0 && p < quizOrder.length) {
+              if (!quizLocked.has(p)) return p;
+              p += dir;
+            }
+            return -1;
+          };
+
           quizOrder.forEach((origIdx, pos) => {
             const st = steps[origIdx];
+            const isLocked = quizSolved || quizLocked.has(pos);
             const row = document.createElement('div');
-            row.className = `sf-quiz-row${quizSolved ? ' is-correct' : ''}`;
+            row.className = `sf-quiz-row${isLocked ? ' is-correct' : ''}`;
 
             const num = document.createElement('span');
             num.className = 'sf-quiz-pos';
-            num.textContent = String(pos + 1);
+            num.textContent = isLocked ? '✓' : String(pos + 1);
 
             const txt = document.createElement('div');
             txt.className = 'sf-quiz-txt';
@@ -268,13 +280,16 @@
             const btns = document.createElement('div');
             btns.className = 'sf-quiz-btns';
 
+            const prevTarget = findUnlockedNeighbor(pos, -1);
+            const nextTarget = findUnlockedNeighbor(pos, 1);
+
             const up = document.createElement('button');
             up.type = 'button';
             up.className = 'btn-secondary';
             up.textContent = '↑';
-            up.disabled = pos === 0 || quizSolved;
+            up.disabled = isLocked || prevTarget === -1;
             up.addEventListener('click', () => {
-              [quizOrder[pos - 1], quizOrder[pos]] = [quizOrder[pos], quizOrder[pos - 1]];
+              [quizOrder[prevTarget], quizOrder[pos]] = [quizOrder[pos], quizOrder[prevTarget]];
               quizFeedback = '';
               render();
             });
@@ -283,9 +298,9 @@
             down.type = 'button';
             down.className = 'btn-secondary';
             down.textContent = '↓';
-            down.disabled = pos === quizOrder.length - 1 || quizSolved;
+            down.disabled = isLocked || nextTarget === -1;
             down.addEventListener('click', () => {
-              [quizOrder[pos + 1], quizOrder[pos]] = [quizOrder[pos], quizOrder[pos + 1]];
+              [quizOrder[nextTarget], quizOrder[pos]] = [quizOrder[pos], quizOrder[nextTarget]];
               quizFeedback = '';
               render();
             });
@@ -298,25 +313,54 @@
           const actions = document.createElement('div');
           actions.className = 'sf-footer';
 
+          const btnGroup = document.createElement('div');
+          btnGroup.style.cssText = 'display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;';
+
           const checkBtn = document.createElement('button');
           checkBtn.type = 'button';
           checkBtn.className = 'btn-primary';
           checkBtn.textContent = 'Reihenfolge prüfen';
+          checkBtn.disabled = quizSolved;
           checkBtn.addEventListener('click', () => {
-            const ok = quizOrder.every((origIdx, pos) => origIdx === pos);
+            quizChecked = true;
+            quizOrder.forEach((origIdx, pos) => {
+              if (origIdx === pos) quizLocked.add(pos);
+            });
+            const ok = quizLocked.size === steps.length;
             quizSolved = ok;
             quizFeedback = ok
               ? '✓ Perfekt! Alle Schritte sind in der richtigen Reihenfolge.'
-              : 'Noch nicht ganz — prüfe die Reihenfolge der Schritte noch einmal.';
+              : `${quizLocked.size} von ${steps.length} Schritten stehen richtig (grün fixiert) — ordne die übrigen noch ein.`;
             if (ok) markCompleted();
             render();
           });
+
+          btnGroup.appendChild(checkBtn);
+
+          if (quizChecked) {
+            const resetBtn = document.createElement('button');
+            resetBtn.type = 'button';
+            resetBtn.className = 'btn-secondary';
+            resetBtn.textContent = 'Zurücksetzen';
+            resetBtn.addEventListener('click', () => {
+              quizLocked = new Set();
+              quizChecked = false;
+              quizSolved = false;
+              quizFeedback = '';
+              quizOrder = shuffle(steps.map((_, i) => i));
+              if (quizOrder.every((v, i) => v === i) && quizOrder.length > 1) {
+                [quizOrder[0], quizOrder[1]] = [quizOrder[1], quizOrder[0]];
+              }
+              render();
+            });
+            btnGroup.appendChild(resetBtn);
+          }
 
           const fb = document.createElement('span');
           fb.className = `ix-feedback ${quizSolved ? 'is-ok' : quizFeedback ? 'is-err' : ''}`;
           fb.textContent = quizFeedback;
 
-          actions.append(checkBtn, fb);
+          actions.append(btnGroup, fb);
           body.append(hint, qList, actions);
         }
       };
@@ -332,6 +376,8 @@
       if (btnQuiz) {
         btnQuiz.addEventListener('click', () => {
           view = 'quiz';
+          quizLocked = new Set();
+          quizChecked = false;
           quizSolved = false;
           quizFeedback = '';
           quizOrder = shuffle(steps.map((_, i) => i));
