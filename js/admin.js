@@ -849,10 +849,10 @@
       card.addEventListener('focusin', () => syncAdminHash(index));
       card.addEventListener('click', () => syncAdminHash(index));
       if (collapsedBlocksSet.has(block)) card.classList.add('is-collapsed');
-      card.draggable = true;
+      card.draggable = false;
 
       card.addEventListener('dragstart', (e) => {
-        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+        if (!card.draggable) {
           e.preventDefault();
           return;
         }
@@ -861,6 +861,7 @@
       });
       card.addEventListener('dragend', () => {
         card.style.opacity = '1';
+        card.draggable = false;
         draggedIndex = null;
       });
       card.addEventListener('dragover', (e) => {
@@ -882,6 +883,13 @@
       const handle = document.createElement('span');
       handle.className = 'wp-drag-handle';
       handle.title = 'Block ziehen zum Umsortieren';
+      handle.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.block-collapse-btn')) return;
+        card.draggable = true;
+      });
+      handle.addEventListener('mouseup', () => {
+        card.draggable = false;
+      });
 
       const collapseBtn = document.createElement('button');
       collapseBtn.type = 'button';
@@ -1682,7 +1690,6 @@
                 window.removeEventListener('pointerup', onUp);
                 window.removeEventListener('pointercancel', onUp);
                 dot.style.cursor = 'grab';
-                card.draggable = true;
                 scheduleAutoSave();
               };
 
