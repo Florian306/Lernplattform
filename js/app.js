@@ -6095,24 +6095,10 @@
     }
   }
 
-  // Theme toggle (Light / Dark) & '/' search shortcut
+  // '/' search shortcut & clean up legacy theme preference
   (() => {
-    const btn = document.getElementById('theme-toggle-btn');
-    const applyTheme = (mode) => {
-      const dark = mode === 'dark';
-      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-      if (btn) btn.textContent = dark ? '☀️' : '🌙';
-    };
-    try {
-      applyTheme(localStorage.getItem('kompendium_theme') || 'light');
-    } catch { /* ignore */ }
-    if (btn) {
-      btn.addEventListener('click', () => {
-        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        applyTheme(next);
-        try { localStorage.setItem('kompendium_theme', next); } catch { /* ignore */ }
-      });
-    }
+    document.documentElement.removeAttribute('data-theme');
+    try { localStorage.removeItem('kompendium_theme'); } catch { /* ignore */ }
     document.addEventListener('keydown', (e) => {
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = document.activeElement?.tagName;
