@@ -1724,9 +1724,41 @@
     }
 
     if (id === 'H5P.Flashcards' && Array.isArray(data.cards) && data.cards.length > 0) {
+      let mode = 'browse'; // 'browse' | 'learn'
       let idx = 0;
       let flipped = false;
       const seen = new Set();
+
+      // Spaced-repetition queue for learn mode
+      let queue = [];
+      let mastered = new Set();
+      let learnDone = false;
+
+      const shuffle = (arr) => {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      };
+
+      const unlockIfComplete = () => {
+        if (blockKey) recordBlockScore(blockKey, 1, 1);
+        awardActiveLesson();
+      };
+
+      const topBar = document.createElement('div');
+      topBar.className = 'fc-topbar';
+
+      const statusPill = document.createElement('span');
+      statusPill.className = 'fc-status-pill';
+
+      const modeBtn = document.createElement('button');
+      modeBtn.type = 'button';
+      modeBtn.className = 'fc-mode-btn';
+
+      topBar.append(statusPill, modeBtn);
 
       const deck = document.createElement('div');
       deck.className = 'fc-deck';
@@ -1766,10 +1798,45 @@
       scene.appendChild(inner);
       deck.appendChild(scene);
 
+      const doneBox = document.createElement('div');
+      doneBox.className = 'fc-done-box';
+      doneBox.hidden = true;
+      doneBox.innerHTML = `
+        <div class="fc-done-icon">✓</div>
+        <h4 class="fc-done-title">Alle ${data.cards.length} Karten gemeistert!</h4>
+        <p class="fc-done-sub">Super gemacht — du hast alle Karten im Lernmodus sicher beantwortet.</p>
+      `;
+      const restartLearnBtn = document.createElement('button');
+      restartLearnBtn.type = 'button';
+      restartLearnBtn.className = 'btn-primary';
+      restartLearnBtn.textContent = 'Neue Runde starten';
+      doneBox.appendChild(restartLearnBtn);
+
       const frontBody = frontFace.querySelector('.fc-face-body');
       const backBody = backFace.querySelector('.fc-face-body');
       const frontNum = frontFace.querySelector('.fc-face-num');
       const backNum = backFace.querySelector('.fc-face-num');
+
+      const srBar = document.createElement('div');
+      srBar.className = 'fc-sr-bar';
+      srBar.hidden = true;
+
+      const srAgain = document.createElement('button');
+      srAgain.type = 'button';
+      srAgain.className = 'fc-sr-btn is-again';
+      srAgain.innerHTML = '<strong>Nochmal</strong><span>kommt bald wieder</span>';
+
+      const srUnsure = document.createElement('button');
+      srUnsure.type = 'button';
+      srUnsure.className = 'fc-sr-btn is-unsure';
+      srUnsure.innerHTML = '<strong>Unsicher</strong><span>später erneut</span>';
+
+      const srKnown = document.createElement('button');
+      srKnown.type = 'button';
+      srKnown.className = 'fc-sr-btn is-known';
+      srKnown.innerHTML = '<strong>Gewusst ✓</strong><span>gemeistert</span>';
+
+      srBar.append(srAgain, srUnsure, srKnown);
 
       const nav = document.createElement('div');
       nav.className = 'fc-nav';
@@ -1787,7 +1854,58 @@
       next.className = 'btn-secondary fc-nav-btn';
       next.textContent = 'Weiter →';
 
+      const startLearnMode = () => {
+        mode = 'learn';
+        queue = shuffle(data.cards.map((_, i) => i));
+        mastered = new Set();
+        learnDone = false;
+        flipped = false;
+        renderCard();
+      };
+
       const renderCard = () => {
+        modeBtn.classList.toggle('is-active', mode === 'learn');
+        modeBtn.textContent = mode === 'learn' ? 'Lernmodus beenden' : '🧠 Lernmodus starten';
+
+        if (mode === 'learn') {
+          nav.hidden = true;
+          statusPill.textContent = `Lernmodus · Gemeistert: ${mastered.size} / ${data.cards.length}`;
+          statusPill.classList.toggle('is-done', learnDone);
+
+          if (learnDone || queue.length === 0) {
+            deck.hidden = true;
+            srBar.hidden = true;
+            doneBox.hidden = false;
+            return;
+          }
+
+          doneBox.hidden = true;
+          deck.hidden = false;
+          const cardIdx = queue[0];
+          const c = data.cards[cardIdx];
+          const numLabel = `Noch ${queue.length} im Stapel`;
+          frontNum.textContent = numLabel;
+          backNum.textContent = numLabel;
+          frontBody.innerHTML = renderRichMarkdown(c.front || '—');
+          backBody.innerHTML = renderRichMarkdown(c.back || '—');
+          inner.classList.toggle('is-flipped', flipped);
+          deck.classList.toggle('has-stack', queue.length > 1);
+          srBar.hidden = !flipped;
+          return;
+        }
+
+        // Browse mode
+        doneBox.hidden = true;
+        deck.hidden = false;
+        srBar.hidden = true;
+        nav.hidden = false;
+
+        const allSeen = seen.size >= data.cards.length;
+        statusPill.textContent = allSeen
+          ? `Alle ${data.cards.length} Karten angesehen ✓`
+          : `Angesehen: ${seen.size} / ${data.cards.length}`;
+        statusPill.classList.toggle('is-done', allSeen);
+
         const c = data.cards[idx];
         const numLabel = `${idx + 1} / ${data.cards.length}`;
         frontNum.textContent = numLabel;
@@ -1812,13 +1930,48 @@
         });
       };
 
+      const rateLearnCard = (rating) => {
+        if (mode !== 'learn' || queue.length === 0) return;
+        const current = queue.shift();
+        if (rating === 'again') {
+          // Re-insert near front (1-2 cards later)
+          const insertAt = Math.min(2, queue.length);
+          queue.splice(insertAt, 0, current);
+        } else if (rating === 'unsure') {
+          // Re-insert at end of deck
+          queue.push(current);
+        } else {
+          mastered.add(current);
+        }
+        flipped = false;
+        if (queue.length === 0) {
+          learnDone = true;
+          unlockIfComplete();
+        }
+        renderCard();
+      };
+
+      srAgain.addEventListener('click', () => rateLearnCard('again'));
+      srUnsure.addEventListener('click', () => rateLearnCard('unsure'));
+      srKnown.addEventListener('click', () => rateLearnCard('known'));
+      restartLearnBtn.addEventListener('click', startLearnMode);
+
+      modeBtn.addEventListener('click', () => {
+        if (mode === 'learn') {
+          mode = 'browse';
+          flipped = false;
+          renderCard();
+        } else {
+          startLearnMode();
+        }
+      });
+
       const toggleFlip = () => {
         flipped = !flipped;
-        if (flipped) {
+        if (mode === 'browse' && flipped) {
           seen.add(idx);
-          if (seen.size === data.cards.length && blockKey) {
-            recordBlockScore(blockKey, 1, 1);
-            awardActiveLesson();
+          if (seen.size >= data.cards.length) {
+            unlockIfComplete();
           }
         }
         renderCard();
@@ -1845,7 +1998,7 @@
       });
 
       nav.append(prev, dotsWrap, next);
-      mount.append(deck, nav);
+      mount.append(topBar, deck, doneBox, srBar, nav);
       renderCard();
       return true;
     }
