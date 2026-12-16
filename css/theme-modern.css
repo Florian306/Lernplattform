@@ -1543,3 +1543,357 @@ ol.lesson-list {
   font-size: 0.88rem;
   color: #475569;
 }
+
+/* ==========================================================================
+   Step-by-Step Interactive Flow Block (step_flow)
+   ========================================================================== */
+.sf-wrap {
+  background: #FFFFFF;
+  border: 1px solid #DCE3EC;
+  border-radius: 16px;
+  padding: 1.35rem 1.5rem;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.sf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.9rem;
+  margin-bottom: 1.1rem;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.sf-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.sf-mode-group {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  background: #F1F5F9;
+  border-radius: 10px;
+}
+
+.sf-mode-btn {
+  padding: 0.34rem 0.72rem;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sf-mode-btn.is-active {
+  background: #FFFFFF;
+  color: #1D4ED8;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+/* Horizontal Stepper Track */
+.sf-track {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  position: relative;
+  margin-bottom: 1.25rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.sf-node {
+  flex: 1 1 0;
+  min-width: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.38rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem;
+  position: relative;
+}
+
+.sf-node-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F1F5F9;
+  border: 2px solid #CBD5E1;
+  color: #64748B;
+  font-size: 0.84rem;
+  font-weight: 700;
+  transition: all 0.18s ease;
+}
+
+.sf-node.is-done .sf-node-circle {
+  background: #EFF6FF;
+  border-color: #93C5FD;
+  color: #1D4ED8;
+}
+
+.sf-node.is-active .sf-node-circle {
+  background: #1D4ED8;
+  border-color: #1D4ED8;
+  color: #FFFFFF;
+  box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.16);
+}
+
+.sf-node-label {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #64748B;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.sf-node.is-active .sf-node-label {
+  color: #0F172A;
+}
+
+/* Active Step Card */
+.sf-step-card {
+  padding: 1.35rem 1.45rem;
+  background: linear-gradient(180deg, #F8FAFF 0%, #FFFFFF 100%);
+  border: 1.5px solid #DCE3EC;
+  border-left: 4px solid #1D4ED8;
+  border-radius: 14px;
+  margin-bottom: 1.1rem;
+}
+
+.sf-step-top {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+.sf-step-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.sf-step-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #1D4ED8;
+}
+
+.sf-step-heading {
+  margin: 0.1rem 0 0;
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.sf-step-text {
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: #1E293B;
+}
+
+.sf-step-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+  padding: 0.65rem 0.85rem;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #334155;
+}
+
+.sf-tip-badge {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: #DBEAFE;
+  color: #1E40AF;
+  font-size: 0.7rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.sf-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* Vertical Process Path */
+.sf-vertical {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.sf-v-item {
+  display: flex;
+  gap: 0.9rem;
+  position: relative;
+}
+
+.sf-v-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.sf-v-item:not(:last-child) .sf-v-rail::after {
+  content: '';
+  width: 2px;
+  flex: 1;
+  background: #DCE3EC;
+  margin-top: 6px;
+}
+
+.sf-v-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 2px solid #93C5FD;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.sf-v-item.is-checked .sf-v-dot {
+  background: #16A34A;
+  border-color: #16A34A;
+  color: #FFFFFF;
+}
+
+.sf-v-content {
+  flex: 1;
+  padding: 0.85rem 1rem;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+}
+
+.sf-v-item.is-checked .sf-v-content {
+  background: #F0FDF4;
+  border-color: #BBF7D0;
+}
+
+.sf-v-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.35rem;
+}
+
+.sf-v-title {
+  font-size: 0.94rem;
+  color: #0F172A;
+}
+
+.sf-v-text {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #334155;
+}
+
+/* Order Quiz Mode */
+.sf-quiz-hint {
+  margin: 0 0 0.85rem;
+  font-size: 0.88rem;
+  color: #475569;
+}
+
+.sf-quiz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-bottom: 1rem;
+}
+
+.sf-quiz-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  background: #F8FAFC;
+  border: 1.5px solid #E2E8F0;
+  border-radius: 11px;
+}
+
+.sf-quiz-row.is-correct {
+  background: #F0FDF4;
+  border-color: #86EFAC;
+}
+
+.sf-quiz-pos {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sf-quiz-txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.sf-quiz-txt strong {
+  display: block;
+  font-size: 0.9rem;
+  color: #0F172A;
+}
+
+.sf-quiz-txt span {
+  display: block;
+  font-size: 0.8rem;
+  color: #64748B;
+}
+
+.sf-quiz-btns {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.sf-quiz-btns button {
+  padding: 0.3rem 0.55rem;
+  min-width: 32px;
+}
