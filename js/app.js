@@ -2352,8 +2352,7 @@
               chip.textContent = it.label;
               if (checked) {
                 const ok = it.zone.trim() === zName;
-                chip.style.borderColor = ok ? 'var(--accent)' : '#8C2D2D';
-                chip.style.backgroundColor = ok ? 'var(--accent-subtle)' : '#FAF0F0';
+                chip.classList.add(ok ? 'is-correct' : 'is-wrong');
               }
               chip.addEventListener('click', () => {
                 placedMap.delete(it.cid);
@@ -2389,12 +2388,20 @@
         const ok = right === shuffled.length;
         fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
         fb.textContent = ok ? 'Alle Elemente richtig zugeordnet!' : `${right} von ${shuffled.length} richtig.`;
-        if (ok) awardActiveLesson();
+        if (ok) {
+          if (blockKey) recordBlockScore(blockKey, 1, 1);
+          awardActiveLesson();
+        }
       });
 
       resetBtn.addEventListener('click', () => {
         placedMap.clear();
+        for (let i = shuffled.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
         fb.textContent = '';
+        fb.className = 'ix-feedback';
         renderDragQ(false);
       });
 
