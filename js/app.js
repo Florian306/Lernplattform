@@ -98,8 +98,58 @@
     return state.progress.completedLessons.includes(lessonId);
   }
 
+  // --- Anonymous Learning Analytics ---
+  const analyticsSession = { lessonId: null, startedAt: 0, maxScroll: 0 };
+
+  function trackAnalytics(payload) {
+    if (window.location.search.includes('preview=1')) return;
+    try {
+      fetch('/api/analytics', {
+        method: 'POST',
+        credentials: 'same-origin',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    } catch { /* ignore */ }
+  }
+
+  function flushLessonEngagement() {
+    if (!analyticsSession.lessonId || !analyticsSession.startedAt) return;
+    const sec = Math.round((Date.now() - analyticsSession.startedAt) / 1000);
+    if (sec >= 3) {
+      trackAnalytics({
+        type: 'engage',
+        lessonId: analyticsSession.lessonId,
+        seconds: Math.min(3600, sec),
+        scrollPct: analyticsSession.maxScroll
+      });
+    }
+    analyticsSession.lessonId = null;
+    analyticsSession.startedAt = 0;
+    analyticsSession.maxScroll = 0;
+  }
+
+  window.addEventListener('scroll', () => {
+    if (!analyticsSession.lessonId) return;
+    const doc = document.documentElement;
+    const maxScrollable = Math.max(1, doc.scrollHeight - window.innerHeight);
+    const pct = Math.min(100, Math.round((window.scrollY / maxScrollable) * 100));
+    if (pct > analyticsSession.maxScroll) analyticsSession.maxScroll = pct;
+  }, { passive: true });
+
+  window.addEventListener('pagehide', flushLessonEngagement);
+
   function recordBlockScore(blockKey, earned, max) {
     if (!blockKey || max <= 0) return { delta: 0, best: 0, max: 0 };
+    if (state.activeLesson) {
+      trackAnalytics({
+        type: earned >= max ? 'block_solve' : 'block_attempt',
+        blockKey,
+        lessonId: state.activeLesson.id,
+        blockType: 'interactive'
+      });
+    }
     if (!state.progress.blockScores) state.progress.blockScores = {};
 
     const cleanEarned = Math.max(0, Math.min(max, Math.round(earned)));
@@ -189,6 +239,7 @@
 
   function completeLesson(lessonId, points) {
     if (!lessonId || isLessonCompleted(lessonId)) return;
+    trackAnalytics({ type: 'complete', lessonId });
 
     state.progress.completedLessons.push(lessonId);
     state.progress.points += Number(points) || 0;
@@ -1434,6 +1485,135 @@
     wrapper.classList.add('lesson-blocks-wrapper');
     dom.lessonBody.appendChild(wrapper);
     updateBlockGates();
+    if (state.activeLesson && !window.location.search.includes('preview=1')) {
+      if (analyticsSession.lessonId !== state.activeLesson.id) {
+        flushLessonEngagement();
+        analyticsSession.lessonId = state.activeLesson.id;
+        analyticsSession.startedAt = Date.now();
+        analyticsSession.maxScroll = 0;
+        trackAnalytics({ type: 'view', lessonId: state.activeLesson.id });
+      }
+      dom.lessonBody.appendChild(renderEvaluationCard(state.activeLesson));
+    }
+  }
+
+  function renderEvaluationCard(lesson) {
+    const storageKey = 'kompendium_eval_done_v1';
+    let doneMap = {};
+    try { doneMap = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch { doneMap = {}; }
+
+    const card = document.createElement('section');
+    card.className = 'eval-card';
+
+    if (doneMap[lesson.id]) {
+      card.innerHTML = `
+        <div class="eval-done">
+          <span class="eval-done-icon">✓</span>
+          <div>
+            <strong>Vielen Dank für deine Evaluation!</strong>
+            <p>Dein anonymes Feedback hilft dabei, diese Lerneinheit weiter zu verbessern.</p>
+          </div>
+        </div>
+      `;
+      return card;
+    }
+
+    const dims = [
+      { key: 'clarity', label: 'Verständlichkeit & Struktur', desc: 'Die Inhalte waren klar strukturiert und gut verständlich.' },
+      { key: 'relevance', label: 'Praxisrelevanz (Transfer)', desc: 'Das Gelernte lässt sich gut in meinen Alltag übertragen.' },
+      { key: 'pacing', label: 'Anspruch & Tempo', desc: 'Das Tempo und der Schwierigkeitsgrad waren für mich genau richtig.' },
+      { key: 'gain', label: 'Lernzuwachs', desc: 'Ich fühle mich nach dieser Einheit sicherer im Thema.' }
+    ];
+    const scores = { clarity: 0, relevance: 0, pacing: 0, gain: 0 };
+
+    card.innerHTML = `
+      <div class="eval-head">
+        <div>
+          <span class="eval-kicker">Anonyme Evaluation</span>
+          <h3 class="eval-title">Wie hilfreich war diese Lerneinheit?</h3>
+        </div>
+        <span class="eval-scale-hint">1 = stimme gar nicht zu · 5 = stimme voll zu</span>
+      </div>
+    `;
+
+    const dimsWrap = document.createElement('div');
+    dimsWrap.className = 'eval-dims';
+
+    dims.forEach((d) => {
+      const row = document.createElement('div');
+      row.className = 'eval-dim-row';
+
+      const info = document.createElement('div');
+      info.className = 'eval-dim-info';
+      info.innerHTML = `<strong>${d.label}</strong><span>${d.desc}</span>`;
+
+      const scale = document.createElement('div');
+      scale.className = 'eval-likert';
+      const btns = [];
+      for (let v = 1; v <= 5; v += 1) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'eval-likert-btn';
+        b.textContent = String(v);
+        b.addEventListener('click', () => {
+          scores[d.key] = v;
+          btns.forEach((btnEl, idx) => btnEl.classList.toggle('is-selected', idx + 1 === v));
+          updateSubmitState();
+        });
+        btns.push(b);
+        scale.appendChild(b);
+      }
+
+      row.append(info, scale);
+      dimsWrap.appendChild(row);
+    });
+
+    const commentInput = document.createElement('textarea');
+    commentInput.className = 'eval-comment';
+    commentInput.rows = 2;
+    commentInput.maxLength = 400;
+    commentInput.placeholder = 'Optional: Was war besonders hilfreich – oder was sollte noch verbessert werden?';
+
+    const footer = document.createElement('div');
+    footer.className = 'eval-footer';
+
+    const note = document.createElement('span');
+    note.className = 'eval-privacy-note';
+    note.textContent = '100 % anonym · keine Speicherung persönlicher Daten';
+
+    const submitBtn = document.createElement('button');
+    submitBtn.type = 'button';
+    submitBtn.className = 'btn-primary';
+    submitBtn.textContent = 'Feedback absenden';
+    submitBtn.disabled = true;
+
+    const updateSubmitState = () => {
+      submitBtn.disabled = !(scores.clarity && scores.relevance && scores.pacing && scores.gain);
+    };
+
+    submitBtn.addEventListener('click', () => {
+      trackAnalytics({
+        type: 'eval',
+        lessonId: lesson.id,
+        ...scores,
+        comment: commentInput.value.trim()
+      });
+      doneMap[lesson.id] = true;
+      try { localStorage.setItem(storageKey, JSON.stringify(doneMap)); } catch { /* ignore */ }
+      card.innerHTML = `
+        <div class="eval-done">
+          <span class="eval-done-icon">✓</span>
+          <div>
+            <strong>Vielen Dank für deine Evaluation!</strong>
+            <p>Dein anonymes Feedback wurde gespeichert und hilft bei der Weiterentwicklung.</p>
+          </div>
+        </div>
+      `;
+    });
+
+    footer.append(note, submitBtn);
+    card.append(dimsWrap, commentInput, footer);
+    return card;
   }
 
   function awardActiveLesson() {

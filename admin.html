@@ -75,6 +75,9 @@
         <button type="button" class="admin-nav-btn" data-tab="h5p">
           H5P-Module
         </button>
+        <button type="button" class="admin-nav-btn" data-tab="analytics">
+          Analytics
+        </button>
         <button type="button" class="admin-nav-btn" data-tab="security">
           Sicherheit
         </button>
@@ -362,7 +365,68 @@
         <div id="h5p-modules-grid" class="h5p-modules-grid"></div>
       </section>
 
-      <!-- TAB 4: SECURITY -->
+      <!-- TAB 4: LEARNING ANALYTICS -->
+      <section id="tab-analytics" class="admin-panel" hidden>
+        <header class="admin-panel-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+          <div>
+            <h1 class="admin-title">Learning Analytics &amp; Evaluation</h1>
+            <p class="admin-subtitle">
+              100 % anonymisierte Lernauswertung, Didaktik-Berater, Abbruch-Funnel und Kirkpatrick-Evaluation.
+            </p>
+          </div>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+            <button type="button" id="an-export-csv-btn" class="sidebar-toggle">CSV exportieren</button>
+            <button type="button" id="an-refresh-btn" class="sidebar-toggle">Aktualisieren</button>
+            <button type="button" id="an-reset-btn" class="sidebar-toggle" style="color:#B91C1C;">Zurücksetzen</button>
+          </div>
+        </header>
+
+        <div id="an-insights" style="display:flex;flex-direction:column;gap:0.55rem;margin-bottom:1.15rem;"></div>
+        <div id="an-kpis" class="sec-status-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));"></div>
+
+        <div class="sec-two-col">
+          <div class="sec-card">
+            <div class="sec-card-head">
+              <h2 class="sec-card-title">Aktivität (letzte 14 Tage)</h2>
+              <span class="sec-pill is-info">Aufrufe &amp; Abschlüsse</span>
+            </div>
+            <div id="an-daily-chart"></div>
+          </div>
+
+          <div class="sec-card">
+            <div class="sec-card-head">
+              <h2 class="sec-card-title">Didaktisches Qualitätsprofil</h2>
+              <span class="sec-pill is-ok">Kirkpatrick Level 1</span>
+            </div>
+            <div id="an-eval-profile"></div>
+          </div>
+        </div>
+
+        <div class="sec-card" style="margin-bottom:1.25rem;">
+          <div class="sec-card-head">
+            <h2 class="sec-card-title">Lektions-Performance &amp; Abbruch-Funnel</h2>
+          </div>
+          <div id="an-lessons-table" style="overflow-x:auto;"></div>
+        </div>
+
+        <div class="sec-two-col">
+          <div class="sec-card">
+            <div class="sec-card-head">
+              <h2 class="sec-card-title">Stolpersteine (Übungen)</h2>
+            </div>
+            <div id="an-blocks-list"></div>
+          </div>
+
+          <div class="sec-card">
+            <div class="sec-card-head">
+              <h2 class="sec-card-title">Anonyme Rückmeldungen</h2>
+            </div>
+            <div id="an-comments-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: SECURITY -->
       <section id="tab-security" class="admin-panel" hidden>
         <header class="admin-panel-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
           <div>

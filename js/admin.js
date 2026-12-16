@@ -46,6 +46,7 @@
       subjects: document.getElementById('tab-subjects'),
       lessons: document.getElementById('tab-lessons'),
       h5p: document.getElementById('tab-h5p'),
+      analytics: document.getElementById('tab-analytics'),
       security: document.getElementById('tab-security')
     },
     saveStatus: document.getElementById('admin-save-status'),
@@ -113,7 +114,17 @@
     secPanicBtn: document.getElementById('sec-panic-btn'),
     secClearBansBtn: document.getElementById('sec-clear-bans-btn'),
     secClearAttemptsBtn: document.getElementById('sec-clear-attempts-btn'),
-    secClearLogsBtn: document.getElementById('sec-clear-logs-btn')
+    secClearLogsBtn: document.getElementById('sec-clear-logs-btn'),
+    anInsights: document.getElementById('an-insights'),
+    anKpis: document.getElementById('an-kpis'),
+    anDailyChart: document.getElementById('an-daily-chart'),
+    anEvalProfile: document.getElementById('an-eval-profile'),
+    anLessonsTable: document.getElementById('an-lessons-table'),
+    anBlocksList: document.getElementById('an-blocks-list'),
+    anCommentsList: document.getElementById('an-comments-list'),
+    anRefreshBtn: document.getElementById('an-refresh-btn'),
+    anExportCsvBtn: document.getElementById('an-export-csv-btn'),
+    anResetBtn: document.getElementById('an-reset-btn')
   };
 
   function showModal({ title, message, confirmLabel = 'Bestätigen', showCancel = true, danger = true, withPasswordInput = false }) {
@@ -293,6 +304,9 @@
       if (panel) panel.hidden = key !== tabName;
     });
 
+    if (tabName === 'analytics') {
+      renderAnalyticsTab();
+    }
     if (tabName === 'security') {
       renderSecurityTab();
     }
@@ -3874,6 +3888,283 @@
     });
   }
 
+  // --- Learning Analytics Tab ---
+
+  let lastAnalyticsData = null;
+
+  function formatDuration(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    if (s < 60) return `${s} Sek.`;
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${m} Min.${rem ? ` ${rem} Sek.` : ''}`;
+  }
+
+  function getLessonTitleById(id) {
+    const l = state.cms && state.cms.lessons && state.cms.lessons[id];
+    return (l && l.title) || id;
+  }
+
+  function buildDailySvgChart(daily) {
+    if (!daily || !daily.length) {
+      return '<p class="sec-empty">Noch keine täglichen Aktivitäten erfasst.</p>';
+    }
+    const w = 480;
+    const h = 155;
+    const padX = 24;
+    const padY = 18;
+    const maxVal = Math.max(1, ...daily.map((d) => Math.max(d.views || 0, d.completions || 0)));
+    const stepX = daily.length > 1 ? (w - padX * 2) / (daily.length - 1) : 0;
+
+    const pts = (key) =>
+      daily.map((d, i) => {
+        const x = padX + i * stepX;
+        const y = h - padY - ((Number(d[key]) || 0) / maxVal) * (h - padY * 2);
+        return [x, y];
+      });
+
+    const vPts = pts('views');
+    const cPts = pts('completions');
+    const toPath = (p) => p.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt[0].toFixed(1)},${pt[1].toFixed(1)}`).join(' ');
+    const areaPath = `${toPath(vPts)} L${vPts[vPts.length - 1][0].toFixed(1)},${h - padY} L${vPts[0][0].toFixed(1)},${h - padY} Z`;
+
+    return `
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
+        <defs>
+          <linearGradient id="anGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0.01"/>
+          </linearGradient>
+        </defs>
+        <path d="${areaPath}" fill="url(#anGrad)"/>
+        <path d="${toPath(vPts)}" fill="none" stroke="#1D4ED8" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="${toPath(cPts)}" fill="none" stroke="#16A34A" stroke-width="2.2" stroke-dasharray="4 3" stroke-linecap="round"/>
+        ${vPts.map((pt, i) => `<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="3" fill="#1D4ED8"><title>${daily[i].day}: ${daily[i].views} Aufrufe, ${daily[i].completions} Abschlüsse</title></circle>`).join('')}
+      </svg>
+      <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:#64748B;margin-top:0.35rem;">
+        <span>${escapeHtml(daily[0].day)}</span>
+        <span><span style="color:#1D4ED8;font-weight:700;">● Aufrufe</span> · <span style="color:#16A34A;font-weight:700;">● Abschlüsse</span></span>
+        <span>${escapeHtml(daily[daily.length - 1].day)}</span>
+      </div>
+    `;
+  }
+
+  async function renderAnalyticsTab() {
+    if (!dom.anKpis) return;
+    dom.anKpis.innerHTML = '<p class="sec-empty">Lade Learning Analytics …</p>';
+
+    try {
+      const res = await fetch('/api/analytics', { credentials: 'same-origin' });
+      if (!res.ok) {
+        dom.anKpis.innerHTML = '<p class="sec-empty">Analytics-API nur mit aktiver Cloudflare-Pages-API verfügbar.</p>';
+        return;
+      }
+      const data = await res.json();
+      lastAnalyticsData = data;
+
+      const lessons = data.lessons || [];
+      const blocks = data.blocks || [];
+      const daily = data.daily || [];
+      const evals = data.evaluations || [];
+
+      const totalViews = lessons.reduce((s, l) => s + Number(l.views || 0), 0);
+      const totalCompletions = lessons.reduce((s, l) => s + Number(l.completions || 0), 0);
+      const avgCompletionPct = totalViews > 0 ? Math.round((totalCompletions / totalViews) * 100) : 0;
+      const totalTime = lessons.reduce((s, l) => s + Number(l.total_time_sec || 0), 0);
+      const totalTimeSamples = lessons.reduce((s, l) => s + Number(l.time_samples || 0), 0);
+      const avgSec = totalTimeSamples > 0 ? Math.round(totalTime / totalTimeSamples) : 0;
+
+      const avgDim = (key) =>
+        evals.length ? evals.reduce((s, e) => s + Number(e[key] || 0), 0) / evals.length : 0;
+      const dClarity = avgDim('clarity');
+      const dRelevance = avgDim('relevance');
+      const dPacing = avgDim('pacing');
+      const dGain = avgDim('gain');
+      const qualityIdx = evals.length ? (dClarity + dRelevance + dPacing + dGain) / 4 : 0;
+
+      // Smart Didactic Insights
+      const insights = [];
+      if (evals.length > 0 && qualityIdx < 3.5) {
+        insights.push({ level: 'warn', text: `Der Gesamt-Qualitätsindex liegt bei ${qualityIdx.toFixed(1)} / 5,0 — prüfe die niedrigste Dimension im Qualitätsprofil.` });
+      }
+      if (evals.length > 0 && dClarity > 0 && dClarity < 3.5) {
+        insights.push({ level: 'warn', text: `Verständlichkeit liegt bei Ø ${dClarity.toFixed(1)} / 5,0 — kürzere Absätze oder Beispiele könnten helfen.` });
+      }
+      const hardBlocks = blocks.filter((b) => Number(b.attempts) >= 3 && Number(b.solves) / Number(b.attempts) < 0.55);
+      if (hardBlocks.length) {
+        insights.push({ level: 'warn', text: `${hardBlocks.length} Stolperstein-Übung(en) mit unter 55 % Erfolgsquote erkannt — Tipps oder Hilfestellungen prüfen.` });
+      }
+      if (!insights.length) {
+        insights.push({
+          level: 'ok',
+          text: totalViews > 0
+            ? 'Alle Kennzahlen im grünen Bereich — keine akuten Stolpersteine oder Qualitäts-Warnungen erkannt.'
+            : 'Noch keine Nutzungsdaten vorhanden — sobald Lernende Kapitel öffnen oder evaluieren, erscheinen hier automatische Didaktik-Hinweise.'
+        });
+      }
+
+      dom.anInsights.innerHTML = insights
+        .map(
+          (ins) => `
+          <div style="padding:0.7rem 1rem;border-radius:11px;font-size:0.86rem;font-weight:500;background:${ins.level === 'warn' ? '#FFFBEB' : '#F0FDF4'};border:1px solid ${ins.level === 'warn' ? '#FDE68A' : '#BBF7D0'};color:${ins.level === 'warn' ? '#92400E' : '#166534'};">
+            <strong>Didaktik-Berater:</strong> ${escapeHtml(ins.text)}
+          </div>`
+        )
+        .join('');
+
+      // 4 KPI Cards
+      dom.anKpis.innerHTML = [
+        { icon: '👁', label: 'Lektions-Aufrufe', val: String(totalViews), sub: `${totalCompletions} Abschlüsse` },
+        { icon: '✓', label: 'Abschlussquote', val: `${avgCompletionPct} %`, sub: 'über alle Kapitel' },
+        { icon: '★', label: 'Qualitäts-Index', val: evals.length ? `${qualityIdx.toFixed(1)} / 5` : '—', sub: `${evals.length} Evaluation(en)` },
+        { icon: '⏱', label: 'Ø Verweildauer', val: avgSec ? formatDuration(avgSec) : '—', sub: 'aktive Lesezeit' }
+      ]
+        .map(
+          (k) => `
+          <div class="sec-stat-card">
+            <div class="sec-stat-icon">${k.icon}</div>
+            <div class="sec-stat-body">
+              <div class="sec-stat-label" style="font-size:0.78rem;color:#64748B;">${escapeHtml(k.label)}</div>
+              <div style="font-size:1.3rem;font-weight:800;color:#0F172A;line-height:1.25;">${escapeHtml(k.val)}</div>
+              <div class="sec-stat-detail">${escapeHtml(k.sub)}</div>
+            </div>
+          </div>`
+        )
+        .join('');
+
+      // Daily Chart
+      dom.anDailyChart.innerHTML = buildDailySvgChart(daily);
+
+      // 4-Dimension Kirkpatrick Profile
+      if (!evals.length) {
+        dom.anEvalProfile.innerHTML = '<p class="sec-empty">Noch keine Evaluationen abgegeben.</p>';
+      } else {
+        const dims = [
+          { label: 'Verständlichkeit & Struktur', val: dClarity },
+          { label: 'Praxisrelevanz (Transfer)', val: dRelevance },
+          { label: 'Anspruch & Tempo', val: dPacing },
+          { label: 'Lernzuwachs', val: dGain }
+        ];
+        dom.anEvalProfile.innerHTML = dims
+          .map((d) => {
+            const pct = Math.round((d.val / 5) * 100);
+            const color = d.val >= 4 ? '#16A34A' : d.val >= 3.2 ? '#1D4ED8' : '#D97706';
+            return `
+              <div style="margin-bottom:0.75rem;">
+                <div style="display:flex;justify-content:space-between;font-size:0.83rem;margin-bottom:0.25rem;">
+                  <strong style="color:#0F172A;">${escapeHtml(d.label)}</strong>
+                  <span style="font-weight:700;color:${color};">${d.val.toFixed(1)} / 5,0</span>
+                </div>
+                <div style="height:8px;background:#F1F5F9;border-radius:999px;overflow:hidden;">
+                  <div style="width:${pct}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              </div>`;
+          })
+          .join('');
+      }
+
+      // Lesson Performance & Funnel Table
+      if (!lessons.length) {
+        dom.anLessonsTable.innerHTML = '<p class="sec-empty">Noch keine Lektions-Daten erfasst.</p>';
+      } else {
+        const evalByLesson = {};
+        evals.forEach((e) => {
+          if (!evalByLesson[e.lesson_id]) evalByLesson[e.lesson_id] = [];
+          evalByLesson[e.lesson_id].push((e.clarity + e.relevance + e.pacing + e.gain) / 4);
+        });
+        dom.anLessonsTable.innerHTML = `
+          <table class="sec-table">
+            <thead>
+              <tr>
+                <th>Lerneinheit</th>
+                <th>Aufrufe</th>
+                <th>Abschlüsse</th>
+                <th>Quote</th>
+                <th>Ø Lesezeit</th>
+                <th>Ø Scroll</th>
+                <th>Qualität</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${lessons
+                .map((l) => {
+                  const pct = l.views > 0 ? Math.min(100, Math.round((l.completions / l.views) * 100)) : 0;
+                  const lSec = l.time_samples > 0 ? Math.round(l.total_time_sec / l.time_samples) : 0;
+                  const lScroll = l.scroll_samples > 0 ? Math.round(l.total_scroll_pct / l.scroll_samples) : 0;
+                  const evList = evalByLesson[l.lesson_id] || [];
+                  const qAvg = evList.length ? (evList.reduce((a, b) => a + b, 0) / evList.length).toFixed(1) : '—';
+                  return `
+                    <tr>
+                      <td><strong>${escapeHtml(getLessonTitleById(l.lesson_id))}</strong></td>
+                      <td>${l.views}</td>
+                      <td>${l.completions}</td>
+                      <td><span class="sec-pill ${pct >= 70 ? 'is-ok' : pct >= 40 ? 'is-info' : 'is-warn'}">${pct} %</span></td>
+                      <td>${lSec ? formatDuration(lSec) : '—'}</td>
+                      <td>${lScroll ? `${lScroll} %` : '—'}</td>
+                      <td><strong>${qAvg}</strong></td>
+                    </tr>`;
+                })
+                .join('')}
+            </tbody>
+          </table>`;
+      }
+
+      // Stumbling Blocks
+      if (!blocks.length) {
+        dom.anBlocksList.innerHTML = '<p class="sec-empty">Noch keine Übungs-Versuche protokolliert.</p>';
+      } else {
+        dom.anBlocksList.innerHTML = blocks
+          .slice(0, 10)
+          .map((b) => {
+            const rate = b.attempts > 0 ? Math.round((b.solves / b.attempts) * 100) : 0;
+            return `
+              <div class="sec-list-row">
+                <div>
+                  <strong style="font-size:0.86rem;color:#0F172A;">${escapeHtml(getLessonTitleById(b.lesson_id))}</strong>
+                  <div style="font-size:0.76rem;color:#64748B;">${escapeHtml(b.block_key)} · ${b.attempts} Versuche</div>
+                </div>
+                <span class="sec-pill ${rate >= 70 ? 'is-ok' : rate >= 45 ? 'is-warn' : 'is-danger'}">${rate} % gelöst</span>
+              </div>`;
+          })
+          .join('');
+      }
+
+      // Anonymous Comments
+      const withComments = evals.filter((e) => e.comment && e.comment.trim());
+      if (!withComments.length) {
+        dom.anCommentsList.innerHTML = '<p class="sec-empty">Noch keine Freitext-Rückmeldungen vorhanden.</p>';
+      } else {
+        dom.anCommentsList.innerHTML = '';
+        withComments.slice(0, 15).forEach((ev) => {
+          const row = document.createElement('div');
+          row.className = 'sec-list-row';
+          const avg = ((ev.clarity + ev.relevance + ev.pacing + ev.gain) / 4).toFixed(1);
+          row.innerHTML = `
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:0.78rem;color:#64748B;margin-bottom:0.2rem;">
+                <strong style="color:#0F172A;">${escapeHtml(getLessonTitleById(ev.lesson_id))}</strong> · Ø ${avg}/5
+              </div>
+              <div style="font-size:0.85rem;color:#1E293B;line-height:1.45;">„${escapeHtml(ev.comment)}“</div>
+            </div>
+          `;
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'sidebar-toggle';
+          del.textContent = '×';
+          del.title = 'Kommentar löschen';
+          del.addEventListener('click', async () => {
+            await fetch(`/api/analytics?evalId=${ev.id}`, { method: 'DELETE', credentials: 'same-origin' });
+            renderAnalyticsTab();
+          });
+          row.appendChild(del);
+          dom.anCommentsList.appendChild(row);
+        });
+      }
+    } catch {
+      dom.anKpis.innerHTML = '<p class="sec-empty">Analytics-API lokal nicht erreichbar.</p>';
+    }
+  }
+
   // --- Security Tab ---
 
   async function renderSecurityTab() {
@@ -4190,6 +4481,40 @@
         saveCms('Alle H5P-Module aktiviert');
         renderH5PModules();
         if (state.selectedLessonId) renderEditorLevel();
+      });
+    }
+
+    if (dom.anRefreshBtn) {
+      dom.anRefreshBtn.addEventListener('click', () => renderAnalyticsTab());
+    }
+    if (dom.anExportCsvBtn) {
+      dom.anExportCsvBtn.addEventListener('click', () => {
+        if (!lastAnalyticsData || !Array.isArray(lastAnalyticsData.lessons)) return;
+        const rows = [['Lektion', 'Aufrufe', 'Abschluesse', 'Avg_Lesezeit_Sek', 'Avg_Scroll_Pct']];
+        lastAnalyticsData.lessons.forEach((l) => {
+          const lSec = l.time_samples > 0 ? Math.round(l.total_time_sec / l.time_samples) : 0;
+          const lScroll = l.scroll_samples > 0 ? Math.round(l.total_scroll_pct / l.scroll_samples) : 0;
+          rows.push([`"${getLessonTitleById(l.lesson_id).replace(/"/g, '""')}"`, l.views, l.completions, lSec, lScroll]);
+        });
+        const csv = rows.map((r) => r.join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `campus-analytics-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+      });
+    }
+    if (dom.anResetBtn) {
+      dom.anResetBtn.addEventListener('click', async () => {
+        const ok = await showModal({
+          title: 'Alle Analytics-Daten löschen?',
+          message: 'Alle gesammelten Aufrufe, Abschlüsse, Verweildauern und Evaluationen werden unwiderruflich zurückgesetzt.',
+          confirmLabel: 'Zurücksetzen',
+          danger: true
+        });
+        if (!ok) return;
+        await fetch('/api/analytics', { method: 'DELETE', credentials: 'same-origin' });
+        renderAnalyticsTab();
       });
     }
 

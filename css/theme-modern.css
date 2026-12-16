@@ -2549,3 +2549,179 @@ h1, h2, h3, h4,
   }
 }
 
+/* ==========================================================================
+   Didactic Evaluation Card (Kirkpatrick Level 1 & Cognitive Load)
+   ========================================================================== */
+.eval-card {
+  margin-top: 2.5rem;
+  padding: 1.5rem 1.65rem;
+  background: linear-gradient(180deg, #F8FAFF 0%, #FFFFFF 100%);
+  border: 1px solid #DCE3EC;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.eval-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.9rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.eval-kicker {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #1D4ED8;
+  margin-bottom: 0.2rem;
+}
+
+.eval-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.eval-scale-hint {
+  font-size: 0.76rem;
+  color: #64748B;
+}
+
+.eval-dims {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.eval-dim-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 0.85rem;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 11px;
+}
+
+.eval-dim-info {
+  flex: 1 1 240px;
+}
+
+.eval-dim-info strong {
+  display: block;
+  font-size: 0.86rem;
+  color: #0F172A;
+  margin-bottom: 0.1rem;
+}
+
+.eval-dim-info span {
+  display: block;
+  font-size: 0.78rem;
+  color: #64748B;
+}
+
+.eval-likert {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.eval-likert-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1.5px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #334155;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.eval-likert-btn:hover {
+  border-color: #1D4ED8;
+  color: #1D4ED8;
+  background: #EFF6FF;
+}
+
+.eval-likert-btn.is-selected {
+  background: #1D4ED8;
+  border-color: #1D4ED8;
+  color: #FFFFFF;
+  box-shadow: 0 3px 10px rgba(29, 78, 216, 0.25);
+}
+
+.eval-comment {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.65rem 0.85rem;
+  border: 1.5px solid #DCE3EC;
+  border-radius: 11px;
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  color: #0F172A;
+  background: #FFFFFF;
+  resize: vertical;
+  margin-bottom: 0.9rem;
+}
+
+.eval-comment:focus {
+  outline: none;
+  border-color: #1D4ED8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+}
+
+.eval-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.eval-privacy-note {
+  font-size: 0.76rem;
+  color: #64748B;
+}
+
+.eval-done {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.eval-done-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: #DCFCE7;
+  color: #15803D;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.eval-done strong {
+  display: block;
+  font-size: 0.94rem;
+  color: #0F172A;
+}
+
+.eval-done p {
+  margin: 0.15rem 0 0;
+  font-size: 0.83rem;
+  color: #64748B;
+}
+
