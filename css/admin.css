@@ -2337,3 +2337,152 @@
 .wp-block:focus-within .block-type-label {
   color: #1D4ED8 !important;
 }
+
+/* ==========================================================================
+   WordPress Gutenberg Upgrades: Inline Inserter, Gear Popover & Slash Menu
+   ========================================================================== */
+.wp-inline-inserter {
+  position: relative;
+  height: 14px;
+  margin: -5px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  z-index: 4;
+}
+
+.wp-inline-inserter:hover,
+.wp-inline-inserter:focus-within {
+  opacity: 1;
+}
+
+.wp-inline-inserter::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #93C5FD 20%, #1D4ED8 50%, #93C5FD 80%, transparent 100%);
+  border-radius: 999px;
+}
+
+.wp-inline-plus-btn {
+  position: relative;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: none;
+  background: #1D4ED8;
+  color: #FFFFFF;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.35);
+  transition: transform 0.12s ease;
+}
+
+.wp-inline-plus-btn:hover {
+  transform: scale(1.12);
+}
+
+/* Compact Gear Settings Popover per Block */
+.wp-gear-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.wp-gear-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 255px;
+  padding: 0.85rem;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 13px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.wp-gear-popover[hidden] {
+  display: none !important;
+}
+
+.wp-gear-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.wp-gear-actions {
+  display: flex;
+  gap: 0.4rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid #F1F5F9;
+}
+
+/* Slash Command Menu (/) */
+.wp-slash-menu {
+  position: fixed;
+  width: 300px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 0.4rem;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 13px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+  z-index: 200;
+}
+
+.wp-slash-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.48rem 0.65rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 0.84rem;
+  color: #0F172A;
+}
+
+.wp-slash-item:hover,
+.wp-slash-item.is-active {
+  background: #EFF6FF;
+  color: #1D4ED8;
+}
+
+.wp-slash-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #64748B;
+  flex-shrink: 0;
+}
+
+.wp-slash-item.is-active .wp-slash-tag {
+  background: #DBEAFE;
+  color: #1D4ED8;
+}

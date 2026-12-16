@@ -267,6 +267,17 @@
     return cms;
   }
 
+  let pendingInsertIndex = null;
+
+  function insertOrPushBlock(blocks, newBlock) {
+    if (typeof pendingInsertIndex === 'number' && pendingInsertIndex >= 0 && pendingInsertIndex <= blocks.length) {
+      blocks.splice(pendingInsertIndex, 0, newBlock);
+      pendingInsertIndex = null;
+    } else {
+      blocks.push(newBlock);
+    }
+  }
+
   let autosaveTimer = null;
 
   function scheduleAutoSave() {
@@ -977,7 +988,7 @@
 
       // Curated Notion-style subtle background tint dots
       const tintBar = document.createElement('div');
-      tintBar.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin-right:4px;padding-right:6px;border-right:1px solid #E2E8F0;';
+      tintBar.style.cssText = 'display:inline-flex;align-items:center;gap:5px;';
       const tints = [
         { id: '', label: 'Standard', hex: '#FFFFFF', border: '#CBD5E1' },
         { id: 'blue', label: 'Blau', hex: '#DBEAFE', border: '#60A5FA' },
@@ -1002,9 +1013,8 @@
         });
         tintBar.appendChild(dot);
       });
-      controls.appendChild(tintBar);
 
-      // Universal size & alignment controls for every block (like Paragraph)
+      // Universal size & alignment controls for every block (placed inside Gear popover)
       const blkSizeSel = document.createElement('select');
       blkSizeSel.title = 'Textgröße';
       blkSizeSel.style.cssText = 'height:24px;padding:0 4px;font-size:0.72rem;border:1px solid #DCE3EC;border-radius:5px;background:#FFFFFF;color:#334155;';
@@ -1033,8 +1043,6 @@
         renderBlocks(blocks);
         scheduleAutoSave();
       });
-
-      controls.append(blkSizeSel, blkAlignSel, gateBtn);
 
       const upBtn = document.createElement('button');
       upBtn.type = 'button';
@@ -1091,7 +1099,63 @@
         }
       });
 
-      controls.append(symBtn, upBtn, downBtn, dupBtn, delBtn);
+      // Compact Gear Settings Popover (keeps block toolbar ultra-clean like WordPress Gutenberg)
+      const gearWrap = document.createElement('div');
+      gearWrap.className = 'wp-gear-wrap';
+
+      const gearBtn = document.createElement('button');
+      gearBtn.type = 'button';
+      gearBtn.className = 'block-ctrl-btn';
+      gearBtn.textContent = '⚙';
+      gearBtn.title = 'Block-Einstellungen (Farbe, Größe, Sperren, Duplizieren)';
+
+      const gearPop = document.createElement('div');
+      gearPop.className = 'wp-gear-popover';
+      gearPop.hidden = true;
+
+      const rowBg = document.createElement('div');
+      rowBg.className = 'wp-gear-row';
+      rowBg.append(document.createTextNode('Hintergrund'), tintBar);
+
+      const rowSize = document.createElement('div');
+      rowSize.className = 'wp-gear-row';
+      rowSize.append(document.createTextNode('Textgröße'), blkSizeSel);
+
+      const rowAlign = document.createElement('div');
+      rowAlign.className = 'wp-gear-row';
+      rowAlign.append(document.createTextNode('Ausrichtung'), blkAlignSel);
+
+      const rowGate = document.createElement('div');
+      rowGate.className = 'wp-gear-row';
+      rowGate.append(document.createTextNode('Nächsten Block sperren'), gateBtn);
+
+      const rowActs = document.createElement('div');
+      rowActs.className = 'wp-gear-actions';
+      rowActs.append(symBtn, dupBtn);
+
+      gearPop.append(rowBg, rowSize, rowAlign, rowGate, rowActs);
+      gearWrap.append(gearBtn, gearPop);
+
+      gearBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = gearPop.hidden;
+        dom.blocksContainer.querySelectorAll('.wp-gear-popover').forEach((p) => (p.hidden = true));
+        gearPop.hidden = !willOpen;
+      });
+      gearPop.addEventListener('click', (e) => e.stopPropagation());
+
+      delBtn.textContent = '×';
+      delBtn.title = 'Block entfernen';
+
+      if (block.gateNext) {
+        const lockPill = document.createElement('span');
+        lockPill.className = 'sec-pill is-warn';
+        lockPill.style.fontSize = '0.68rem';
+        lockPill.textContent = '🔒 Sperrt';
+        controls.appendChild(lockPill);
+      }
+
+      controls.append(upBtn, downBtn, gearWrap, delBtn);
       header.appendChild(controls);
       card.appendChild(header);
 
@@ -2301,6 +2365,27 @@
       }
 
       dom.blocksContainer.appendChild(card);
+
+      // Inline '+' inserter line between blocks (WordPress Gutenberg style)
+      const inlineLine = document.createElement('div');
+      inlineLine.className = 'wp-inline-inserter';
+      const plusBtn = document.createElement('button');
+      plusBtn.type = 'button';
+      plusBtn.className = 'wp-inline-plus-btn';
+      plusBtn.textContent = '+';
+      plusBtn.title = 'Block genau hier einfügen';
+      plusBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pendingInsertIndex = index + 1;
+        dom.inserterPopover.hidden = false;
+        dom.inserterToggle.setAttribute('aria-expanded', 'true');
+        dom.inserterSearch.value = '';
+        dom.inserterSearch.dispatchEvent(new Event('input'));
+        dom.inserterPopover.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        dom.inserterSearch.focus();
+      });
+      inlineLine.appendChild(plusBtn);
+      dom.blocksContainer.appendChild(inlineLine);
     });
   }
 
@@ -5120,7 +5205,7 @@
               const lesson = state.cms.lessons[state.selectedLessonId];
               if (!lesson) return;
               const blocks = lesson.levels[state.activeLevel].blocks;
-              blocks.push({
+              insertOrPushBlock(blocks, {
                 type: 'h5p',
                 moduleId: mod.id,
                 title: mod.name,
@@ -5150,6 +5235,7 @@
     };
 
     dom.inserterToggle.addEventListener('click', () => {
+      pendingInsertIndex = null;
       const open = dom.inserterPopover.hidden;
       dom.inserterPopover.hidden = !open;
       dom.inserterToggle.setAttribute('aria-expanded', String(open));
@@ -5264,6 +5350,14 @@
             title: '',
             data: getDefaultModuleData(modId)
           });
+        }
+
+        // If triggered from inline '+' between blocks, move the newly pushed block to pendingInsertIndex
+        if (typeof pendingInsertIndex === 'number' && blocks.length > 1) {
+          const created = blocks.pop();
+          const targetIdx = Math.max(0, Math.min(blocks.length, pendingInsertIndex));
+          blocks.splice(targetIdx, 0, created);
+          pendingInsertIndex = null;
         }
 
         dom.inserterPopover.hidden = true;
@@ -5542,6 +5636,155 @@
     renderSubjects();
     renderLessonPicker();
     renderH5PModules();
+
+    // Close gear popovers on outside click
+    document.addEventListener('click', () => {
+      if (dom.blocksContainer) {
+        dom.blocksContainer.querySelectorAll('.wp-gear-popover').forEach((p) => (p.hidden = true));
+      }
+    });
+
+    // Ctrl+S / Cmd+S to publish current lesson immediately
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        if (state.selectedLessonId && dom.panels.lessons && !dom.panels.lessons.hidden) {
+          e.preventDefault();
+          saveCurrentLesson(false);
+        }
+      }
+    });
+
+    // Slash commands ('/') inside blocks for ALL standard blocks & enabled H5P modules
+    (() => {
+      const menu = document.createElement('div');
+      menu.className = 'wp-slash-menu';
+      menu.hidden = true;
+      document.body.appendChild(menu);
+
+      let slashItems = [];
+      let activeIdx = 0;
+      let targetBlockIndex = null;
+
+      const closeSlash = () => {
+        menu.hidden = true;
+        slashItems = [];
+        targetBlockIndex = null;
+      };
+
+      const collectCommands = (q) => {
+        const out = [];
+        document.querySelectorAll('#wp-inserter-grid [data-add-block]').forEach((btn) => {
+          const type = btn.dataset.addBlock;
+          const label = (btn.querySelector('span')?.textContent || type).trim();
+          const hay = `${label} ${btn.dataset.label || ''} ${type}`.toLowerCase();
+          if (!q || hay.includes(q)) {
+            out.push({ kind: 'block', type, label, tag: 'Block', triggerBtn: btn });
+          }
+        });
+        const enabledIds = (state.cms && state.cms.enabledH5PModules) || [];
+        H5P_CATALOG.forEach((mod) => {
+          if (!enabledIds.includes(mod.id)) return;
+          const hay = `${mod.name} ${mod.desc} ${mod.category} ${mod.id}`.toLowerCase();
+          if (!q || hay.includes(q)) {
+            out.push({ kind: 'h5p', mod, label: mod.name, tag: 'H5P' });
+          }
+        });
+        return out.slice(0, 12);
+      };
+
+      const applySlashItem = (item) => {
+        const lesson = state.cms && state.cms.lessons[state.selectedLessonId];
+        if (!lesson || targetBlockIndex === null) return;
+        const blocks = lesson.levels[state.activeLevel].blocks;
+        const replaceIdx = targetBlockIndex;
+        closeSlash();
+
+        if (item.kind === 'h5p') {
+          blocks.splice(replaceIdx, 1, {
+            type: 'h5p',
+            moduleId: item.mod.id,
+            title: item.mod.name,
+            data: getDefaultModuleData(item.mod.id)
+          });
+          renderBlocks(blocks);
+          scheduleAutoSave();
+          return;
+        }
+
+        // Reuse existing [data-add-block] button to create exact default block, then replace slash paragraph
+        pendingInsertIndex = replaceIdx;
+        item.triggerBtn.click();
+        // Remove the empty slash paragraph right after the inserted block
+        if (blocks[replaceIdx + 1] && blocks[replaceIdx + 1].type === 'paragraph') {
+          blocks.splice(replaceIdx + 1, 1);
+          renderBlocks(blocks);
+          scheduleAutoSave();
+        }
+      };
+
+      const renderSlashMenu = (anchorEl) => {
+        if (!slashItems.length) {
+          closeSlash();
+          return;
+        }
+        menu.innerHTML = '';
+        slashItems.forEach((it, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `wp-slash-item${idx === activeIdx ? ' is-active' : ''}`;
+          btn.innerHTML = `<span>${escapeHtml(it.label)}</span><span class="wp-slash-tag">${escapeHtml(it.tag)}</span>`;
+          btn.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            applySlashItem(it);
+          });
+          menu.appendChild(btn);
+        });
+        const r = anchorEl.getBoundingClientRect();
+        menu.style.left = `${Math.min(window.innerWidth - 316, Math.max(12, r.left))}px`;
+        menu.style.top = `${Math.min(window.innerHeight - 300, r.bottom + 6)}px`;
+        menu.hidden = false;
+      };
+
+      dom.blocksContainer.addEventListener('input', (e) => {
+        const el = e.target;
+        const card = el && el.closest ? el.closest('.wp-block') : null;
+        if (!card) return;
+        const rawText = (el.isContentEditable ? el.textContent : el.value) || '';
+        const trimmed = rawText.trim();
+        if (trimmed.startsWith('/') && trimmed.length <= 32 && !trimmed.includes('\n')) {
+          const q = trimmed.slice(1).toLowerCase();
+          targetBlockIndex = Number(card.dataset.blockIndex);
+          slashItems = collectCommands(q);
+          activeIdx = 0;
+          renderSlashMenu(el);
+        } else if (!menu.hidden) {
+          closeSlash();
+        }
+      });
+
+      dom.blocksContainer.addEventListener('keydown', (e) => {
+        if (menu.hidden) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          activeIdx = (activeIdx + 1) % slashItems.length;
+          renderSlashMenu(e.target);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          activeIdx = (activeIdx - 1 + slashItems.length) % slashItems.length;
+          renderSlashMenu(e.target);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (slashItems[activeIdx]) applySlashItem(slashItems[activeIdx]);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeSlash();
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!menu.hidden && !menu.contains(e.target)) closeSlash();
+      });
+    })();
 
     // Restore active admin tab, lesson, level, block or analytics filter from URL hash on reload
     const hash = window.location.hash || '';
