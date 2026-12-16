@@ -2729,3 +2729,29 @@
 .wp-insp-swatch-grid {
   grid-template-columns: repeat(2, 1fr) !important;
 }
+
+/* Keep Lerneinheiten / Blöcke mode tabs compact & cleanly aligned */
+.picker-mode-tabs {
+  gap: 3px !important;
+  padding: 3px !important;
+}
+
+.picker-mode-tab {
+  min-width: 0 !important;
+  padding: 0.36rem 0.35rem !important;
+  gap: 0.25rem !important;
+  font-size: 0.72rem !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  outline: none !important;
+}
+
+.picker-mode-tab:focus-visible {
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.28) !important;
+}
+
+.picker-mode-tab span {
+  font-size: 0.66rem !important;
+  padding: 0.06rem 0.32rem !important;
+  flex-shrink: 0 !important;
+}
