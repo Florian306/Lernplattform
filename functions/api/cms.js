@@ -204,6 +204,15 @@ async function writeRelationalCms(db, body, now) {
         .bind('enabled_h5p_modules', JSON.stringify(body.enabledH5PModules), now)
     );
   }
+  if (Array.isArray(body.glossary)) {
+    stmts.push(
+      db
+        .prepare(
+          'INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
+        )
+        .bind('glossary', JSON.stringify(body.glossary), now)
+    );
+  }
 
   await db.batch(stmts);
 }
@@ -288,6 +297,7 @@ async function readRelationalCms(db) {
   });
 
   let enabledH5PModules = null;
+  let glossary = [];
   let updatedAt = subjectRows[0]?.updated_at || null;
   (setRes.results || []).forEach((row) => {
     if (row.key === 'enabled_h5p_modules') {
@@ -295,6 +305,11 @@ async function readRelationalCms(db) {
         enabledH5PModules = JSON.parse(row.value);
       } catch (_) { /* ignore */ }
       if (row.updated_at) updatedAt = row.updated_at;
+    } else if (row.key === 'glossary') {
+      try {
+        const g = JSON.parse(row.value);
+        if (Array.isArray(g)) glossary = g;
+      } catch (_) { /* ignore */ }
     }
   });
 
@@ -302,6 +317,7 @@ async function readRelationalCms(db) {
     data: {
       subjects,
       lessons,
+      glossary,
       ...(Array.isArray(enabledH5PModules) ? { enabledH5PModules } : {})
     },
     updatedAt

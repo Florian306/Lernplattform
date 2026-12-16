@@ -1484,6 +1484,7 @@
 
     wrapper.classList.add('lesson-blocks-wrapper');
     dom.lessonBody.appendChild(wrapper);
+    applyGlossaryTooltips(wrapper);
     updateBlockGates();
     if (state.activeLesson && !window.location.search.includes('preview=1')) {
       if (analyticsSession.lessonId !== state.activeLesson.id) {
@@ -1495,6 +1496,76 @@
       }
       dom.lessonBody.appendChild(renderEvaluationCard(state.activeLesson));
     }
+  }
+
+  function applyGlossaryTooltips(root) {
+    const list = (state.curriculum && Array.isArray(state.curriculum.glossary)) ? state.curriculum.glossary : [];
+    const valid = list
+      .filter((g) => g && g.term && g.term.trim().length >= 2 && g.definition)
+      .sort((a, b) => b.term.length - a.term.length);
+    if (!valid.length) return;
+
+    const escapedTerms = valid.map((g) => g.term.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const regex = new RegExp(`(?<![\\p{L}\\p{N}])(${escapedTerms.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+    const lookup = new Map();
+    valid.forEach((g) => lookup.set(g.term.trim().toLowerCase(), g));
+
+    const skipTags = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'INPUT', 'TEXTAREA', 'BUTTON', 'A', 'SVG', 'SELECT']);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        let p = node.parentElement;
+        while (p && p !== root) {
+          if (skipTags.has(p.tagName) || p.classList.contains('glossary-term') || p.classList.contains('katex')) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          p = p.parentElement;
+        }
+        return regex.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+
+    const nodes = [];
+    let cur;
+    while ((cur = walker.nextNode())) nodes.push(cur);
+
+    nodes.forEach((textNode) => {
+      const text = textNode.nodeValue;
+      regex.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      let lastIdx = 0;
+      let m;
+      while ((m = regex.exec(text)) !== null) {
+        if (m.index > lastIdx) {
+          frag.appendChild(document.createTextNode(text.slice(lastIdx, m.index)));
+        }
+        const matched = m[0];
+        const entry = lookup.get(matched.toLowerCase());
+        if (entry) {
+          const span = document.createElement('span');
+          span.className = 'glossary-term';
+          span.tabIndex = 0;
+          span.textContent = matched;
+          const tip = document.createElement('span');
+          tip.className = 'glossary-tooltip';
+          tip.setAttribute('role', 'tooltip');
+          const strong = document.createElement('strong');
+          strong.textContent = entry.term;
+          const body = document.createElement('span');
+          body.textContent = entry.definition;
+          tip.append(strong, body);
+          span.appendChild(tip);
+          frag.appendChild(span);
+        } else {
+          frag.appendChild(document.createTextNode(matched));
+        }
+        lastIdx = m.index + matched.length;
+      }
+      if (lastIdx < text.length) {
+        frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+      }
+      textNode.replaceWith(frag);
+    });
   }
 
   function renderEvaluationCard(lesson) {

@@ -46,6 +46,7 @@
       subjects: document.getElementById('tab-subjects'),
       lessons: document.getElementById('tab-lessons'),
       h5p: document.getElementById('tab-h5p'),
+      glossary: document.getElementById('tab-glossary'),
       analytics: document.getElementById('tab-analytics'),
       security: document.getElementById('tab-security')
     },
@@ -127,7 +128,19 @@
     anCommentsList: document.getElementById('an-comments-list'),
     anRefreshBtn: document.getElementById('an-refresh-btn'),
     anExportCsvBtn: document.getElementById('an-export-csv-btn'),
-    anResetBtn: document.getElementById('an-reset-btn')
+    anResetBtn: document.getElementById('an-reset-btn'),
+    lessonHistoryBtn: document.getElementById('lesson-history-btn'),
+    lessonHistoryPanel: document.getElementById('lesson-history-panel'),
+    lessonHistoryClose: document.getElementById('lesson-history-close'),
+    lessonHistoryList: document.getElementById('lesson-history-list'),
+    glossaryForm: document.getElementById('glossary-form'),
+    glossaryTermInput: document.getElementById('glossary-term-input'),
+    glossaryCatInput: document.getElementById('glossary-cat-input'),
+    glossaryDefInput: document.getElementById('glossary-def-input'),
+    glossaryAzPills: document.getElementById('glossary-az-pills'),
+    glossarySearchInput: document.getElementById('glossary-search-input'),
+    glossaryList: document.getElementById('glossary-list'),
+    glossaryCountBadge: document.getElementById('glossary-count-badge')
   };
 
   function showModal({ title, message, confirmLabel = 'Bestätigen', showCancel = true, danger = true, withPasswordInput = false }) {
@@ -286,11 +299,23 @@
     }
   }
 
-  function saveCms(message) {
+  function saveCms(message, options) {
     try {
       localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(state.cms));
       dom.saveStatus.textContent = message || 'Gespeichert';
-      if (dom.autosaveBadge) dom.autosaveBadge.textContent = 'Automatisch gespeichert';
+      if (options && options.localOnly) {
+        if (dom.autosaveBadge) {
+          dom.autosaveBadge.textContent = '● Ungespeicherte Änderungen';
+          dom.autosaveBadge.style.color = '#B45309';
+          dom.autosaveBadge.style.fontWeight = '700';
+        }
+        return;
+      }
+      if (dom.autosaveBadge) {
+        dom.autosaveBadge.textContent = 'Veröffentlicht (D1)';
+        dom.autosaveBadge.style.color = '';
+        dom.autosaveBadge.style.fontWeight = '';
+      }
       syncCmsToD1();
     } catch {
       dom.saveStatus.textContent = 'Speichern fehlgeschlagen';
@@ -318,6 +343,9 @@
       renderSecurityTab();
     } else if (tabName === 'h5p') {
       if (window.location.hash !== '#h5p') history.replaceState(null, '', '#h5p');
+    } else if (tabName === 'glossary') {
+      if (window.location.hash !== '#glossar') history.replaceState(null, '', '#glossar');
+      renderGlossaryTab();
     } else if (tabName === 'subjects') {
       if (window.location.hash !== '#faecher') history.replaceState(null, '', '#faecher');
     }
@@ -3697,7 +3725,7 @@
     return wrap;
   }
 
-  function saveCurrentLesson() {
+  function saveCurrentLesson(silent) {
     const lessonId = state.selectedLessonId;
     if (!lessonId) return;
 
@@ -3733,6 +3761,21 @@
 
     const wasDraft = Boolean(currentMeta && currentMeta.chapter.status === 'draft');
     if (currentMeta) currentMeta.chapter.status = 'published';
+
+    if (silent) {
+      saveCms('Lokal zwischengespeichert', { localOnly: true });
+      return;
+    }
+
+    // Save snapshot in D1 before publishing live
+    try {
+      fetch('/api/snapshots', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lessonId, lesson })
+      }).catch(() => {});
+    } catch { /* ignore */ }
 
     saveCms(`"${newTitle}" veröffentlicht`);
     updateLessonStatusUI();
@@ -3897,6 +3940,152 @@
       card.append(topWrap, footer);
       dom.h5pGrid.appendChild(card);
     });
+  }
+
+  // --- Glossary Tab ---
+
+  let activeGlossaryLetter = 'Alle';
+
+  function renderGlossaryTab() {
+    if (!dom.glossaryList) return;
+    if (!Array.isArray(state.cms.glossary)) state.cms.glossary = [];
+
+    const all = [...state.cms.glossary].sort((a, b) =>
+      String(a.term || '').localeCompare(String(b.term || ''), 'de', { sensitivity: 'base' })
+    );
+
+    if (dom.glossaryCountBadge) {
+      dom.glossaryCountBadge.textContent = `${all.length} ${all.length === 1 ? 'Begriff' : 'Begriffe'}`;
+    }
+
+    if (dom.glossaryAzPills) {
+      const letters = ['Alle', ...new Set(all.map((g) => (g.term || '#').trim().charAt(0).toUpperCase()))];
+      if (!letters.includes(activeGlossaryLetter)) activeGlossaryLetter = 'Alle';
+      dom.glossaryAzPills.innerHTML = '';
+      letters.forEach((ltr) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `h5p-filter-pill${activeGlossaryLetter === ltr ? ' is-active' : ''}`;
+        b.textContent = ltr;
+        b.addEventListener('click', () => {
+          activeGlossaryLetter = ltr;
+          renderGlossaryTab();
+        });
+        dom.glossaryAzPills.appendChild(b);
+      });
+    }
+
+    const q = (dom.glossarySearchInput ? dom.glossarySearchInput.value : '').trim().toLowerCase();
+    const filtered = all.filter((g) => {
+      if (activeGlossaryLetter !== 'Alle' && (g.term || '#').trim().charAt(0).toUpperCase() !== activeGlossaryLetter) {
+        return false;
+      }
+      if (!q) return true;
+      return `${g.term || ''} ${g.definition || ''} ${g.category || ''}`.toLowerCase().includes(q);
+    });
+
+    dom.glossaryList.innerHTML = '';
+    if (!filtered.length) {
+      dom.glossaryList.innerHTML = '<p class="sec-empty">Noch keine passenden Glossar-Einträge vorhanden.</p>';
+      return;
+    }
+
+    filtered.forEach((entry) => {
+      const card = document.createElement('div');
+      card.className = 'sec-card';
+      card.style.padding = '1rem 1.1rem';
+
+      const head = document.createElement('div');
+      head.style.cssText = 'display:flex;align-items:flex-start;justify-content:space-between;gap:0.5rem;margin-bottom:0.45rem;';
+
+      const titleWrap = document.createElement('div');
+      titleWrap.innerHTML = `
+        <strong style="font-size:0.95rem;color:#0F172A;display:block;">${escapeHtml(entry.term)}</strong>
+        ${entry.category ? `<span class="sec-pill is-info" style="margin-top:0.2rem;">${escapeHtml(entry.category)}</span>` : ''}
+      `;
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'sidebar-toggle';
+      delBtn.textContent = '×';
+      delBtn.title = 'Begriff entfernen';
+      delBtn.addEventListener('click', () => {
+        const idx = state.cms.glossary.indexOf(entry);
+        if (idx !== -1) state.cms.glossary.splice(idx, 1);
+        saveCms(`Glossar-Begriff "${entry.term}" entfernt`);
+        renderGlossaryTab();
+      });
+
+      head.append(titleWrap, delBtn);
+
+      const def = document.createElement('p');
+      def.style.cssText = 'margin:0;font-size:0.84rem;color:#475569;line-height:1.5;';
+      def.textContent = entry.definition || '';
+
+      card.append(head, def);
+      dom.glossaryList.appendChild(card);
+    });
+  }
+
+  // --- Lesson Snapshots (Version History) ---
+
+  async function loadLessonSnapshots() {
+    if (!dom.lessonHistoryList || !state.selectedLessonId) return;
+    dom.lessonHistoryList.innerHTML = '<p class="sec-empty">Lade Versions-Historie …</p>';
+    try {
+      const res = await fetch(`/api/snapshots?lessonId=${encodeURIComponent(state.selectedLessonId)}`, {
+        credentials: 'same-origin'
+      });
+      if (!res.ok) {
+        dom.lessonHistoryList.innerHTML = '<p class="sec-empty">Versions-Historie nur mit aktiver Cloudflare-D1-API verfügbar.</p>';
+        return;
+      }
+      const data = await res.json();
+      const snaps = data.snapshots || [];
+      if (!snaps.length) {
+        dom.lessonHistoryList.innerHTML = '<p class="sec-empty">Noch keine gespeicherten Snapshots für diese Lerneinheit. Beim nächsten Klick auf „Veröffentlichen“ wird automatisch ein Snapshot angelegt.</p>';
+        return;
+      }
+      dom.lessonHistoryList.innerHTML = '';
+      snaps.forEach((s) => {
+        const row = document.createElement('div');
+        row.className = 'sec-list-row';
+        const dt = s.created_at ? new Date(s.created_at).toLocaleString('de-DE') : '';
+        row.innerHTML = `
+          <div>
+            <strong style="color:#0F172A;">${escapeHtml(s.title || 'Ohne Titel')}</strong>
+            <div style="font-size:0.78rem;color:#64748B;">${escapeHtml(dt)} · ${s.block_count} Blöcke</div>
+          </div>
+        `;
+        const restoreBtn = document.createElement('button');
+        restoreBtn.type = 'button';
+        restoreBtn.className = 'sidebar-toggle';
+        restoreBtn.textContent = 'Wiederherstellen';
+        restoreBtn.addEventListener('click', async () => {
+          const ok = await showModal({
+            title: 'Version wiederherstellen?',
+            message: `Möchtest du den Stand vom ${dt} (${s.block_count} Blöcke) in den Editor laden?`,
+            confirmLabel: 'Wiederherstellen',
+            danger: false
+          });
+          if (!ok) return;
+          const sRes = await fetch(`/api/snapshots?id=${s.id}`, { credentials: 'same-origin' });
+          if (sRes.ok) {
+            const sJson = await sRes.json();
+            if (sJson && sJson.snapshot) {
+              state.cms.lessons[state.selectedLessonId] = sJson.snapshot;
+              openLessonInEditor(state.selectedLessonId, true);
+              saveCms('Frühere Version wiederhergestellt (noch nicht veröffentlicht)', { localOnly: true });
+              dom.lessonHistoryPanel.hidden = true;
+            }
+          }
+        });
+        row.appendChild(restoreBtn);
+        dom.lessonHistoryList.appendChild(row);
+      });
+    } catch {
+      dom.lessonHistoryList.innerHTML = '<p class="sec-empty">Versions-Historie lokal nicht erreichbar.</p>';
+    }
   }
 
   // --- Learning Analytics Tab ---
@@ -4632,6 +4821,38 @@
       });
     }
 
+    if (dom.glossaryForm) {
+      dom.glossaryForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const term = (dom.glossaryTermInput.value || '').trim();
+        const definition = (dom.glossaryDefInput.value || '').trim();
+        const category = (dom.glossaryCatInput.value || '').trim();
+        if (!term || !definition) return;
+        if (!Array.isArray(state.cms.glossary)) state.cms.glossary = [];
+        state.cms.glossary.push({ term, definition, category });
+        dom.glossaryTermInput.value = '';
+        dom.glossaryDefInput.value = '';
+        dom.glossaryCatInput.value = '';
+        saveCms(`Glossar-Begriff "${term}" gespeichert`);
+        renderGlossaryTab();
+      });
+    }
+    if (dom.glossarySearchInput) {
+      dom.glossarySearchInput.addEventListener('input', () => renderGlossaryTab());
+    }
+    if (dom.lessonHistoryBtn && dom.lessonHistoryPanel) {
+      dom.lessonHistoryBtn.addEventListener('click', () => {
+        const open = dom.lessonHistoryPanel.hidden;
+        dom.lessonHistoryPanel.hidden = !open;
+        if (open) loadLessonSnapshots();
+      });
+    }
+    if (dom.lessonHistoryClose && dom.lessonHistoryPanel) {
+      dom.lessonHistoryClose.addEventListener('click', () => {
+        dom.lessonHistoryPanel.hidden = true;
+      });
+    }
+
     if (dom.anSubjectFilter) {
       dom.anSubjectFilter.addEventListener('change', () => {
         if (dom.anLessonFilter) dom.anLessonFilter.value = 'all';
@@ -5339,6 +5560,8 @@
       switchTab('analytics');
     } else if (hash === '#sicherheit') {
       switchTab('security');
+    } else if (hash === '#glossar') {
+      switchTab('glossary');
     } else if (hash === '#h5p') {
       switchTab('h5p');
     } else if (hash === '#faecher') {

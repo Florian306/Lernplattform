@@ -75,6 +75,9 @@
         <button type="button" class="admin-nav-btn" data-tab="h5p">
           H5P-Module
         </button>
+        <button type="button" class="admin-nav-btn" data-tab="glossary">
+          Glossar
+        </button>
         <button type="button" class="admin-nav-btn" data-tab="analytics">
           Analytics
         </button>
@@ -200,8 +203,9 @@
                 </div>
                 <div class="wp-doc-actions">
                   <span id="lesson-status-badge" class="status-badge is-published">● Veröffentlicht</span>
-                  <span id="wp-autosave-badge" class="wp-meta-unit">Automatisch gespeichert</span>
+                  <span id="wp-autosave-badge" class="wp-meta-unit">Lokal gesichert</span>
                   <button type="button" id="symbol-bar-toggle" class="sidebar-toggle" title="Mathe- & Sonderzeichen einfügen">Ω Zeichen</button>
+                  <button type="button" id="lesson-history-btn" class="sidebar-toggle" title="Frühere Versionen wiederherstellen">🕒 Verlauf</button>
                   <button type="button" id="ed-preview-toggle" class="sidebar-toggle">Vorschau</button>
                   <button type="button" id="toggle-draft-btn" class="sidebar-toggle" title="Status zwischen Entwurf und Veröffentlicht wechseln">Als Entwurf</button>
                   <button type="button" id="delete-lesson-btn" class="btn-danger">Löschen</button>
@@ -240,6 +244,14 @@
                 </div>
 
                 <input type="text" id="ed-summary" class="wp-summary-input" placeholder="Kurze Zusammenfassung dieser Niveaustufe hinzufügen …">
+
+                <div id="lesson-history-panel" class="sec-card" hidden style="margin:0 0 1rem;padding:1rem 1.15rem;">
+                  <div class="sec-card-head" style="margin-bottom:0.65rem;padding-bottom:0.5rem;">
+                    <h3 class="sec-card-title" style="font-size:0.9rem;">Versions-Historie (Snapshots)</h3>
+                    <button type="button" id="lesson-history-close" class="sidebar-toggle">Schließen</button>
+                  </div>
+                  <div id="lesson-history-list" style="font-size:0.84rem;"></div>
+                </div>
 
                 <div id="editor-preview-pane" class="editor-preview-pane" hidden></div>
 
@@ -363,6 +375,39 @@
         </div>
 
         <div id="h5p-modules-grid" class="h5p-modules-grid"></div>
+      </section>
+
+      <!-- TAB 3B: GLOSSARY -->
+      <section id="tab-glossary" class="admin-panel" hidden>
+        <header class="admin-panel-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+          <div>
+            <h1 class="admin-title">Glossar &amp; Fachbegriffe</h1>
+            <p class="admin-subtitle">
+              Alle hier gepflegten Begriffe werden in den Lektionen automatisch erkannt und als interaktiver Tooltip erklärt.
+            </p>
+          </div>
+          <span id="glossary-count-badge" class="h5p-count-badge">0 Begriffe</span>
+        </header>
+
+        <form id="glossary-form" class="sec-card" style="margin-bottom:1.15rem;">
+          <div style="display:grid;grid-template-columns:1fr 180px;gap:0.75rem;margin-bottom:0.65rem;">
+            <input type="text" id="glossary-term-input" placeholder="Fachbegriff (z. B. Partizipation, § 8a SGB VIII)" required style="padding:0.55rem 0.75rem;border:1px solid #CBD5E1;border-radius:9px;font-size:0.9rem;font-weight:600;">
+            <input type="text" id="glossary-cat-input" placeholder="Kategorie (optional)" style="padding:0.55rem 0.75rem;border:1px solid #CBD5E1;border-radius:9px;font-size:0.86rem;">
+          </div>
+          <div style="display:flex;gap:0.75rem;align-items:flex-start;flex-wrap:wrap;">
+            <textarea id="glossary-def-input" rows="2" placeholder="Kurze, verständliche Erklärung für den Tooltip …" required style="flex:1 1 320px;padding:0.55rem 0.75rem;border:1px solid #CBD5E1;border-radius:9px;font-size:0.88rem;"></textarea>
+            <button type="submit" class="btn-primary" style="height:42px;padding:0 1.15rem;">+ Begriff speichern</button>
+          </div>
+        </form>
+
+        <div class="h5p-toolbar">
+          <div id="glossary-az-pills" class="h5p-filter-pills"></div>
+          <div class="h5p-toolbar-right">
+            <input type="search" id="glossary-search-input" class="wp-inserter-search" placeholder="Glossar durchsuchen …" style="width:210px;margin:0;padding:0.42rem 0.75rem;font-size:0.84rem;">
+          </div>
+        </div>
+
+        <div id="glossary-list" class="sec-status-grid" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr));"></div>
       </section>
 
       <!-- TAB 4: LEARNING ANALYTICS -->

@@ -7,11 +7,12 @@ export async function onRequestGet({ env }) {
   }
 
   try {
-    const [subjRes, lessRes] = await env.DB.batch([
+    const [subjRes, lessRes, glosRes] = await env.DB.batch([
       env.DB.prepare('SELECT id, title, description, sort_order FROM subjects ORDER BY sort_order ASC'),
       env.DB.prepare(
         "SELECT id, subject_id, section, chapter_number, title, points, status, locked, sort_order FROM lessons WHERE status != 'draft' ORDER BY sort_order ASC"
-      )
+      ),
+      env.DB.prepare("SELECT value FROM app_settings WHERE key = 'glossary'")
     ]);
 
     const subjectRows = subjRes.results || [];
@@ -42,8 +43,17 @@ export async function onRequestGet({ env }) {
       }
     });
 
+    let glossary = [];
+    try {
+      const gRow = (glosRes.results || [])[0];
+      if (gRow && gRow.value) {
+        const parsed = JSON.parse(gRow.value);
+        if (Array.isArray(parsed)) glossary = parsed;
+      }
+    } catch { /* ignore */ }
+
     return Response.json(
-      { ok: true, data: { subjects } },
+      { ok: true, data: { subjects, glossary } },
       {
         status: 200,
         headers: { 'Cache-Control': 'public, max-age=15, stale-while-revalidate=60' }
