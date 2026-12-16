@@ -21,13 +21,20 @@
     return s;
   }
 
-  function shuffle(arr) {
-    const a = [...arr];
-    for (let i = a.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
+  function shuffleDeranged(length) {
+    const indices = Array.from({ length }, (_, i) => i);
+    if (length < 2) return indices;
+    // Try random shuffles until no element stays at its original index (derangement)
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      const a = [...indices];
+      for (let i = a.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      if (a.every((v, i) => v !== i)) return a;
     }
-    return a;
+    // Deterministic cyclic shift fallback guarantees zero fixed points
+    return indices.map((_, i) => (i + 1) % length);
   }
 
   window.KompendiumBlocks.step_flow = {
@@ -347,10 +354,7 @@
               quizChecked = false;
               quizSolved = false;
               quizFeedback = '';
-              quizOrder = shuffle(steps.map((_, i) => i));
-              if (quizOrder.every((v, i) => v === i) && quizOrder.length > 1) {
-                [quizOrder[0], quizOrder[1]] = [quizOrder[1], quizOrder[0]];
-              }
+              quizOrder = shuffleDeranged(steps.length);
               render();
             });
             btnGroup.appendChild(resetBtn);
@@ -380,10 +384,7 @@
           quizChecked = false;
           quizSolved = false;
           quizFeedback = '';
-          quizOrder = shuffle(steps.map((_, i) => i));
-          if (quizOrder.every((v, i) => v === i) && quizOrder.length > 1) {
-            [quizOrder[0], quizOrder[1]] = [quizOrder[1], quizOrder[0]];
-          }
+          quizOrder = shuffleDeranged(steps.length);
           render();
         });
       }
