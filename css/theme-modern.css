@@ -2410,7 +2410,8 @@ ol.lesson-list {
 /* Fix TOC, Highlight Cards & Footer in Dark Mode */
 [data-theme="dark"] .toc-subject-title,
 [data-theme="dark"] .home-toc-subject,
-[data-theme="dark"] .toc-chapter-btn,
+[data-theme="dark"] .toc-chapter-row,
+[data-theme="dark"] .toc-chapter-row span,
 [data-theme="dark"] .home-highlight-item strong,
 [data-theme="dark"] .home-footer strong,
 [data-theme="dark"] .lesson-body,
@@ -2422,22 +2423,78 @@ ol.lesson-list {
 }
 
 [data-theme="dark"] .toc-chapter-num {
-  color: #60A5FA !important;
+  background: rgba(59, 130, 246, 0.16) !important;
+  color: #93C5FD !important;
+}
+
+[data-theme="dark"] .toc-chapter-meta {
+  color: #94A3B8 !important;
 }
 
 [data-theme="dark"] .toc-chapter-meta.is-done {
-  color: #4ADE80 !important;
+  background: rgba(22, 163, 74, 0.18) !important;
+  color: #86EFAC !important;
 }
 
 [data-theme="dark"] .toc-subject-title,
-[data-theme="dark"] .toc-chapter-btn,
+[data-theme="dark"] .toc-chapter-row,
 [data-theme="dark"] .home-footer {
   border-color: #1E293B !important;
 }
 
-[data-theme="dark"] .toc-chapter-btn:hover {
-  background: rgba(59, 130, 246, 0.1) !important;
-  border-radius: 8px;
+[data-theme="dark"] .toc-chapter-row:hover {
+  background: rgba(59, 130, 246, 0.12) !important;
+}
+
+/* Modernize Chapter Overview Rows & Light Mode Depth */
+.toc-subject-title {
+  padding-bottom: 0.75rem !important;
+  margin-bottom: 0.5rem !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+}
+
+.toc-chapter-row {
+  border-bottom: 1px solid #F1F5F9 !important;
+  border-radius: 10px !important;
+  padding: 0.72rem 0.85rem !important;
+  transition: background-color 0.15s ease, transform 0.14s ease !important;
+}
+
+.toc-chapter-row:hover {
+  background: #F8FAFF !important;
+  transform: translateX(3px);
+}
+
+.toc-chapter-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  padding: 0.14rem 0.45rem;
+  margin-right: 0.65rem;
+  border-radius: 7px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.toc-chapter-meta.is-done {
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  background: #DCFCE7;
+  color: #15803D;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.home-hero-grid {
+  background:
+    radial-gradient(circle at 88% 8%, rgba(29, 78, 216, 0.13) 0%, transparent 48%),
+    radial-gradient(circle at 6% 96%, rgba(13, 148, 136, 0.09) 0%, transparent 45%),
+    radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+    #FFFFFF !important;
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04) !important;
 }
 
 [data-theme="dark"] .home-highlight-icon {
