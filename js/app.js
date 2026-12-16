@@ -438,6 +438,17 @@
     if (meterFill) {
       meterFill.style.width = `${pctAll}%`;
     }
+    const ringCircle = document.getElementById('home-progress-ring-circle');
+    const ringPct = document.getElementById('home-progress-ring-pct');
+    if (ringCircle) {
+      const circ = 2 * Math.PI * 26;
+      ringCircle.style.strokeDasharray = `${circ}`;
+      ringCircle.style.strokeDashoffset = `${circ * (1 - pctAll / 100)}`;
+      ringCircle.classList.toggle('is-complete', pctAll === 100 && available.length > 0);
+    }
+    if (ringPct) {
+      ringPct.textContent = `${pctAll}%`;
+    }
 
     if (nextChapter) {
       dom.homeContinueBtn.hidden = false;
@@ -498,7 +509,16 @@
       title.className = 'subject-tile-title';
       title.textContent = subject.title;
 
-      head.append(symbol, title);
+      const statusPill = document.createElement('span');
+      statusPill.className = `subject-status-pill${pct === 100 && availableInSubject.length > 0 ? ' is-done' : ''}`;
+      statusPill.textContent =
+        availableInSubject.length === 0
+          ? 'Bald verfügbar'
+          : pct === 100
+          ? 'Abgeschlossen ✓'
+          : `${pct} % fertig`;
+
+      head.append(symbol, title, statusPill);
       body.appendChild(head);
 
       if (subject.description) {

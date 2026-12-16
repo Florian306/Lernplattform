@@ -72,6 +72,7 @@
                   class="home-search-input"
                   placeholder="Fächer, Kapitel oder Themen suchen …"
                 >
+                <kbd class="home-search-kbd" aria-hidden="true">/</kbd>
               </div>
 
               <div class="home-hero-actions">
@@ -83,8 +84,19 @@
             </header>
 
             <div class="home-progress-card" id="home-status-bar">
-              <span class="progress-card-label">Dein Lernstand</span>
-              <div class="home-status-text" id="home-status-text"></div>
+              <div class="home-ring-row">
+                <div class="home-ring-wrap" aria-hidden="true">
+                  <svg class="home-ring-svg" viewBox="0 0 64 64">
+                    <circle class="home-ring-bg" cx="32" cy="32" r="26"></circle>
+                    <circle class="home-ring-fg" id="home-progress-ring-circle" cx="32" cy="32" r="26"></circle>
+                  </svg>
+                  <span class="home-ring-pct" id="home-progress-ring-pct">0%</span>
+                </div>
+                <div>
+                  <span class="progress-card-label">Dein Lernstand</span>
+                  <div class="home-status-text" id="home-status-text"></div>
+                </div>
+              </div>
               <div class="home-progress-meter" aria-hidden="true">
                 <div class="home-progress-meter-fill" id="home-progress-meter-fill" style="width:0%"></div>
               </div>
