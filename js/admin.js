@@ -308,10 +308,18 @@
     });
 
     if (tabName === 'analytics') {
+      const sVal = dom.anSubjectFilter ? dom.anSubjectFilter.value : 'all';
+      const lVal = dom.anLessonFilter ? dom.anLessonFilter.value : 'all';
+      const nextHash = sVal === 'all' && lVal === 'all' ? '#analytics' : `#analytics/${encodeURIComponent(sVal)}/${encodeURIComponent(lVal)}`;
+      if (window.location.hash !== nextHash) history.replaceState(null, '', nextHash);
       renderAnalyticsTab();
-    }
-    if (tabName === 'security') {
+    } else if (tabName === 'security') {
+      if (window.location.hash !== '#sicherheit') history.replaceState(null, '', '#sicherheit');
       renderSecurityTab();
+    } else if (tabName === 'h5p') {
+      if (window.location.hash !== '#h5p') history.replaceState(null, '', '#h5p');
+    } else if (tabName === 'subjects') {
+      if (window.location.hash !== '#faecher') history.replaceState(null, '', '#faecher');
     }
 
     // Auto-select first lesson when opening the editor tab
@@ -4627,11 +4635,20 @@
     if (dom.anSubjectFilter) {
       dom.anSubjectFilter.addEventListener('change', () => {
         if (dom.anLessonFilter) dom.anLessonFilter.value = 'all';
+        const sVal = dom.anSubjectFilter.value || 'all';
+        const nextHash = sVal === 'all' ? '#analytics' : `#analytics/${encodeURIComponent(sVal)}/all`;
+        history.replaceState(null, '', nextHash);
         renderAnalyticsTab();
       });
     }
     if (dom.anLessonFilter) {
-      dom.anLessonFilter.addEventListener('change', () => renderAnalyticsTab());
+      dom.anLessonFilter.addEventListener('change', () => {
+        const sVal = dom.anSubjectFilter ? dom.anSubjectFilter.value : 'all';
+        const lVal = dom.anLessonFilter.value || 'all';
+        const nextHash = sVal === 'all' && lVal === 'all' ? '#analytics' : `#analytics/${encodeURIComponent(sVal)}/${encodeURIComponent(lVal)}`;
+        history.replaceState(null, '', nextHash);
+        renderAnalyticsTab();
+      });
     }
     if (dom.anRefreshBtn) {
       dom.anRefreshBtn.addEventListener('click', () => renderAnalyticsTab());
@@ -5283,9 +5300,10 @@
     renderLessonPicker();
     renderH5PModules();
 
-    // Restore active lesson, level and block position from URL hash on reload
+    // Restore active admin tab, lesson, level, block or analytics filter from URL hash on reload
     const hash = window.location.hash || '';
     const m = hash.match(/^#lektion\/([^/]+)(?:\/([^/]+))?(?:\/(\d+))?/);
+    const mAn = hash.match(/^#analytics(?:\/([^/]+))?(?:\/([^/]+))?/);
     if (m) {
       const lessonId = decodeURIComponent(m[1]);
       const lvl = m[2] ? decodeURIComponent(m[2]) : 'basis';
@@ -5305,6 +5323,26 @@
           }, 80);
         }
       }
+    } else if (mAn) {
+      if (mAn[1] && dom.anSubjectFilter) {
+        const opt = document.createElement('option');
+        opt.value = decodeURIComponent(mAn[1]);
+        dom.anSubjectFilter.appendChild(opt);
+        dom.anSubjectFilter.value = opt.value;
+      }
+      if (mAn[2] && dom.anLessonFilter) {
+        const opt = document.createElement('option');
+        opt.value = decodeURIComponent(mAn[2]);
+        dom.anLessonFilter.appendChild(opt);
+        dom.anLessonFilter.value = opt.value;
+      }
+      switchTab('analytics');
+    } else if (hash === '#sicherheit') {
+      switchTab('security');
+    } else if (hash === '#h5p') {
+      switchTab('h5p');
+    } else if (hash === '#faecher') {
+      switchTab('subjects');
     }
   }
 
