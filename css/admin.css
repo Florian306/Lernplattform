@@ -2755,3 +2755,66 @@
   padding: 0.06rem 0.32rem !important;
   flex-shrink: 0 !important;
 }
+
+/* Distraction-Free Editor Focus Mode */
+.admin-shell.is-editor-focus {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.admin-shell.is-editor-focus .admin-sidebar,
+.admin-shell.is-editor-focus .lesson-picker {
+  display: none !important;
+}
+
+.admin-shell.is-editor-focus .editor-workspace {
+  grid-template-columns: minmax(0, 1fr) 265px !important;
+  max-width: 1220px;
+  margin: 0 auto;
+}
+
+/* Trash section in lesson picker */
+.picker-trash-box {
+  margin-top: 0.85rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed #CBD5E1;
+}
+
+.picker-trash-box summary {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748B;
+  cursor: pointer;
+  user-select: none;
+  margin-bottom: 0.4rem;
+}
+
+.picker-trash-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.4rem 0.5rem;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  margin-bottom: 0.35rem;
+  font-size: 0.76rem;
+  color: #7F1D1D;
+}
+
+.picker-trash-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.picker-trash-item button {
+  padding: 0.14rem 0.4rem;
+  font-size: 0.7rem;
+  border-radius: 6px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #0F172A;
+  cursor: pointer;
+}

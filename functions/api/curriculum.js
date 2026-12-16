@@ -10,8 +10,8 @@ export async function onRequestGet({ env }) {
     const [subjRes, lessRes, glosRes] = await env.DB.batch([
       env.DB.prepare('SELECT id, title, description, sort_order FROM subjects ORDER BY sort_order ASC'),
       env.DB.prepare(
-        "SELECT id, subject_id, section, chapter_number, title, points, status, locked, sort_order FROM lessons WHERE status != 'draft' ORDER BY sort_order ASC"
-      ),
+        "SELECT id, subject_id, section, chapter_number, title, points, status, locked, sort_order FROM lessons WHERE status NOT IN ('draft', 'trash') AND (COALESCE(publish_at, '') = '' OR publish_at <= ?) ORDER BY sort_order ASC"
+      ).bind(new Date().toISOString().slice(0, 16)),
       env.DB.prepare("SELECT value FROM app_settings WHERE key = 'glossary'")
     ]);
 

@@ -542,24 +542,91 @@
         num.className = 'picker-item-num';
         num.textContent = chapter.number;
 
+        if (chapter.status === 'trash') return;
         const title = document.createElement('span');
         title.textContent = chapter.title;
         title.style.flex = '1';
 
         btn.append(num, title);
+        const isScheduled = chapter.publishAt && chapter.publishAt > new Date().toISOString().slice(0, 16);
         if (chapter.status === 'draft') {
           const dBadge = document.createElement('span');
           dBadge.className = 'picker-draft-pill';
           dBadge.textContent = 'Entwurf';
           btn.appendChild(dBadge);
+        } else if (isScheduled) {
+          const sBadge = document.createElement('span');
+          sBadge.className = 'picker-draft-pill';
+          sBadge.style.cssText = 'background:#EFF6FF;color:#1D4ED8;border-color:#BFDBFE;';
+          sBadge.textContent = '🕒 Geplant';
+          btn.appendChild(sBadge);
         }
         btn.addEventListener('click', () => openLessonInEditor(chapter.id));
         dom.lessonList.appendChild(btn);
       });
     });
 
+    // Trash (Soft-Deleted lessons)
+    const trashed = [];
+    state.cms.subjects.forEach((s) => {
+      (s.chapters || []).forEach((c) => {
+        if (c.status === 'trash') trashed.push({ subject: s, chapter: c });
+      });
+    });
+    if (trashed.length) {
+      const trashBox = document.createElement('details');
+      trashBox.className = 'picker-trash-box';
+      const sum = document.createElement('summary');
+      sum.textContent = `🗑 Papierkorb (${trashed.length})`;
+      trashBox.appendChild(sum);
+
+      trashed.forEach(({ subject, chapter }) => {
+        const row = document.createElement('div');
+        row.className = 'picker-trash-item';
+        const lbl = document.createElement('span');
+        lbl.textContent = chapter.title || chapter.id;
+        lbl.title = chapter.title || chapter.id;
+
+        const restoreBtn = document.createElement('button');
+        restoreBtn.type = 'button';
+        restoreBtn.textContent = '↺';
+        restoreBtn.title = 'Wiederherstellen';
+        restoreBtn.addEventListener('click', () => {
+          chapter.status = 'draft';
+          saveCms(`"${chapter.title}" aus Papierkorb wiederhergestellt`);
+          renderLessonPicker();
+          renderSubjects();
+        });
+
+        const purgeBtn = document.createElement('button');
+        purgeBtn.type = 'button';
+        purgeBtn.textContent = '×';
+        purgeBtn.title = 'Endgültig löschen';
+        purgeBtn.style.color = '#B91C1C';
+        purgeBtn.addEventListener('click', async () => {
+          const ok = await showModal({
+            title: 'Endgültig löschen?',
+            message: `"${chapter.title}" wird unwiderruflich aus der Datenbank entfernt.`,
+            confirmLabel: 'Endgültig löschen',
+            danger: true
+          });
+          if (!ok) return;
+          subject.chapters = subject.chapters.filter((c) => c.id !== chapter.id);
+          delete state.cms.lessons[chapter.id];
+          saveCms(`"${chapter.title}" endgültig gelöscht`);
+          renderLessonPicker();
+          renderSubjects();
+        });
+
+        row.append(lbl, restoreBtn, purgeBtn);
+        trashBox.appendChild(row);
+      });
+
+      dom.lessonList.appendChild(trashBox);
+    }
+
     if (dom.lessonCountBadge) {
-      dom.lessonCountBadge.textContent = String(totalCount);
+      dom.lessonCountBadge.textContent = String(Math.max(0, totalCount - trashed.length));
     }
   }
 
@@ -3591,6 +3658,10 @@
             <input type="checkbox" id="insp-levels-chk" ${lesson.useLevels !== false ? 'checked' : ''}>
             <span>Niveaustufen nutzen (3)</span>
           </label>
+          <div class="wp-insp-field" style="margin-top:0.2rem;">
+            <label>🕒 Veröffentlichen ab (optional)</label>
+            <input type="datetime-local" id="insp-publish-at" value="${escapeHtml(meta.chapter.publishAt || '')}" style="width:100%;box-sizing:border-box;padding:0.36rem 0.5rem;border:1px solid #CBD5E1;border-radius:7px;font-size:0.78rem;">
+          </div>
           <div style="display:flex;gap:0.35rem;margin-top:0.15rem;">
             <a href="${liveUrl}" target="_blank" rel="noopener" class="sidebar-toggle" style="flex:1;text-align:center;text-decoration:none;font-size:0.78rem;">Öffnen ↗</a>
             <button type="button" id="insp-copy-link" class="sidebar-toggle" style="flex:1;font-size:0.78rem;">Link kopieren</button>
@@ -3651,6 +3722,11 @@
         dom.edLevelEnabled.checked = e.target.checked;
         dom.edLevelEnabled.dispatchEvent(new Event('change'));
       }
+    });
+    dom.wpInspDoc.querySelector('#insp-publish-at')?.addEventListener('change', (e) => {
+      meta.chapter.publishAt = e.target.value || '';
+      renderLessonPicker();
+      scheduleAutoSave();
     });
     dom.wpInspDoc.querySelector('#insp-copy-link')?.addEventListener('click', (e) => {
       navigator.clipboard?.writeText(fullLiveUrl).catch(() => {});
@@ -5904,25 +5980,40 @@
 
     dom.saveLessonBtn.addEventListener('click', () => saveCurrentLesson(false));
 
+    // Distraction-Free Focus Mode toggle
+    const focusBtn = document.getElementById('editor-focus-btn');
+    if (focusBtn && dom.adminShell) {
+      focusBtn.addEventListener('click', () => {
+        const active = dom.adminShell.classList.toggle('is-editor-focus');
+        focusBtn.textContent = active ? '✕ Fokus beenden' : '⛶ Fokus';
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && dom.adminShell.classList.contains('is-editor-focus')) {
+          dom.adminShell.classList.remove('is-editor-focus');
+          focusBtn.textContent = '⛶ Fokus';
+        }
+      });
+    }
+
     dom.deleteLessonBtn.addEventListener('click', async () => {
       const id = state.selectedLessonId;
       if (!id) return;
+      const meta = findChapterMeta(id);
+      if (!meta) return;
       const confirmed = await showModal({
-        title: 'Lerneinheit löschen?',
-        message: 'Diese Lerneinheit inklusive aller Blöcke wird dauerhaft entfernt.',
-        confirmLabel: 'Löschen',
+        title: 'In den Papierkorb verschieben?',
+        message: 'Die Lerneinheit wird für Lernende ausgeblendet und landet im Papierkorb. Du kannst sie dort jederzeit wiederherstellen.',
+        confirmLabel: 'In Papierkorb',
         danger: true
       });
       if (!confirmed) return;
 
-      state.cms.subjects.forEach((s) => {
-        s.chapters = s.chapters.filter((c) => c.id !== id);
-      });
-      delete state.cms.lessons[id];
+      meta.chapter.status = 'trash';
       state.selectedLessonId = null;
 
       dom.editorActive.hidden = true;
       dom.editorEmpty.hidden = false;
+      if (dom.wpInspector) dom.wpInspector.hidden = true;
 
       saveCms('Lerneinheit gelöscht');
       renderLessonPicker();

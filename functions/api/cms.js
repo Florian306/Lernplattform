@@ -104,6 +104,9 @@ async function ensureSchema(db) {
   try {
     await db.prepare('ALTER TABLE lessons ADD COLUMN locked INTEGER NOT NULL DEFAULT 0').run();
   } catch (_) { /* column already exists */ }
+  try {
+    await db.prepare("ALTER TABLE lessons ADD COLUMN publish_at TEXT NOT NULL DEFAULT ''").run();
+  } catch (_) { /* column already exists */ }
 }
 
 async function writeRelationalCms(db, body, now) {
@@ -134,7 +137,7 @@ async function writeRelationalCms(db, body, now) {
       stmts.push(
         db
           .prepare(
-            'INSERT INTO lessons (id, subject_id, section, chapter_number, title, points, status, locked, use_levels, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO lessons (id, subject_id, section, chapter_number, title, points, status, locked, publish_at, use_levels, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
           )
           .bind(
             ch.id,
@@ -145,6 +148,7 @@ async function writeRelationalCms(db, body, now) {
             Number(ch.points ?? lessonObj.points ?? 10),
             status,
             locked,
+            ch.publishAt || '',
             useLevels,
             cIdx,
             now
@@ -220,7 +224,7 @@ async function writeRelationalCms(db, body, now) {
 async function readRelationalCms(db) {
   const [subjRes, lessRes, lvlRes, blkRes, setRes] = await db.batch([
     db.prepare('SELECT id, title, description, sort_order, updated_at FROM subjects ORDER BY sort_order ASC'),
-    db.prepare('SELECT id, subject_id, section, chapter_number, title, points, status, locked, use_levels, sort_order FROM lessons ORDER BY sort_order ASC'),
+    db.prepare('SELECT id, subject_id, section, chapter_number, title, points, status, locked, publish_at, use_levels, sort_order FROM lessons ORDER BY sort_order ASC'),
     db.prepare('SELECT lesson_id, level_key, label, summary, enabled FROM lesson_levels'),
     db.prepare('SELECT lesson_id, level_key, sort_order, type, bg_color, size, align, gate_next, content_json FROM lesson_blocks ORDER BY sort_order ASC'),
     db.prepare('SELECT key, value, updated_at FROM app_settings')
@@ -248,6 +252,7 @@ async function readRelationalCms(db) {
         points: l.points,
         status: l.status || 'published',
         locked: l.locked === 1,
+        publishAt: l.publish_at || '',
         file: `cms://${l.id}`
       });
     }
