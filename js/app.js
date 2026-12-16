@@ -450,6 +450,29 @@
       ringPct.textContent = `${pctAll}%`;
     }
 
+    // Daily learning streak
+    const streakPill = document.getElementById('home-streak-pill');
+    if (streakPill) {
+      let streak = 1;
+      try {
+        const today = new Date().toISOString().slice(0, 10);
+        const raw = localStorage.getItem('kompendium_streak_v1');
+        const st = raw ? JSON.parse(raw) : null;
+        if (st && st.lastDate === today) {
+          streak = Math.max(1, Number(st.count || 1));
+        } else if (st && st.lastDate) {
+          const prev = new Date(st.lastDate);
+          const now = new Date(today);
+          const diffDays = Math.round((now - prev) / 86400000);
+          streak = diffDays === 1 ? Number(st.count || 1) + 1 : 1;
+          localStorage.setItem('kompendium_streak_v1', JSON.stringify({ lastDate: today, count: streak }));
+        } else {
+          localStorage.setItem('kompendium_streak_v1', JSON.stringify({ lastDate: today, count: 1 }));
+        }
+      } catch { /* ignore */ }
+      streakPill.textContent = `🔥 ${streak} ${streak === 1 ? 'Tag' : 'Tage'}`;
+    }
+
     if (nextChapter) {
       dom.homeContinueBtn.hidden = false;
       dom.homeContinueBtn.textContent =
@@ -484,8 +507,15 @@
 
       const tile = document.createElement('button');
       tile.type = 'button';
-      tile.className = 'subject-tile';
+      const accentThemes = ['cobalt', 'teal', 'indigo', 'amber'];
+      const themeName = accentThemes[state.curriculum.subjects.indexOf(subject) % accentThemes.length];
+      tile.className = `subject-tile subject-accent-${themeName}`;
       tile.disabled = availableInSubject.length === 0;
+      tile.addEventListener('mousemove', (e) => {
+        const r = tile.getBoundingClientRect();
+        tile.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        tile.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
 
       const subjectSymbols = {
         mathematik: '∑',
@@ -526,6 +556,34 @@
         desc.className = 'subject-tile-desc';
         desc.textContent = subject.description;
         body.appendChild(desc);
+      }
+
+      // Mini chapter roadmap directly inside the course card
+      if (availableInSubject.length > 0) {
+        const roadmap = document.createElement('div');
+        roadmap.className = 'subject-roadmap';
+        availableInSubject.slice(0, 3).forEach((ch) => {
+          const doneCh = isLessonCompleted(ch.id);
+          const chip = document.createElement('span');
+          chip.className = `subject-roadmap-chip${doneCh ? ' is-done' : ''}`;
+          chip.setAttribute('role', 'link');
+          chip.tabIndex = 0;
+          chip.textContent = `${doneCh ? '✓ ' : ''}${formatChapterLabel(ch)}`;
+          chip.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.activeSubjectId = subject.id;
+            renderSubjectSelect();
+            loadLesson(ch.file);
+          });
+          roadmap.appendChild(chip);
+        });
+        if (availableInSubject.length > 3) {
+          const more = document.createElement('span');
+          more.className = 'subject-roadmap-more';
+          more.textContent = `+${availableInSubject.length - 3} weitere`;
+          roadmap.appendChild(more);
+        }
+        body.appendChild(roadmap);
       }
 
       const footerWrap = document.createElement('div');
@@ -6036,6 +6094,36 @@
         'Bitte starte die Seite über einen lokalen Webserver (z. B. Cloudflare Pages / Live Server), damit JSON-Dateien per fetch() geladen werden können.';
     }
   }
+
+  // Theme toggle (Light / Dark) & '/' search shortcut
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const applyTheme = (mode) => {
+      const dark = mode === 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      if (btn) btn.textContent = dark ? '☀️' : '🌙';
+    };
+    try {
+      applyTheme(localStorage.getItem('kompendium_theme') || 'light');
+    } catch { /* ignore */ }
+    if (btn) {
+      btn.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try { localStorage.setItem('kompendium_theme', next); } catch { /* ignore */ }
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
+      const searchEl = document.getElementById('home-search');
+      if (searchEl && !document.getElementById('home-view')?.hidden) {
+        e.preventDefault();
+        searchEl.focus();
+      }
+    });
+  })();
 
   init();
 })();

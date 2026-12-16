@@ -34,6 +34,7 @@
       </div>
       <label for="subject-select" class="sr-only">Fach auswählen</label>
       <select id="subject-select" class="subject-select" aria-label="Fach auswählen"></select>
+      <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" title="Hell- / Dunkelmodus wechseln" aria-label="Farbschema wechseln">🌙</button>
       <a href="admin.html" class="admin-header-link">Admin</a>
     </div>
   </header>
@@ -60,6 +61,12 @@
                 Klar strukturierte Lerneinheiten in drei Erklärungstiefen — vom kompakten Einstieg
                 bis zur fachlichen Vertiefung, direkt verbunden mit interaktiven Übungen.
               </p>
+
+              <div class="home-feature-pills" aria-hidden="true">
+                <span class="home-feature-pill">✦ Interaktive Übungen</span>
+                <span class="home-feature-pill">⚡ Sofort-Feedback</span>
+                <span class="home-feature-pill">🏆 Teilnahmezertifikat</span>
+              </div>
 
               <div class="home-search-wrap">
                 <label for="home-search" class="sr-only">Fächer und Kapitel durchsuchen</label>
@@ -93,7 +100,10 @@
                   <span class="home-ring-pct" id="home-progress-ring-pct">0%</span>
                 </div>
                 <div>
-                  <span class="progress-card-label">Dein Lernstand</span>
+                  <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+                    <span class="progress-card-label">Dein Lernstand</span>
+                    <span class="home-streak-pill" id="home-streak-pill">🔥 1 Tag</span>
+                  </div>
                   <div class="home-status-text" id="home-status-text"></div>
                 </div>
               </div>
