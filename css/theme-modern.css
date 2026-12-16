@@ -2392,3 +2392,152 @@ body {
   color: #4338CA !important;
 }
 
+/* ==========================================================================
+   2026 SaaS & Docs Typography + Editorial Polish (Plus Jakarta Sans + Inter)
+   ========================================================================== */
+:root {
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-reading: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+html, body {
+  font-family: var(--font-ui) !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4,
+.site-title,
+.home-title,
+.home-section-heading,
+.subject-tile-title,
+.lesson-title,
+.lesson-h1,
+.lesson-h2,
+.lesson-h3,
+.admin-title,
+.home-fact-value,
+.home-ring-pct {
+  font-family: var(--font-display) !important;
+}
+
+/* Refined Header & Compact Progress Indicator */
+.site-header {
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.05), 0 4px 16px rgba(15, 23, 42, 0.03) !important;
+}
+
+.progress-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.34rem 0.78rem !important;
+  background: #F8FAFC !important;
+  border: 1px solid #DCE3EC !important;
+  color: #0F172A !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+}
+
+.progress-indicator::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #1D4ED8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16);
+}
+
+/* Command-Palette Search Input */
+.home-search-input {
+  height: 46px !important;
+  font-size: 0.92rem !important;
+  padding-left: 2.65rem !important;
+  padding-right: 2.8rem !important;
+}
+
+/* Docs-Style Sidebar with Vertical Guide Line */
+.sidebar {
+  background: rgba(255, 255, 255, 0.82) !important;
+  border-right: 1px solid rgba(203, 213, 225, 0.7) !important;
+}
+
+.chapter-nav .nav-chapter-list,
+.chapter-nav ul {
+  border-left: 1.5px solid #E2E8F0;
+  margin-left: 0.55rem;
+  padding-left: 0.65rem;
+}
+
+.chapter-nav .nav-chapter-btn {
+  position: relative;
+  border-radius: 9px !important;
+  padding: 0.52rem 0.7rem !important;
+  font-size: 0.855rem !important;
+  font-weight: 500 !important;
+  color: #475569 !important;
+  transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+
+.chapter-nav .nav-chapter-btn:hover {
+  background: #F1F5F9 !important;
+  color: #0F172A !important;
+}
+
+.chapter-nav .nav-chapter-btn.is-active {
+  background: #EFF6FF !important;
+  color: #1D4ED8 !important;
+  font-weight: 600 !important;
+}
+
+.chapter-nav .nav-chapter-btn.is-active::before {
+  content: '';
+  position: absolute;
+  left: -0.78rem;
+  top: 6px;
+  bottom: 6px;
+  width: 2.5px;
+  border-radius: 999px;
+  background: #1D4ED8;
+}
+
+/* Editorial Lesson Reading Polish */
+.lesson-view {
+  padding: 2.35rem 2.6rem 3rem !important;
+}
+
+.lesson-title {
+  font-size: clamp(1.75rem, 2.5vw, 2.15rem) !important;
+  letter-spacing: -0.028em !important;
+  line-height: 1.2 !important;
+  color: #0F172A !important;
+}
+
+.lesson-body {
+  font-size: 0.985rem;
+  line-height: 1.75;
+  color: #1E293B;
+}
+
+.lesson-body h2,
+.lesson-h2 {
+  margin-top: 2.1rem;
+  letter-spacing: -0.02em;
+  color: #0F172A;
+}
+
+.callout-block,
+.definition-block,
+.example-block,
+.objectives-block {
+  border-radius: 14px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+}
+
+@media (max-width: 720px) {
+  .lesson-view {
+    padding: 1.5rem 1.25rem 2.25rem !important;
+  }
+}
+
