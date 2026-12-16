@@ -1897,3 +1897,89 @@ ol.lesson-list {
   padding: 0.3rem 0.55rem;
   min-width: 32px;
 }
+
+/* ==========================================================================
+   Clean Modern Drag & Drop Zones (H5P.DragQuestion)
+   ========================================================================== */
+.ix-zones-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)) !important;
+  gap: 0.95rem !important;
+  margin-top: 0.85rem;
+}
+
+.ix-zones-grid > * {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 145px;
+  padding: 1rem 1.05rem !important;
+  background: #F8FAFC !important;
+  border: 1.5px dashed #CBD5E1 !important;
+  border-radius: 14px !important;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.ix-zones-grid > *:hover {
+  border-color: #93C5FD !important;
+  background: #F8FAFF !important;
+}
+
+.ix-zones-grid h4,
+.ix-zones-grid .ix-zone-title {
+  margin: 0 0 0.25rem !important;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid #E2E8F0;
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  line-height: 1.35 !important;
+  color: #0F172A !important;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  hyphens: auto;
+}
+
+.ix-zones-grid .ix-word-chip,
+.ix-word-bank .ix-word-chip {
+  border-radius: 10px !important;
+  padding: 0.6rem 0.85rem !important;
+  font-size: 0.85rem !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  text-align: left !important;
+  white-space: normal !important;
+  word-break: break-word;
+  background: #FFFFFF !important;
+  border: 1.5px solid #DCE3EC !important;
+  color: #1E293B !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ix-zones-grid .ix-word-chip {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ix-zones-grid .ix-word-chip:hover,
+.ix-word-bank .ix-word-chip:hover {
+  border-color: #1D4ED8 !important;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.1) !important;
+  transform: translateY(-1px);
+}
+
+.ix-zones-grid .ix-word-chip.is-correct {
+  background: #F0FDF4 !important;
+  border-color: #16A34A !important;
+  color: #14532D !important;
+}
+
+.ix-zones-grid .ix-word-chip.is-wrong {
+  background: #FEF2F2 !important;
+  border-color: #DC2626 !important;
+  color: #7F1D1D !important;
+}
