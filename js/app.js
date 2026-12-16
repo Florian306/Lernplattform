@@ -309,7 +309,7 @@
 
         const title = document.createElement('h3');
         title.className = 'subject-tile-title';
-        title.textContent = chapter.title;
+        title.textContent = stripLeadingNumber(chapter.title, chapter.number);
 
         head.append(badge, title);
         body.appendChild(head);
@@ -417,7 +417,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn-secondary home-last-read-chip';
-        btn.textContent = `↺ Zuletzt: ${match.number} ${match.title}`;
+        btn.textContent = `↺ Zuletzt: ${formatChapterLabel(match)}`;
         btn.addEventListener('click', () => {
           state.activeSubjectId = match.subjectId;
           renderSubjectSelect();
@@ -583,7 +583,7 @@
         num.className = 'toc-chapter-num';
         num.textContent = chapter.number;
         left.appendChild(num);
-        left.appendChild(document.createTextNode(chapter.title));
+        left.appendChild(document.createTextNode(stripLeadingNumber(chapter.title, chapter.number)));
         btn.appendChild(left);
 
         const meta = document.createElement('span');
@@ -635,12 +635,18 @@
     });
   }
 
+  function stripLeadingNumber(title, num) {
+    const t = String(title || '').trim();
+    const n = String(num || '').trim();
+    if (!n) return t;
+    const escaped = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return t.replace(new RegExp(`^${escaped}(?:[.:\\-–—]?\\s+)`, 'i'), '').trim() || t;
+  }
+
   function formatChapterLabel(ch) {
     const num = (ch && ch.number ? String(ch.number).trim() : '');
-    const title = (ch && ch.title ? String(ch.title).trim() : '');
-    if (!num) return title;
-    if (title.startsWith(num)) return title;
-    return `${num} ${title}`;
+    const title = stripLeadingNumber(ch && ch.title, num);
+    return num ? `${num} ${title}` : title;
   }
 
   function isChapterLocked(ch) {

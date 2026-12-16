@@ -42,7 +42,11 @@
             subj.chapters.forEach((ch) => {
               const opt = document.createElement('option');
               opt.value = ch.id;
-              opt.textContent = `${ch.number ? ch.number + ' ' : ''}${ch.title}${ch.status === 'draft' ? ' (Entwurf)' : ''}`;
+              const numStr = (ch.number || '').trim();
+              const cleanTitle = numStr
+                ? String(ch.title || '').trim().replace(new RegExp(`^${numStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[.:\\-–—]?\\s+)`, 'i'), '').trim()
+                : (ch.title || '');
+              opt.textContent = `${numStr ? numStr + ' ' : ''}${cleanTitle}${ch.status === 'draft' ? ' (Entwurf)' : ''}`;
               grp.appendChild(opt);
             });
             sel.appendChild(grp);
