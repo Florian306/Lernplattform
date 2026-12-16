@@ -1232,3 +1232,185 @@ ol.lesson-list {
   color: var(--accent);
   font-weight: 700;
 }
+
+/* ==========================================================================
+   3D Index-Card Flashcards (H5P.Flashcards)
+   ========================================================================== */
+.fc-deck {
+  position: relative;
+  max-width: 600px;
+  margin: 0.5rem auto 1.35rem;
+  padding-bottom: 10px;
+}
+
+.fc-deck.has-stack::before,
+.fc-deck.has-stack::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 4px;
+  height: 22px;
+  background: #F8FAFC;
+  border: 1px solid #DCE3EC;
+  border-radius: 16px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.fc-deck.has-stack::after {
+  left: 24px;
+  right: 24px;
+  bottom: -2px;
+  background: #F1F5F9;
+  z-index: -1;
+}
+
+.fc-scene {
+  position: relative;
+  z-index: 1;
+  perspective: 1100px;
+  cursor: pointer;
+  outline: none;
+}
+
+.fc-card-inner {
+  position: relative;
+  width: 100%;
+  min-height: 230px;
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fc-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.fc-face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 230px;
+  padding: 1.15rem 1.5rem 1rem;
+  border-radius: 16px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.05);
+  box-sizing: border-box;
+}
+
+.fc-face-front {
+  background:
+    linear-gradient(to bottom, transparent 48px, rgba(203, 213, 225, 0.32) 48px, rgba(203, 213, 225, 0.32) 49px, transparent 49px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(226, 232, 240, 0.35) 31px, rgba(226, 232, 240, 0.35) 32px),
+    #FFFFFF;
+  border: 1.5px solid #DCE3EC;
+  border-top: 4px solid #1D4ED8;
+}
+
+.fc-face-back {
+  background: linear-gradient(160deg, #EFF6FF 0%, #FFFFFF 100%);
+  border: 1.5px solid #93C5FD;
+  border-top: 4px solid #0D9488;
+  transform: rotateY(180deg);
+}
+
+.fc-scene:hover .fc-face {
+  box-shadow: 0 12px 28px rgba(29, 78, 216, 0.11), 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.fc-face-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.fc-face-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.fc-face-badge.is-answer {
+  background: #CCFBF1;
+  color: #0F766E;
+}
+
+.fc-face-num {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #94A3B8;
+}
+
+.fc-face-body {
+  padding: 1.35rem 0.5rem;
+  text-align: center;
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: #0F172A;
+}
+
+.fc-face-back .fc-face-body {
+  font-weight: 500;
+  color: #1E293B;
+}
+
+.fc-face-hint {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #94A3B8;
+  letter-spacing: 0.01em;
+}
+
+.fc-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.fc-nav-btn {
+  min-width: 102px;
+}
+
+.fc-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  flex-wrap: wrap;
+}
+
+.fc-dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: #CBD5E1;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.fc-dot.is-seen {
+  background: #93C5FD;
+}
+
+.fc-dot.is-active {
+  width: 22px;
+  background: #1D4ED8;
+}

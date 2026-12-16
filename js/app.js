@@ -1726,49 +1726,126 @@
     if (id === 'H5P.Flashcards' && Array.isArray(data.cards) && data.cards.length > 0) {
       let idx = 0;
       let flipped = false;
+      const seen = new Set();
 
-      const cardEl = document.createElement('div');
-      cardEl.className = 'ix-flashcard';
+      const deck = document.createElement('div');
+      deck.className = 'fc-deck';
 
-      const counter = document.createElement('span');
-      counter.className = 'ix-feedback';
+      const scene = document.createElement('div');
+      scene.className = 'fc-scene';
+      scene.tabIndex = 0;
+      scene.setAttribute('role', 'button');
+      scene.setAttribute('aria-label', 'Karteikarte umdrehen');
 
-      const renderCard = () => {
-        const c = data.cards[idx];
-        cardEl.textContent = flipped ? c.back || '—' : c.front || '—';
-        counter.textContent = `Karte ${idx + 1} / ${data.cards.length} (${flipped ? 'Antwort' : 'Frage — klicken zum Umdrehen'})`;
-      };
+      const inner = document.createElement('div');
+      inner.className = 'fc-card-inner';
 
-      cardEl.addEventListener('click', () => {
-        flipped = !flipped;
-        renderCard();
-      });
+      const frontFace = document.createElement('div');
+      frontFace.className = 'fc-face fc-face-front';
+      frontFace.innerHTML = `
+        <div class="fc-face-top">
+          <span class="fc-face-badge">Frage</span>
+          <span class="fc-face-num"></span>
+        </div>
+        <div class="fc-face-body"></div>
+        <div class="fc-face-hint">↻ Klicken zum Umdrehen</div>
+      `;
 
-      const actions = document.createElement('div');
-      actions.className = 'ix-actions';
+      const backFace = document.createElement('div');
+      backFace.className = 'fc-face fc-face-back';
+      backFace.innerHTML = `
+        <div class="fc-face-top">
+          <span class="fc-face-badge is-answer">Antwort</span>
+          <span class="fc-face-num"></span>
+        </div>
+        <div class="fc-face-body"></div>
+        <div class="fc-face-hint">↻ Zurück zur Frage</div>
+      `;
+
+      inner.append(frontFace, backFace);
+      scene.appendChild(inner);
+      deck.appendChild(scene);
+
+      const frontBody = frontFace.querySelector('.fc-face-body');
+      const backBody = backFace.querySelector('.fc-face-body');
+      const frontNum = frontFace.querySelector('.fc-face-num');
+      const backNum = backFace.querySelector('.fc-face-num');
+
+      const nav = document.createElement('div');
+      nav.className = 'fc-nav';
 
       const prev = document.createElement('button');
       prev.type = 'button';
-      prev.className = 'btn-secondary';
+      prev.className = 'btn-secondary fc-nav-btn';
       prev.textContent = '← Zurück';
+
+      const dotsWrap = document.createElement('div');
+      dotsWrap.className = 'fc-dots';
+
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'btn-secondary fc-nav-btn';
+      next.textContent = 'Weiter →';
+
+      const renderCard = () => {
+        const c = data.cards[idx];
+        const numLabel = `${idx + 1} / ${data.cards.length}`;
+        frontNum.textContent = numLabel;
+        backNum.textContent = numLabel;
+        frontBody.innerHTML = renderRichMarkdown(c.front || '—');
+        backBody.innerHTML = renderRichMarkdown(c.back || '—');
+        inner.classList.toggle('is-flipped', flipped);
+        deck.classList.toggle('has-stack', data.cards.length > 1);
+
+        dotsWrap.innerHTML = '';
+        data.cards.forEach((_, i) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = `fc-dot${i === idx ? ' is-active' : ''}${seen.has(i) ? ' is-seen' : ''}`;
+          dot.title = `Karte ${i + 1}`;
+          dot.addEventListener('click', () => {
+            idx = i;
+            flipped = false;
+            renderCard();
+          });
+          dotsWrap.appendChild(dot);
+        });
+      };
+
+      const toggleFlip = () => {
+        flipped = !flipped;
+        if (flipped) {
+          seen.add(idx);
+          if (seen.size === data.cards.length && blockKey) {
+            recordBlockScore(blockKey, 1, 1);
+            awardActiveLesson();
+          }
+        }
+        renderCard();
+      };
+
+      scene.addEventListener('click', toggleFlip);
+      scene.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          toggleFlip();
+        }
+      });
+
       prev.addEventListener('click', () => {
         idx = (idx - 1 + data.cards.length) % data.cards.length;
         flipped = false;
         renderCard();
       });
 
-      const next = document.createElement('button');
-      next.type = 'button';
-      next.className = 'btn-secondary';
-      next.textContent = 'Weiter →';
       next.addEventListener('click', () => {
         idx = (idx + 1) % data.cards.length;
         flipped = false;
         renderCard();
       });
 
-      actions.append(prev, next, counter);
-      mount.append(cardEl, actions);
+      nav.append(prev, dotsWrap, next);
+      mount.append(deck, nav);
       renderCard();
       return true;
     }
