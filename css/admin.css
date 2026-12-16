@@ -2926,7 +2926,41 @@
 
 /* On wide screens where the right WordPress Inspector is visible, keep top doc bar ultra-slim (1 row) */
 @media (min-width: 1280px) {
-  .wp-doc-bar .wp-doc-meta {
+  .wp-doc-bar .wp-doc-meta,
+  #lesson-history-btn,
+  #toggle-draft-btn,
+  .level-config-row {
     display: none !important;
   }
+
+  .wp-doc-actions {
+    width: 100%;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+  }
+
+  #save-lesson-btn {
+    margin-left: auto;
+  }
+}
+
+/* Sleek thin scrollbars for picker, inspector & sidebar */
+.wp-inspector,
+.lesson-picker-list,
+.admin-sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5E1 transparent;
+}
+
+.wp-inspector::-webkit-scrollbar,
+.lesson-picker-list::-webkit-scrollbar,
+.admin-sidebar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.wp-inspector::-webkit-scrollbar-thumb,
+.lesson-picker-list::-webkit-scrollbar-thumb,
+.admin-sidebar::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 999px;
 }
