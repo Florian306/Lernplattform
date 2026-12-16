@@ -2911,3 +2911,22 @@
   display: flex;
   justify-content: space-between;
 }
+
+/* Fix sticky top offset so picker & inspector never clip under the 64px header */
+.lesson-picker,
+.wp-inspector {
+  top: 76px !important;
+  max-height: calc(100vh - 92px) !important;
+}
+
+.wp-doc-bar {
+  top: 72px !important;
+  padding: 0.55rem 0.85rem !important;
+}
+
+/* On wide screens where the right WordPress Inspector is visible, keep top doc bar ultra-slim (1 row) */
+@media (min-width: 1280px) {
+  .wp-doc-bar .wp-doc-meta {
+    display: none !important;
+  }
+}

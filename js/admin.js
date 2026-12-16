@@ -6071,7 +6071,7 @@
       URL.revokeObjectURL(url);
     });
 
-    dom.resetBtn.addEventListener('click', async () => {
+    if (dom.resetBtn) dom.resetBtn.addEventListener('click', async () => {
       const confirmed = await showModal({
         title: 'Auf Standard zurücksetzen?',
         message: 'Alle lokalen Admin-Änderungen werden verworfen und die Standardinhalte neu geladen.',
