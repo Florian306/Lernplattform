@@ -3415,11 +3415,33 @@
     const left = document.createElement('span');
     left.textContent = `${count} ${count === 1 ? 'Block' : 'Blöcke'} · ca. ${mins} Min. Lesezeit`;
 
+    const rightWrap = document.createElement('div');
+    rightWrap.style.cssText = 'display:inline-flex;align-items:center;gap:0.65rem;flex-wrap:wrap;';
+
     const right = document.createElement('span');
     right.className = hasExercise ? 'didactic-badge-ok' : 'didactic-badge-warn';
     right.textContent = hasExercise ? '✓ Aktive Übung enthalten' : 'Tipp: Noch keine aktive Übung in dieser Stufe';
 
-    dom.edDidacticBar.append(left, right);
+    if (count > 1) {
+      const allCollapsed = blocks.every((b) => collapsedBlocksSet.has(b));
+      const collapseAllBtn = document.createElement('button');
+      collapseAllBtn.type = 'button';
+      collapseAllBtn.className = 'sidebar-toggle';
+      collapseAllBtn.style.cssText = 'padding:0.2rem 0.6rem;font-size:0.75rem;';
+      collapseAllBtn.textContent = allCollapsed ? '▾ Alle aufklappen' : '▸ Alle einklappen';
+      collapseAllBtn.addEventListener('click', () => {
+        if (allCollapsed) {
+          blocks.forEach((b) => collapsedBlocksSet.delete(b));
+        } else {
+          blocks.forEach((b) => collapsedBlocksSet.add(b));
+        }
+        renderBlocks(blocks);
+      });
+      rightWrap.appendChild(collapseAllBtn);
+    }
+
+    rightWrap.appendChild(right);
+    dom.edDidacticBar.append(left, rightWrap);
   }
 
   function renderInlinePreview() {

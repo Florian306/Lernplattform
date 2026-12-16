@@ -2265,3 +2265,75 @@
 @media (max-width: 640px) {
   .h5p-modules-grid { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   Calm, Uncluttered Block Editor Polish (Notion / Gutenberg Style)
+   ========================================================================== */
+.wp-doc-bar {
+  padding: 0.75rem 1rem !important;
+  border-radius: 14px !important;
+  border: 1px solid #DCE3EC !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
+  gap: 0.6rem !important;
+}
+
+.wp-doc-meta {
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.blocks-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem !important;
+}
+
+.wp-block {
+  border-radius: 14px !important;
+  border: 1px solid #E2E8F0 !important;
+  padding: 1rem 1.2rem 1.15rem !important;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.wp-block:hover,
+.wp-block:focus-within {
+  border-color: #BFDBFE !important;
+  box-shadow: 0 6px 20px rgba(29, 78, 216, 0.07) !important;
+}
+
+.wp-block-toolbar {
+  padding-bottom: 0.65rem !important;
+  margin-bottom: 0.85rem !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+  gap: 0.5rem !important;
+}
+
+.wp-block.is-collapsed .wp-block-toolbar {
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
+  border-bottom: none !important;
+}
+
+/* Keep block controls calm & unobtrusive until hovered or focused */
+.wp-block .block-controls {
+  opacity: 0.28;
+  transition: opacity 0.16s ease;
+}
+
+.wp-block:hover .block-controls,
+.wp-block:focus-within .block-controls {
+  opacity: 1;
+}
+
+.wp-block .block-type-label {
+  font-size: 0.76rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  color: #334155 !important;
+}
+
+.wp-block:focus-within .block-type-label {
+  color: #1D4ED8 !important;
+}
