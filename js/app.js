@@ -2288,6 +2288,16 @@
 
     if (id === 'H5P.DragQuestion' && Array.isArray(data.items) && data.items.length > 0) {
       const uniqueZones = [...new Set(data.items.map((it) => (it.zone || '').trim()).filter(Boolean))];
+      if (data.prompt && data.prompt.trim()) {
+        const promptEl = document.createElement('p');
+        promptEl.className = 'ix-question';
+        promptEl.textContent = data.prompt.trim();
+        mount.appendChild(promptEl);
+      }
+
+      const bankStatus = document.createElement('div');
+      bankStatus.style.cssText = 'font-size:0.8rem;font-weight:600;color:#64748B;margin-bottom:0.45rem;';
+
       const bank = document.createElement('div');
       bank.className = 'ix-word-bank';
 
@@ -2392,8 +2402,10 @@
       const renderDragQ = (checked) => {
         isCheckedState = Boolean(checked);
         bank.innerHTML = '';
+        let unplacedCount = 0;
         shuffled.forEach((it) => {
           if (placedMap.has(it.cid)) return;
+          unplacedCount += 1;
           const chip = document.createElement('button');
           chip.type = 'button';
           chip.className = 'ix-word-chip';
@@ -2401,6 +2413,11 @@
           attachPointerDrag(chip, it, false, false);
           bank.appendChild(chip);
         });
+        bank.hidden = unplacedCount === 0;
+        bankStatus.textContent =
+          unplacedCount > 0
+            ? `Noch ${unplacedCount} ${unplacedCount === 1 ? 'Karte' : 'Karten'} zuzuordnen — ziehe sie in die passende Zielzone:`
+            : 'Alle Karten platziert — klicke jetzt auf „Überprüfen“.';
 
         grid.innerHTML = '';
         uniqueZones.forEach((zName) => {
@@ -2436,18 +2453,23 @@
       };
 
       renderDragQ(false);
-      mount.append(bank, grid);
+      mount.append(bankStatus, bank, grid);
 
       const actions = document.createElement('div');
       actions.className = 'ix-actions';
       const checkBtn = document.createElement('button');
       checkBtn.type = 'button';
-      checkBtn.className = 'btn-secondary';
+      checkBtn.className = 'btn-primary';
       checkBtn.textContent = 'Überprüfen';
       const resetBtn = document.createElement('button');
       resetBtn.type = 'button';
-      resetBtn.className = 'sidebar-toggle';
+      resetBtn.className = 'btn-secondary';
       resetBtn.textContent = 'Zurücksetzen';
+      const solveBtn = document.createElement('button');
+      solveBtn.type = 'button';
+      solveBtn.className = 'btn-secondary';
+      solveBtn.textContent = 'Lösung anzeigen';
+      solveBtn.hidden = true;
       const fb = document.createElement('span');
       fb.className = 'ix-feedback';
 
@@ -2457,10 +2479,19 @@
         const ok = right === shuffled.length;
         fb.className = `ix-feedback ${ok ? 'is-ok' : 'is-err'}`;
         fb.textContent = ok ? 'Alle Elemente richtig zugeordnet!' : `${right} von ${shuffled.length} richtig.`;
+        solveBtn.hidden = ok;
         if (ok) {
           if (blockKey) recordBlockScore(blockKey, 1, 1);
           awardActiveLesson();
         }
+      });
+
+      solveBtn.addEventListener('click', () => {
+        shuffled.forEach((it) => placedMap.set(it.cid, it.zone.trim()));
+        renderDragQ(true);
+        solveBtn.hidden = true;
+        fb.className = 'ix-feedback is-ok';
+        fb.textContent = 'Lösung eingeblendet.';
       });
 
       resetBtn.addEventListener('click', () => {
@@ -2469,12 +2500,13 @@
           const j = Math.floor(Math.random() * (i + 1));
           [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
         }
+        solveBtn.hidden = true;
         fb.textContent = '';
         fb.className = 'ix-feedback';
         renderDragQ(false);
       });
 
-      actions.append(checkBtn, resetBtn, fb);
+      actions.append(checkBtn, resetBtn, solveBtn, fb);
       mount.appendChild(actions);
       return true;
     }

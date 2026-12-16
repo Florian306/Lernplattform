@@ -2730,32 +2730,68 @@
     }
 
     if (id === 'H5P.DragQuestion') {
+      card.appendChild(
+        createInputField(
+          'Aufgabenstellung (optional)',
+          data.prompt || '',
+          (v) => (data.prompt = v),
+          'z. B. Ordne jedes Praxisbeispiel der passenden Etappe zu.'
+        )
+      );
+
       const wrap = document.createElement('div');
       wrap.className = 'form-field';
       const lbl = document.createElement('label');
-      lbl.textContent = 'Zuordnungen (Zieh-Element → Zielzone)';
+      lbl.textContent = 'Zuordnungen (Zieh-Karte → Zielzone)';
       wrap.appendChild(lbl);
+
+      // Datalist with existing zone names for typo-free reuse
+      const listId = `dq-zones-${Math.random().toString(36).slice(2, 8)}`;
+      const datalist = document.createElement('datalist');
+      datalist.id = listId;
+      const refreshZoneList = () => {
+        const zones = [...new Set((data.items || []).map((it) => (it.zone || '').trim()).filter(Boolean))];
+        datalist.innerHTML = zones.map((z) => `<option value="${escapeHtml(z)}"></option>`).join('');
+      };
+      refreshZoneList();
+      wrap.appendChild(datalist);
+
+      const colHead = document.createElement('div');
+      colHead.style.cssText = 'display:grid;grid-template-columns:1.4fr 1fr 32px;gap:0.5rem;margin-bottom:0.35rem;font-size:0.74rem;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:0.04em;';
+      colHead.innerHTML = '<span>Zieh-Karte (Text)</span><span>Zielzone</span><span></span>';
+      wrap.appendChild(colHead);
 
       (data.items || []).forEach((item, i) => {
         const row = document.createElement('div');
-        row.className = 'pair-editor-row';
+        row.style.cssText = 'display:grid;grid-template-columns:1.4fr 1fr 32px;gap:0.5rem;align-items:start;margin-bottom:0.5rem;';
 
-        const elInp = document.createElement('input');
-        elInp.type = 'text';
+        const elInp = document.createElement('textarea');
+        elInp.rows = 2;
         elInp.value = item.label || '';
-        elInp.placeholder = 'Element (z. B. m > 0)';
-        elInp.addEventListener('input', (e) => (item.label = e.target.value));
+        elInp.placeholder = 'Text der Zieh-Karte …';
+        elInp.style.cssText = 'width:100%;box-sizing:border-box;padding:0.45rem 0.65rem;border:1px solid #CBD5E1;border-radius:8px;font-size:0.86rem;line-height:1.4;resize:vertical;';
+        elInp.addEventListener('input', (e) => {
+          item.label = e.target.value;
+          scheduleAutoSave();
+        });
 
         const zoneInp = document.createElement('input');
         zoneInp.type = 'text';
+        zoneInp.setAttribute('list', listId);
         zoneInp.value = item.zone || '';
-        zoneInp.placeholder = 'Zielzone (z. B. Steigend)';
-        zoneInp.addEventListener('input', (e) => (item.zone = e.target.value));
+        zoneInp.placeholder = 'Zielzone (z. B. Etappe 1)';
+        zoneInp.style.cssText = 'width:100%;box-sizing:border-box;padding:0.48rem 0.65rem;border:1px solid #CBD5E1;border-radius:8px;font-size:0.86rem;font-weight:600;';
+        zoneInp.addEventListener('input', (e) => {
+          item.zone = e.target.value;
+          refreshZoneList();
+          scheduleAutoSave();
+        });
 
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'block-ctrl-btn';
         del.textContent = '×';
+        del.title = 'Zuordnung entfernen';
         del.addEventListener('click', () => {
           data.items.splice(i, 1);
           renderBlocks(allBlocks);
