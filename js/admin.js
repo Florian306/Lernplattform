@@ -3950,64 +3950,6 @@
     gateBody.append(gateLbl, gateHint);
     pGate.appendChild(gateBody);
 
-    // 4B. Textbook Caption / Example Frame (works on ANY block)
-    const pBook = document.createElement('details');
-    pBook.className = 'wp-insp-panel';
-    pBook.open = Boolean(block.bookKind || block.bookTitle);
-    pBook.innerHTML = `<summary>Lehrbuch-Beschriftung</summary>`;
-    const bookBody = document.createElement('div');
-    bookBody.className = 'wp-insp-panel-body';
-
-    const fBKind = document.createElement('div');
-    fBKind.className = 'wp-insp-field';
-    fBKind.innerHTML = '<label>Rahmen-Typ</label>';
-    const bKindSel = document.createElement('select');
-    bKindSel.innerHTML = `
-      <option value="">Kein Buch-Rahmen</option>
-      <option value="Beispiel">Beispiel</option>
-      <option value="Abbildung">Abbildung</option>
-      <option value="Praxisfall">Praxisfall</option>
-      <option value="Exkurs">Exkurs</option>
-      <option value="Übung">Übung</option>
-      <option value="Hinweis">Rechtlicher Hinweis</option>
-    `;
-    bKindSel.value = block.bookKind || '';
-    bKindSel.addEventListener('change', () => { block.bookKind = bKindSel.value; scheduleAutoSave(); });
-    fBKind.appendChild(bKindSel);
-
-    const fBNum = document.createElement('div');
-    fBNum.className = 'wp-insp-field';
-    fBNum.innerHTML = '<label>Nummer (z. B. 1.2)</label>';
-    const bNumInp = document.createElement('input');
-    bNumInp.type = 'text';
-    bNumInp.value = block.bookNum || '';
-    bNumInp.placeholder = 'z. B. 1.2';
-    bNumInp.addEventListener('input', () => { block.bookNum = bNumInp.value; scheduleAutoSave(); });
-    fBNum.appendChild(bNumInp);
-
-    const fBTitle = document.createElement('div');
-    fBTitle.className = 'wp-insp-field';
-    fBTitle.innerHTML = '<label>Beschriftung / Titel</label>';
-    const bTitleInp = document.createElement('input');
-    bTitleInp.type = 'text';
-    bTitleInp.value = block.bookTitle || '';
-    bTitleInp.placeholder = 'z. B. Ablauf in der Praxis';
-    bTitleInp.addEventListener('input', () => { block.bookTitle = bTitleInp.value; scheduleAutoSave(); });
-    fBTitle.appendChild(bTitleInp);
-
-    const fBSource = document.createElement('div');
-    fBSource.className = 'wp-insp-field';
-    fBSource.innerHTML = '<label>Quelle / Fußnote (optional)</label>';
-    const bSrcInp = document.createElement('input');
-    bSrcInp.type = 'text';
-    bSrcInp.value = block.bookSource || '';
-    bSrcInp.placeholder = 'z. B. Quelle: § 42 SchulG NRW';
-    bSrcInp.addEventListener('input', () => { block.bookSource = bSrcInp.value; scheduleAutoSave(); });
-    fBSource.appendChild(bSrcInp);
-
-    bookBody.append(fBKind, fBNum, fBTitle, fBSource);
-    pBook.appendChild(bookBody);
-
     // 5. Advanced Actions
     const pAdv = document.createElement('details');
     pAdv.className = 'wp-insp-panel';
@@ -4064,7 +4006,7 @@
     advBody.append(insBefore, insAfter, actRow);
     pAdv.appendChild(advBody);
 
-    dom.wpInspBlock.append(pInfo, pBg, pTypo, pGate, pBook, pAdv);
+    dom.wpInspBlock.append(pInfo, pBg, pTypo, pGate, pAdv);
   }
 
   function renderInlinePreview() {
