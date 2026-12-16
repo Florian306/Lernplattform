@@ -2457,8 +2457,13 @@ h1, h2, h3, h4,
   padding-right: 2.8rem !important;
 }
 
-/* Docs-Style Sidebar with Vertical Guide Line */
+/* Docs-Style Sticky Sidebar with Single Vertical Guide Line */
 .sidebar {
+  position: sticky !important;
+  top: var(--header-height, 58px) !important;
+  height: calc(100vh - var(--header-height, 58px)) !important;
+  overflow-y: auto !important;
+  align-self: start !important;
   background: rgba(255, 255, 255, 0.82) !important;
   border-right: 1px solid rgba(203, 213, 225, 0.7) !important;
 }
@@ -2472,6 +2477,8 @@ h1, h2, h3, h4,
 
 .chapter-nav .nav-chapter-btn {
   position: relative;
+  border: none !important;
+  border-left: none !important;
   border-radius: 9px !important;
   padding: 0.52rem 0.7rem !important;
   font-size: 0.855rem !important;
@@ -2486,6 +2493,7 @@ h1, h2, h3, h4,
 }
 
 .chapter-nav .nav-chapter-btn.is-active {
+  border-left: none !important;
   background: #EFF6FF !important;
   color: #1D4ED8 !important;
   font-weight: 600 !important;
