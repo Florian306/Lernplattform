@@ -2818,3 +2818,96 @@
   color: #0F172A;
   cursor: pointer;
 }
+
+/* ==========================================================================
+   Admin Command Palette (Ctrl + K)
+   ========================================================================== */
+.wp-cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.38);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  z-index: 500;
+}
+
+.wp-cmd-backdrop[hidden] {
+  display: none !important;
+}
+
+.wp-cmd-dialog {
+  width: 100%;
+  max-width: 540px;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+  overflow: hidden;
+}
+
+.wp-cmd-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.95rem 1.15rem;
+  border: none;
+  border-bottom: 1px solid #E2E8F0;
+  font-size: 0.96rem;
+  color: #0F172A;
+  outline: none;
+}
+
+.wp-cmd-list {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 0.45rem;
+}
+
+.wp-cmd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.58rem 0.75rem;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 0.86rem;
+  color: #0F172A;
+}
+
+.wp-cmd-item:hover,
+.wp-cmd-item.is-active {
+  background: #EFF6FF;
+  color: #1D4ED8;
+}
+
+.wp-cmd-group {
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #64748B;
+}
+
+.wp-cmd-item.is-active .wp-cmd-group {
+  background: #DBEAFE;
+  color: #1D4ED8;
+}
+
+.wp-cmd-foot {
+  padding: 0.5rem 1rem;
+  border-top: 1px solid #F1F5F9;
+  background: #F8FAFC;
+  font-size: 0.73rem;
+  color: #64748B;
+  display: flex;
+  justify-content: space-between;
+}

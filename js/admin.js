@@ -270,6 +270,46 @@
     return cms;
   }
 
+  const blockHistory = { key: '', stack: [], idx: -1, restoring: false };
+
+  function getActiveHistoryKey() {
+    return `${state.selectedLessonId || ''}::${state.activeLevel || 'basis'}`;
+  }
+
+  function recordBlockHistorySnapshot(blocks) {
+    if (blockHistory.restoring || !state.selectedLessonId || !Array.isArray(blocks)) return;
+    const key = getActiveHistoryKey();
+    const snap = JSON.stringify(blocks);
+    if (blockHistory.key !== key) {
+      blockHistory.key = key;
+      blockHistory.stack = [snap];
+      blockHistory.idx = 0;
+      return;
+    }
+    if (blockHistory.stack[blockHistory.idx] === snap) return;
+    blockHistory.stack = blockHistory.stack.slice(0, blockHistory.idx + 1);
+    blockHistory.stack.push(snap);
+    if (blockHistory.stack.length > 35) blockHistory.stack.shift();
+    blockHistory.idx = blockHistory.stack.length - 1;
+  }
+
+  function applyBlockHistoryStep(dir) {
+    const lesson = state.cms && state.cms.lessons[state.selectedLessonId];
+    if (!lesson || blockHistory.key !== getActiveHistoryKey()) return;
+    const nextIdx = blockHistory.idx + dir;
+    if (nextIdx < 0 || nextIdx >= blockHistory.stack.length) return;
+    blockHistory.idx = nextIdx;
+    blockHistory.restoring = true;
+    try {
+      const parsed = JSON.parse(blockHistory.stack[nextIdx]);
+      lesson.levels[state.activeLevel].blocks = parsed;
+      renderBlocks(parsed);
+      saveCms(dir < 0 ? 'Rückgängig gemacht (Strg+Z)' : 'Wiederhergestellt (Strg+Y)', { localOnly: true });
+    } finally {
+      blockHistory.restoring = false;
+    }
+  }
+
   let pendingInsertIndex = null;
 
   function insertOrPushBlock(blocks, newBlock) {
@@ -857,6 +897,7 @@
   }
 
   function renderBlocks(blocks) {
+    recordBlockHistorySnapshot(blocks);
     dom.blocksContainer.innerHTML = '';
     updateDidacticBar(blocks);
 
@@ -6111,15 +6152,157 @@
       }
     });
 
-    // Ctrl+S / Cmd+S to publish current lesson immediately
+    // Ctrl+S to publish, Ctrl+Z / Ctrl+Y for block Undo/Redo
     document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === 's') {
         if (state.selectedLessonId && dom.panels.lessons && !dom.panels.lessons.hidden) {
           e.preventDefault();
           saveCurrentLesson(false);
         }
+        return;
+      }
+      const tag = document.activeElement?.tagName;
+      const inText = tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable;
+      if (!inText && state.selectedLessonId && dom.panels.lessons && !dom.panels.lessons.hidden) {
+        if (k === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          applyBlockHistoryStep(-1);
+        } else if (k === 'y' || (k === 'z' && e.shiftKey)) {
+          e.preventDefault();
+          applyBlockHistoryStep(1);
+        }
       }
     });
+
+    // Admin Command Palette (Ctrl+K / Cmd+K)
+    (() => {
+      const backdrop = document.createElement('div');
+      backdrop.className = 'wp-cmd-backdrop';
+      backdrop.hidden = true;
+      backdrop.innerHTML = `
+        <div class="wp-cmd-dialog" role="dialog" aria-modal="true" aria-label="Befehlspalette">
+          <input type="search" class="wp-cmd-input" placeholder="Lektion, Tab oder Aktion suchen … (↑↓ Enter)">
+          <div class="wp-cmd-list"></div>
+          <div class="wp-cmd-foot">
+            <span>Strg+K · Schnellzugriff</span>
+            <span>ESC zum Schließen</span>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+
+      const input = backdrop.querySelector('.wp-cmd-input');
+      const listEl = backdrop.querySelector('.wp-cmd-list');
+      let items = [];
+      let activeIdx = 0;
+
+      const buildCommands = (q) => {
+        const all = [
+          { label: 'Tab: Fächer', group: 'Navigation', run: () => switchTab('subjects') },
+          { label: 'Tab: Lerneinheiten & Blöcke', group: 'Navigation', run: () => switchTab('lessons') },
+          { label: 'Tab: H5P-Module', group: 'Navigation', run: () => switchTab('h5p') },
+          { label: 'Tab: Glossar', group: 'Navigation', run: () => switchTab('glossary') },
+          { label: 'Tab: Analytics', group: 'Navigation', run: () => switchTab('analytics') },
+          { label: 'Tab: Sicherheit', group: 'Navigation', run: () => switchTab('security') },
+          { label: '+ Neue Lerneinheit erstellen', group: 'Aktion', run: () => dom.newLessonBtn?.click() },
+          { label: 'Fokus-Modus umschalten', group: 'Editor', run: () => document.getElementById('editor-focus-btn')?.click() },
+          { label: 'Aktuelle Lektion veröffentlichen', group: 'Editor', run: () => saveCurrentLesson(false) },
+          { label: 'Vorschau in neuem Tab öffnen', group: 'Editor', run: () => dom.edPreviewToggle?.click() },
+          { label: 'Rückgängig (Block-Undo)', group: 'Editor', run: () => applyBlockHistoryStep(-1) },
+          { label: 'JSON exportieren', group: 'Aktion', run: () => dom.exportBtn?.click() }
+        ];
+        if (state.cms && Array.isArray(state.cms.subjects)) {
+          state.cms.subjects.forEach((s) => {
+            (s.chapters || []).forEach((c) => {
+              if (c.status === 'trash') return;
+              all.push({
+                label: `${c.number ? c.number + ' ' : ''}${c.title}`,
+                group: s.title,
+                run: () => {
+                  switchTab('lessons');
+                  openLessonInEditor(c.id);
+                }
+              });
+            });
+          });
+        }
+        if (!q) return all.slice(0, 14);
+        return all.filter((it) => `${it.label} ${it.group}`.toLowerCase().includes(q)).slice(0, 14);
+      };
+
+      const close = () => {
+        backdrop.hidden = true;
+      };
+
+      const renderList = () => {
+        listEl.innerHTML = '';
+        if (!items.length) {
+          listEl.innerHTML = '<p class="sec-empty" style="padding:0.85rem;text-align:center;">Keine Treffer.</p>';
+          return;
+        }
+        items.forEach((it, idx) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `wp-cmd-item${idx === activeIdx ? ' is-active' : ''}`;
+          b.innerHTML = `<span>${escapeHtml(it.label)}</span><span class="wp-cmd-group">${escapeHtml(it.group)}</span>`;
+          b.addEventListener('click', () => {
+            close();
+            it.run();
+          });
+          listEl.appendChild(b);
+        });
+      };
+
+      const openPalette = () => {
+        backdrop.hidden = false;
+        input.value = '';
+        items = buildCommands('');
+        activeIdx = 0;
+        renderList();
+        input.focus();
+      };
+
+      input.addEventListener('input', () => {
+        items = buildCommands(input.value.trim().toLowerCase());
+        activeIdx = 0;
+        renderList();
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (items.length) activeIdx = (activeIdx + 1) % items.length;
+          renderList();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (items.length) activeIdx = (activeIdx - 1 + items.length) % items.length;
+          renderList();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (items[activeIdx]) {
+            close();
+            items[activeIdx].run();
+          }
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          close();
+        }
+      });
+
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) close();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (backdrop.hidden) openPalette();
+          else close();
+        }
+      });
+    })();
 
     // Slash commands ('/') inside blocks for ALL standard blocks & enabled H5P modules
     (() => {
