@@ -119,6 +119,8 @@
     anKpis: document.getElementById('an-kpis'),
     anDailyChart: document.getElementById('an-daily-chart'),
     anEvalProfile: document.getElementById('an-eval-profile'),
+    anFunnelView: document.getElementById('an-funnel-view'),
+    anSubjectFilter: document.getElementById('an-subject-filter'),
     anLessonsTable: document.getElementById('an-lessons-table'),
     anBlocksList: document.getElementById('an-blocks-list'),
     anCommentsList: document.getElementById('an-comments-list'),
@@ -3949,6 +3951,39 @@
     `;
   }
 
+  function buildEvalRadarSvg(c, r, p, g) {
+    const cx = 110;
+    const cy = 95;
+    const maxR = 66;
+    const norm = (v) => Math.max(0.08, Math.min(1, Number(v || 0) / 5)) * maxR;
+    const pts = [
+      [cx, cy - norm(c)], // top: Verständlichkeit
+      [cx + norm(r), cy], // right: Praxisrelevanz
+      [cx, cy + norm(p)], // bottom: Anspruch
+      [cx - norm(g), cy]  // left: Lernzuwachs
+    ];
+    const poly = pts.map((pt) => `${pt[0].toFixed(1)},${pt[1].toFixed(1)}`).join(' ');
+    const rings = [0.25, 0.5, 0.75, 1]
+      .map((f) => {
+        const rr = maxR * f;
+        return `<polygon points="${cx},${cy - rr} ${cx + rr},${cy} ${cx},${cy + rr} ${cx - rr},${cy}" fill="none" stroke="#E2E8F0" stroke-width="1"/>`;
+      })
+      .join('');
+    return `
+      <svg viewBox="0 0 220 190" style="width:200px;max-width:100%;height:auto;display:block;margin:0 auto;">
+        ${rings}
+        <line x1="${cx}" y1="${cy - maxR}" x2="${cx}" y2="${cy + maxR}" stroke="#CBD5E1" stroke-width="1"/>
+        <line x1="${cx - maxR}" y1="${cy}" x2="${cx + maxR}" y2="${cy}" stroke="#CBD5E1" stroke-width="1"/>
+        <polygon points="${poly}" fill="rgba(29,78,216,0.18)" stroke="#1D4ED8" stroke-width="2.2" stroke-linejoin="round"/>
+        ${pts.map((pt) => `<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="3.5" fill="#1D4ED8"/>`).join('')}
+        <text x="${cx}" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">Verständlichkeit</text>
+        <text x="214" y="${cy + 3}" text-anchor="end" font-size="10" font-weight="700" fill="#475569">Praxis</text>
+        <text x="${cx}" y="182" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">Anspruch</text>
+        <text x="6" y="${cy + 3}" text-anchor="start" font-size="10" font-weight="700" fill="#475569">Lernzuwachs</text>
+      </svg>
+    `;
+  }
+
   async function renderAnalyticsTab() {
     if (!dom.anKpis) return;
     dom.anKpis.innerHTML = '<p class="sec-empty">Lade Learning Analytics …</p>';
@@ -3962,10 +3997,31 @@
       const data = await res.json();
       lastAnalyticsData = data;
 
-      const lessons = data.lessons || [];
-      const blocks = data.blocks || [];
+      // Populate subject filter dropdown once / keep selection
+      if (dom.anSubjectFilter && state.cms && Array.isArray(state.cms.subjects)) {
+        const curSel = dom.anSubjectFilter.value || 'all';
+        dom.anSubjectFilter.innerHTML = '<option value="all">Alle Fächer</option>';
+        state.cms.subjects.forEach((s) => {
+          const opt = document.createElement('option');
+          opt.value = s.id;
+          opt.textContent = s.title;
+          dom.anSubjectFilter.appendChild(opt);
+        });
+        dom.anSubjectFilter.value = state.cms.subjects.some((s) => s.id === curSel) ? curSel : 'all';
+      }
+
+      const selectedSubjId = dom.anSubjectFilter ? dom.anSubjectFilter.value : 'all';
+      const allowedLessonIds =
+        selectedSubjId === 'all' || !state.cms
+          ? null
+          : new Set(
+              ((state.cms.subjects.find((s) => s.id === selectedSubjId) || {}).chapters || []).map((c) => c.id)
+            );
+
+      const lessons = (data.lessons || []).filter((l) => !allowedLessonIds || allowedLessonIds.has(l.lesson_id));
+      const blocks = (data.blocks || []).filter((b) => !allowedLessonIds || allowedLessonIds.has(b.lesson_id));
       const daily = data.daily || [];
-      const evals = data.evaluations || [];
+      const evals = (data.evaluations || []).filter((e) => !allowedLessonIds || allowedLessonIds.has(e.lesson_id));
 
       const totalViews = lessons.reduce((s, l) => s + Number(l.views || 0), 0);
       const totalCompletions = lessons.reduce((s, l) => s + Number(l.completions || 0), 0);
@@ -4035,7 +4091,7 @@
       // Daily Chart
       dom.anDailyChart.innerHTML = buildDailySvgChart(daily);
 
-      // 4-Dimension Kirkpatrick Profile
+      // 4-Dimension Kirkpatrick Profile + Radar SVG
       if (!evals.length) {
         dom.anEvalProfile.innerHTML = '<p class="sec-empty">Noch keine Evaluationen abgegeben.</p>';
       } else {
@@ -4045,22 +4101,69 @@
           { label: 'Anspruch & Tempo', val: dPacing },
           { label: 'Lernzuwachs', val: dGain }
         ];
-        dom.anEvalProfile.innerHTML = dims
+        const barsHtml = dims
           .map((d) => {
             const pct = Math.round((d.val / 5) * 100);
             const color = d.val >= 4 ? '#16A34A' : d.val >= 3.2 ? '#1D4ED8' : '#D97706';
             return `
-              <div style="margin-bottom:0.75rem;">
-                <div style="display:flex;justify-content:space-between;font-size:0.83rem;margin-bottom:0.25rem;">
+              <div style="margin-bottom:0.65rem;">
+                <div style="display:flex;justify-content:space-between;font-size:0.81rem;margin-bottom:0.2rem;">
                   <strong style="color:#0F172A;">${escapeHtml(d.label)}</strong>
-                  <span style="font-weight:700;color:${color};">${d.val.toFixed(1)} / 5,0</span>
+                  <span style="font-weight:700;color:${color};">${d.val.toFixed(1)} / 5</span>
                 </div>
-                <div style="height:8px;background:#F1F5F9;border-radius:999px;overflow:hidden;">
+                <div style="height:7px;background:#F1F5F9;border-radius:999px;overflow:hidden;">
                   <div style="width:${pct}%;height:100%;background:${color};border-radius:999px;"></div>
                 </div>
               </div>`;
           })
           .join('');
+        dom.anEvalProfile.innerHTML = `
+          <div style="display:grid;grid-template-columns:190px 1fr;gap:1rem;align-items:center;">
+            ${buildEvalRadarSvg(dClarity, dRelevance, dPacing, dGain)}
+            <div>${barsHtml}</div>
+          </div>`;
+      }
+
+      // Course Drop-off Funnel
+      if (dom.anFunnelView && state.cms && Array.isArray(state.cms.subjects)) {
+        const viewsMap = {};
+        lessons.forEach((l) => (viewsMap[l.lesson_id] = Number(l.views || 0)));
+        const funnelSubjects =
+          selectedSubjId === 'all'
+            ? state.cms.subjects
+            : state.cms.subjects.filter((s) => s.id === selectedSubjId);
+        const funnelChapters = funnelSubjects.flatMap((s) => s.chapters || []);
+        const maxViews = Math.max(1, ...funnelChapters.map((c) => viewsMap[c.id] || 0));
+
+        if (!funnelChapters.length || totalViews === 0) {
+          dom.anFunnelView.innerHTML = '<p class="sec-empty">Sobald Lernende Kapitel öffnen, erscheint hier der Abbruch-Trichter.</p>';
+        } else {
+          let prevViews = null;
+          dom.anFunnelView.innerHTML = funnelChapters
+            .map((ch) => {
+              const v = viewsMap[ch.id] || 0;
+              const pct = Math.round((v / maxViews) * 100);
+              let dropHtml = '';
+              if (prevViews !== null && prevViews > 0 && v < prevViews) {
+                const drop = Math.round(((prevViews - v) / prevViews) * 100);
+                if (drop >= 10) {
+                  dropHtml = `<span class="sec-pill ${drop >= 35 ? 'is-danger' : 'is-warn'}" style="margin-left:0.45rem;">-${drop} % Drop-off</span>`;
+                }
+              }
+              prevViews = v;
+              return `
+                <div style="margin-bottom:0.65rem;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.83rem;margin-bottom:0.25rem;">
+                    <span><strong style="color:#0F172A;">${escapeHtml(ch.number ? ch.number + ' ' : '')}${escapeHtml(ch.title)}</strong>${dropHtml}</span>
+                    <span style="font-weight:700;color:#1D4ED8;">${v} Aufrufe</span>
+                  </div>
+                  <div style="height:10px;background:#F1F5F9;border-radius:999px;overflow:hidden;">
+                    <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#1D4ED8 0%,#3B82F6 100%);border-radius:999px;transition:width 0.4s ease;"></div>
+                  </div>
+                </div>`;
+            })
+            .join('');
+        }
       }
 
       // Lesson Performance & Funnel Table
@@ -4484,6 +4587,9 @@
       });
     }
 
+    if (dom.anSubjectFilter) {
+      dom.anSubjectFilter.addEventListener('change', () => renderAnalyticsTab());
+    }
     if (dom.anRefreshBtn) {
       dom.anRefreshBtn.addEventListener('click', () => renderAnalyticsTab());
     }
