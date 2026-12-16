@@ -1492,6 +1492,50 @@
         if (block.size === 'sm') lastEl.style.fontSize = '0.9rem';
         else if (block.size === 'lg') lastEl.style.fontSize = '1.12rem';
         if (block.align === 'center') lastEl.style.textAlign = 'center';
+
+        // Textbook frame (Example / Figure / Case / Exkurs with number, title & source)
+        if (block.bookKind || block.bookTitle) {
+          const frame = document.createElement('figure');
+          frame.className = 'book-frame';
+          if (lastEl.dataset.gateNext) {
+            frame.dataset.gateNext = lastEl.dataset.gateNext;
+            delete lastEl.dataset.gateNext;
+          }
+          if (lastEl.dataset.blockKey) {
+            frame.dataset.blockKey = lastEl.dataset.blockKey;
+          }
+          if (lastEl.dataset.isExercise) {
+            frame.dataset.isExercise = lastEl.dataset.isExercise;
+          }
+
+          const head = document.createElement('figcaption');
+          head.className = 'book-frame-head';
+          if (block.bookKind || block.bookNum) {
+            const badge = document.createElement('span');
+            badge.className = 'book-frame-badge';
+            badge.textContent = `${block.bookKind || 'Beispiel'}${block.bookNum ? ' ' + block.bookNum : ''}`;
+            head.appendChild(badge);
+          }
+          if (block.bookTitle) {
+            const t = document.createElement('span');
+            t.className = 'book-frame-title';
+            t.textContent = block.bookTitle;
+            head.appendChild(t);
+          }
+
+          const bodyWrap = document.createElement('div');
+          bodyWrap.className = 'book-frame-body';
+          lastEl.replaceWith(frame);
+          bodyWrap.appendChild(lastEl);
+          frame.append(head, bodyWrap);
+
+          if (block.bookSource) {
+            const srcEl = document.createElement('div');
+            srcEl.className = 'book-frame-source';
+            srcEl.textContent = block.bookSource;
+            frame.appendChild(srcEl);
+          }
+        }
       }
     });
 
