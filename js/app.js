@@ -302,21 +302,42 @@
 
     const available = subject.chapters.filter((c) => Boolean(c.file));
     const done = available.filter((c) => isLessonCompleted(c.id)).length;
+    const pct = available.length > 0 ? Math.round((done / available.length) * 100) : 0;
+    const totalPts = available.reduce((s, c) => s + Number(c.points || 0), 0);
+    const circ = 2 * Math.PI * 24;
+    const dashOffset = circ * (1 - pct / 100);
+
     dom.subjectViewProgress.innerHTML = '';
-    const statText = document.createElement('div');
-    statText.className = 'home-status-text';
-    statText.innerHTML = '';
-    const strong = document.createElement('strong');
-    strong.textContent = `${done} von ${available.length} Modulen abgeschlossen`;
-    statText.appendChild(strong);
-    dom.subjectViewProgress.appendChild(statText);
+    dom.subjectViewProgress.className = 'subject-hero-progress';
+
+    const leftMeta = document.createElement('div');
+    leftMeta.className = 'subject-hero-progress-left';
+    leftMeta.innerHTML = `
+      <div class="subject-ring-wrap" aria-hidden="true">
+        <svg viewBox="0 0 60 60" class="subject-ring-svg">
+          <circle cx="30" cy="30" r="24" fill="none" stroke="#E2E8F0" stroke-width="5.5"></circle>
+          <circle cx="30" cy="30" r="24" fill="none" stroke="${pct === 100 && available.length ? '#16A34A' : '#1D4ED8'}" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOffset}"></circle>
+        </svg>
+        <span class="subject-ring-pct">${pct}%</span>
+      </div>
+      <div>
+        <strong style="display:block;font-size:0.98rem;color:#0F172A;">${done} von ${available.length} Modulen abgeschlossen</strong>
+        <span style="font-size:0.82rem;color:#64748B;">Insgesamt ${totalPts} Punkte in diesem Kurs</span>
+      </div>
+    `;
+    dom.subjectViewProgress.appendChild(leftMeta);
 
     const nextOpen = available.find((c) => !isLessonCompleted(c.id)) || available[0];
     if (nextOpen) {
       const startBtn = document.createElement('button');
       startBtn.type = 'button';
       startBtn.className = 'btn-primary';
-      startBtn.textContent = done > 0 && done < available.length ? `Weiter mit ${nextOpen.number}` : `Mit ${nextOpen.number} starten`;
+      startBtn.textContent =
+        done > 0 && done < available.length
+          ? `Weiter mit ${nextOpen.number} →`
+          : done === available.length && available.length > 0
+          ? `Nochmal ab ${nextOpen.number} →`
+          : `Mit ${nextOpen.number} starten →`;
       startBtn.addEventListener('click', () => loadLesson(nextOpen.file));
       dom.subjectViewProgress.appendChild(startBtn);
     }
@@ -342,12 +363,13 @@
       }
 
       const grid = document.createElement('div');
-      grid.className = 'subject-grid';
+      grid.className = 'subject-modules-grid-2col';
 
       chaptersInGroup.forEach((chapter) => {
+        const isDone = isLessonCompleted(chapter.id);
         const card = document.createElement('button');
         card.type = 'button';
-        card.className = 'subject-tile';
+        card.className = `subject-module-card${isDone ? ' is-done' : ''}`;
         card.disabled = !chapter.file;
 
         const body = document.createElement('div');
